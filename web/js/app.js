@@ -1563,12 +1563,20 @@ async function openRandomEventModal() {
   optsEl.querySelectorAll('.event-opt').forEach(btn => {
     btn.addEventListener('click', () => {
       const opt = ev.options[Number(btn.dataset.idx)];
-      optsEl.querySelectorAll('.event-opt').forEach(b => (b.disabled = true));
+      const isMineOpt = (opt.effects || []).some(e => e.type === 'push_your_luck_mine');
       const outcomeText = applyEventEffects(opt);
       resEl.style.display = 'block';
       resEl.textContent = outcomeText;
-      closeBtn.style.display = 'inline-block';
-      closeBtn.textContent = pendingAfterEventBattle ? '迎戰強敵 ⚔️' : '繼續前行 ▸';
+      if (isMineOpt && !opt._mineClosed && (opt._mineStep || 0) < 4) {
+        // Allow pushing luck for up to 4 mining attempts!
+        btn.querySelector('.opt-title').textContent = `▸ 繼續深挖（第 ${(opt._mineStep || 0) + 1} / 4 次）`;
+        closeBtn.style.display = 'inline-block';
+        closeBtn.textContent = '見好就收，離開礦脈 ▸';
+      } else {
+        optsEl.querySelectorAll('.event-opt').forEach(b => (b.disabled = true));
+        closeBtn.style.display = 'inline-block';
+        closeBtn.textContent = pendingAfterEventBattle ? '迎戰強敵 ⚔️' : '繼續前行 ▸';
+      }
       renderTowerMap();
     });
   });
@@ -1601,35 +1609,92 @@ function applyEventEffects(opt) {
         runBag.nextBattleBleedTurns = Math.max(runBag.nextBattleBleedTurns || 0, ef.turns || 3);
         msgs.push(`下一場魔物戰開局將承受【流血】${ef.turns || 3} 輪。`);
       }
-    } else if (ef.type === 'heal_team') {
+    } else if (ef.type === 'heal_team' || ef.type === 'heal_party') {
       for (const h of playerSquad) {
         h.hp = Math.min(h.derived.max_hp, h.hp + Math.round(h.derived.max_hp * (ef.hp_pct || 0.2)));
         h.curMp = Math.min(h.derived.max_mp, h.curMp + Math.round(h.derived.max_mp * (ef.mp_pct || 0.2)));
       }
-      msgs.push('全隊恢復了不少體力與魔力。');
+      msgs.push(`✨ 全隊回復了 ${Math.round((ef.hp_pct || 0.2) * 100)}% 生命與 ${Math.round((ef.mp_pct || 0.2) * 100)}% 魔力！`);
+    } else if (ef.type === 'clear_pve_event_debuffs') {
+      runBag.nextBattleBleedTurns = 0;
+      runBag.nextBattlePoisonStacks = 0;
+      msgs.push('清冽的泉水洗淨了身上的負面狀態。');
+    } else if (ef.type === 'add_pve_event_debuff' || ef.type === 'team_debuff_pve') {
+      runBag.nextBattlePoisonStacks += (ef.stacks || 2);
+      msgs.push(`泉水隱含毒素，接下來戰鬥開局將承受 ${ef.stacks || 2} 層【中毒】。`);
+    } else if (ef.type === 'bank_materials_pct') {
+      const banked = Math.round(runBag.materials * (ef.pct || 0.4));
+      runBag.materials = Math.max(0, runBag.materials - banked);
+      guildVault.materials += banked;
+      saveGameProgress();
+      msgs.push(`📡 信標啟動成功！已將 ${banked} 份界門材料安全傳送回公會倉庫（團滅也不會遺失）。`);
+    } else if (ef.type === 'gain_materials_blindbox') {
+      const r = Math.random();
+      const [lbl, amt] = r < 0.15 ? ['極少', 3] : r < 0.40 ? ['少量', 7] : r < 0.70 ? ['中量', 13] : r < 0.90 ? ['大量', 20] : ['超大量', 30];
+      runBag.materials += amt;
+      msgs.push(`從行囊裡搜出${lbl}界門材料（+${amt} 份）！`);
+    } else if (ef.type === 'chance_flag') {
+      if (Math.random() < (ef.prob || 0.5)) {
+        runBag.revengeSquadPending = true;
+        msgs.push('遠處似乎傳來微弱的求救訊號閃光……');
+      }
+    } else if (ef.type === 'gain_explore_item') {
+      if (ef.item_id === 'item_decoy_dummy') {
+        runBag.satchel.decoy_dummy = (runBag.satchel.decoy_dummy || 0) + (ef.qty || 1);
+        msgs.push(`獲得探索消耗品【🪆 假人誘餌 × ${ef.qty || 1}】（已收入探索行囊）！`);
+      }
+    } else if (ef.type === 'team_buff_next_battle' || ef.type === 'set_next_pve_enemy_debuff') {
+      runBag.satchel.toxic_vine_trap = (runBag.satchel.toxic_vine_trap || 0) + 1;
+      msgs.push('已獲得【🌿 腐化毒藤陷阱 × 1】收入探索行囊（可在選路時於背包內啟用）！');
+    } else if (ef.type === 'push_your_luck_mine') {
+      // Interactive step-by-step mining (0% -> 25% -> 50% -> 75% collapse)
+      const stepIdx = opt._mineStep || 0;
+      const steps = ef.steps || [];
+      const curStep = steps[Math.min(stepIdx, steps.length - 1)] || { fail_prob: 0, reward_tier: 'small' };
+      if (Math.random() < curStep.fail_prob) {
+        for (const h of playerSquad) h.hp = Math.max(1, h.hp - Math.round(h.hp * 0.20));
+        opt._mineClosed = true;
+        msgs.push('💥 礦壁轟然崩塌！開採被迫中止，全隊被落石砸傷（承受 20% 當前生命傷害）！');
+      } else {
+        const gain = curStep.reward_tier === 'large' ? 18 : curStep.reward_tier === 'medium' ? 11 : 6;
+        runBag.materials += gain;
+        opt._mineStep = stepIdx + 1;
+        msgs.push(`⛏️ 第 ${stepIdx + 1} 次開採成功！取得 ${gain} 份界門材料！`);
+      }
+    } else if (ef.type === 'weighted_branch') {
+      const r = Math.random();
+      let acc = 0;
+      let chosen = ef.branches[ef.branches.length - 1];
+      for (const br of ef.branches || []) {
+        acc += br.prob || 0;
+        if (r <= acc) { chosen = br; break; }
+      }
+      msgs.push(chosen.result_text || '');
+      if (chosen.action?.type === 'start_ghost_battle') {
+        pendingAfterEventBattle = 'ghost_random';
+      } else if (chosen.action?.type === 'start_battle') {
+        pendingAfterEventBattle = 'battle';
+      } else if (chosen.action?.type === 'gain_materials') {
+        runBag.materials += 12;
+        msgs.push('（獲得 12 份界門材料）');
+      }
     } else if (ef.type === 'team_hp_cost' || ef.type === 'damage_party_current_hp') {
       for (const h of playerSquad) {
         h.hp = Math.max(1, h.hp - Math.round(h.hp * (ef.pct || 0.15)));
       }
       msgs.push('小隊在過程中受了點輕傷。');
     } else if (ef.type === 'gain_materials') {
-      const gain = ef.tier === 'large' ? 18 : ef.tier === 'medium' ? 10 : 5;
+      const gain = ef.tier === 'huge' ? 28 : ef.tier === 'large' ? 18 : ef.tier === 'medium' ? 10 : 5;
       runBag.materials += gain;
       msgs.push(`獲得了 ${gain} 份界門材料。`);
     } else if (ef.type === 'gain_item' || ef.type === 'gain_loot_item') {
       if (ef.item_id === 'gate_spirit_fruit' || ef.item_id === 'item_gate_fruit') {
         runBag.fruits += (ef.qty || 1);
-        msgs.push('獲得了【界門靈果 × 1】（可在營火處服用或帶回公會）。');
+        msgs.push('獲得了【界門靈果 × 1】（可在營火或背包現場服用，或帶回公會）。');
       } else {
         runBag.materials += 8;
         msgs.push('將發現的特殊戰利品妥善收入行囊。');
       }
-    } else if (ef.type === 'team_buff_next_battle') {
-      runBag.satchel.toxic_vine_trap = (runBag.satchel.toxic_vine_trap || 0) + 1;
-      msgs.push('採集完成！已獲得【🌿 腐化毒藤陷阱 × 1】收入「探索行囊」（可在背包內選擇於任意魔物戰前啟用）！');
-    } else if (ef.type === 'team_debuff_pve') {
-      runBag.nextBattlePoisonStacks += (ef.stacks || 2);
-      msgs.push('泉水隱含毒性，下一場戰鬥開局會承受中毒。');
     } else if (ef.type === 'set_flag') {
       if (ef.flag === 'next_route_free_jump' && ef.value) {
         runBag.freeNextJump = true;
@@ -1637,11 +1702,17 @@ function applyEventEffects(opt) {
       } else if (ef.flag === 'next_campfire_safe' && ef.value) {
         runBag.nextCampfireSafe = true;
         msgs.push('🔥 記下了隱密營地位置，下一次營火休整將 100% 安全不受打擾。');
+      } else if (ef.flag === 'buried_fallen_f1' && ef.value) {
+        runBag.buriedFallenF1 = true;
+        msgs.push('🪦 你們妥善安葬了陣亡的冒險者遺骨，並記下了他們公會徽章的標記。');
       }
     } else if (ef.type === 'start_battle') {
       if (ef.encounter_id === 'enc_crystal_frog') {
         pendingAfterEventBattle = 'crystal_frog';
         msgs.push('結晶蛙正要溜走，快展開包圍攔截！');
+      } else if (ef.encounter_kind === 'double_pack') {
+        pendingAfterEventBattle = 'double_pack';
+        msgs.push('⚠️ 兩群魔物同時停下撕咬，雙倍規模的敵群轉頭朝你們撲來！');
       } else {
         pendingAfterEventBattle = ef.encounter_id === 'enc_scissor_hand' ? 'elite' : 'battle';
         if (ef.ally_ctb_bonus) runBag.nextBattleFirstStrike = true;
@@ -1657,7 +1728,18 @@ document.getElementById('btnCloseEvent').addEventListener('click', () => {
   if (pendingAfterEventBattle) {
     const type = pendingAfterEventBattle;
     pendingAfterEventBattle = null;
-    const lbl = type === 'crystal_frog' ? '結晶蛙攔截戰' : type === 'elite' ? '事件突襲・菁英' : '事件遭遇戰';
+    if (type === 'ghost_random' && npcGhostSquads.length > 0) {
+      const ghost = npcGhostSquads[Math.floor(Math.random() * npcGhostSquads.length)];
+      startNodeBattle({ ...activeNode, type: 'ghost', label: '藏寶點・陌生冒險小隊', ghostSquad: ghost });
+      return;
+    }
+    const lbl = type === 'crystal_frog'
+      ? '結晶蛙攔截戰'
+      : type === 'double_pack'
+        ? '雙倍魔物圍毆戰'
+        : type === 'elite'
+          ? '事件突襲・菁英'
+          : '事件遭遇戰';
     startNodeBattle({ ...activeNode, type, label: lbl });
   } else {
     renderTowerMap();
@@ -1925,6 +2007,15 @@ async function startNodeBattle(node) {
       behaviorMode: 'flee',
       skills: [],
     }];
+  } else if (node.type === 'double_pack') {
+    // True 8-monster double-pack high-pressure ambush for【林間狩獵殘局】
+    enc = {
+      mapId: 'f1_01_forest_clearing',
+      enemies: [
+        ['mon_boar', 10, 2], ['mon_boar', 10, 5], ['enemy_oathwood_pup', 10, 8], ['enemy_oathwood_pup', 10, 10],
+        ['mon_cat', 11, 3], ['mon_cat', 11, 9], ['mon_axolotl', 12, 4], ['mon_axolotl', 12, 8],
+      ],
+    };
   } else if (node.type === 'boss') {
     enc = BOSS_ENCOUNTER;
   } else if (node.type === 'elite') {
@@ -2254,7 +2345,7 @@ function onBattleFinished() {
   let growthGain = 0;
   const growthSummary = [];
   if (battle.winner === 'ally') {
-    const baseGain = activeNode.type === 'boss' ? 35 : activeNode.type === 'crystal_frog' ? 25 : activeNode.type === 'ghost' ? 22 : activeNode.type === 'elite' ? 16 : 8;
+    const baseGain = activeNode.type === 'boss' ? 35 : activeNode.type === 'double_pack' ? 32 : activeNode.type === 'crystal_frog' ? 25 : activeNode.type === 'ghost' ? 22 : activeNode.type === 'elite' ? 16 : 8;
     matGain = Math.round(baseGain * (1 + (runBag.materialBonusPct || 0) / 100));
     runBag.materials += matGain;
     document.getElementById('battleMatBadge').textContent = `📦 材料：${runBag.materials}`;
@@ -2337,10 +2428,12 @@ function showPostBattleModal(report, matGain, growthSummary = []) {
     actionsEl.innerHTML = `<button id="btnRunExtractTown" class="pixel-btn gold">🏰 安全撤離回邊境公會（戰利品入庫）▸</button>`;
     document.getElementById('btnRunExtractTown').addEventListener('click', () => {
       document.getElementById('resultModal').classList.remove('open');
-      guildVault.materials += runBag.materials;
+      const burialBonus = runBag.buriedFallenF1 ? 15 : 0;
+      guildVault.materials += runBag.materials + burialBonus;
       guildVault.fruits += runBag.fruits;
       guildVault.bossClears++;
-      openTown(`🎉 安全撤離成功！帶回 ${runBag.materials} 份界門材料${runBag.fruits > 0 ? `與 ${runBag.fruits} 顆界門靈果` : ''}存入公會倉庫！`);
+      const burialNote = burialBonus > 0 ? `（另外，你在舊戰場安葬的冒險者遺族派人送來謝禮 +${burialBonus} 界門材料！）` : '';
+      openTown(`🎉 安全撤離成功！帶回 ${runBag.materials} 份界門材料${runBag.fruits > 0 ? `與 ${runBag.fruits} 顆界門靈果` : ''}存入公會倉庫！${burialNote}`);
     });
   } else if (isDraw) {
     actionsEl.innerHTML = `<button id="btnDrawToTown" class="pixel-btn gold">🏰 平局撤離，帶回 ${runBag.materials} 份材料回公會 ▸</button>`;
