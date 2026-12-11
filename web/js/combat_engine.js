@@ -1827,10 +1827,9 @@ export class BattleSession {
       const blocker = this.getUnitAt(coordKey(nxt));
       if (!nt || nt.terrain === 'wall' || blocker) {
         collided = true;
-        const wreckerMult = this.hasPersonality(source, '地形破壞狂') ? 1.30 : 1.0;
         const ironChargeMult = this.hasAffix(source, 'aff_iron_charge') ? 1.35 : 1.0;
         const baseCol = 20 + (source.baseStats?.STR || 15) * 0.8 + (source.baseStats?.CON || 15) * 0.4;
-        const colDmg = Math.max(10, Math.round(baseCol * wreckerMult * ironChargeMult * (1 - (target.derived?.toughness_pct || 0) / 100)));
+        const colDmg = Math.max(10, Math.round(baseCol * ironChargeMult * (1 - (target.derived?.toughness_pct || 0) / 100)));
         this.applyRawDamage(target, colDmg, `撞牆 -${colDmg}`, '#ffa940', source);
         target.ctb += 100;
         this.triggerMomentumWave(source, target);

@@ -20,7 +20,6 @@ export const PERSONALITIES = [
   { id: 'bloodthirsty', name: '嗜血好戰', rare: false, desc: '攻擊【流血】中或血量 < 50% 的敵人時，造成傷害 +12%' },
   { id: 'ironwall', name: '銅牆鐵壁', rare: false, desc: '開啟【堅守】消耗 AP -1（0 AP 免費開啟，免後搖懲罰）' },
   { id: 'highground', name: '高地獵手', rare: false, desc: '位於 +1 以上高台時，每輪首次遠程攻擊消耗 AP -1（最低 0 AP）' },
-  { id: 'wrecker', name: '地形破壞狂', rare: false, desc: '擊退撞牆／撞人造成的碰撞傷害 +30%' },
   { id: 'tactician', name: '冷靜佈局', rare: false, desc: '開局第一輪自帶 -80 CTB 先手拉條' },
   { id: 'allin', name: '孤注一擲', rare: false, desc: '自身血量 < 50% 時造成傷害 +18%，但承受傷害 +10%' },
   { id: 'cautious', name: '謹慎游擊', rare: false, desc: '閃避率 +5%；輪末未與敵人相鄰時額外回復 +3 MP' },
@@ -326,15 +325,19 @@ export const GUILD_REP_CURVES = [
   { lv: 7, title: 'Lv.7 界門霸主', d: 0, c: 8, b: 40, a: 37, s: 15 },
 ];
 
-export function generateTavernHero(uid, usedNames = new Set(), guildLevel = 1) {
+export function generateTavernHero(uid, usedNames = new Set(), guildLevel = 1, opts = {}) {
   const curve = GUILD_REP_CURVES[Math.max(0, Math.min(GUILD_REP_CURVES.length - 1, guildLevel - 1))];
-  const r = Math.random() * 100;
   let totalPotentialCap;
-  if (r < curve.s) totalPotentialCap = randInt(330, 365);
-  else if (r < curve.s + curve.a) totalPotentialCap = randInt(295, 329);
-  else if (r < curve.s + curve.a + curve.b) totalPotentialCap = randInt(260, 294);
-  else if (r < curve.s + curve.a + curve.b + curve.c) totalPotentialCap = randInt(230, 259);
-  else totalPotentialCap = randInt(200, 229);
+  if (opts.forceGrade === 'A') {
+    totalPotentialCap = randInt(295, 329);
+  } else {
+    const r = Math.random() * 100;
+    if (!opts.forbidA && r < curve.s) totalPotentialCap = randInt(330, 365);
+    else if (!opts.forbidA && r < curve.s + curve.a) totalPotentialCap = randInt(295, 329);
+    else if (r < curve.s + curve.a + curve.b) totalPotentialCap = randInt(260, 294);
+    else if (r < curve.s + curve.a + curve.b + curve.c) totalPotentialCap = randInt(230, 259);
+    else totalPotentialCap = randInt(200, 229);
+  }
   const evCap = Math.round(totalPotentialCap * 0.20);
   const autoCapTotal = totalPotentialCap - evCap;
 
@@ -430,11 +433,15 @@ export function generateTavernHero(uid, usedNames = new Set(), guildLevel = 1) {
   return heroObj;
 }
 
-export function generateTavernBatch(count = 5, usedNames = new Set(), guildLevel = 1) {
+export function generateTavernBatch(count = 5, usedNames = new Set(), guildLevel = 1, opts = {}) {
   const list = [];
   const names = new Set(usedNames);
+  const guaranteedIdx = opts.guaranteeOneA ? Math.floor(Math.random() * count) : -1;
   for (let i = 0; i < count; i++) {
-    const h = generateTavernHero(`h_${Date.now()}_${i}_${Math.floor(Math.random() * 999)}`, names, guildLevel);
+    const heroOpts = i === guaranteedIdx
+      ? { forceGrade: 'A' }
+      : (opts.guaranteeOneA || opts.forbidA ? { forbidA: true } : {});
+    const h = generateTavernHero(`h_${Date.now()}_${i}_${Math.floor(Math.random() * 999)}`, names, guildLevel, heroOpts);
     names.add(h.name);
     list.push(h);
   }

@@ -119,9 +119,11 @@ const ORIGIN_Y = 74;
 // ================= STATE =================
 const MAX_GUILD_ROSTER = 30;
 const SAVE_KEY = 'gate_tactics_arena_save_v1';
+const OPENING_TAVERN_KEY = 'gate_tactics_opening_tavern_v1';
 let introPage = 0;
 let tavernCandidates = [];
 let tavernRefreshesLeft = 2;
+let tavernNeedsFreshBatch = true;
 let tavernFromTown = false;
 let guildRoster = []; // Up to 30 recruited guild members
 let playerSquad = []; // Active 5-member squad (references into guildRoster)
@@ -282,7 +284,50 @@ function getGuildRepLevel() {
   return guildVault.bossClears >= 1 ? 2 : 1;
 }
 
-// ================= SCENE 2: BORDER TAVERN (NO AUTO-REFILL, 2 REFRESHES) =================
+function hydrateSavedHero(h) {
+  const app = h.appearance || generateHumanAppearance(h.baseStats || {});
+  const syncedSkills = Array.isArray(h.skills)
+    ? h.skills.map(sk => HERO_STARTER_SKILLS.find(lat => lat.id === sk.id) || sk)
+    : [];
+  const hero = {
+    ...h,
+    skills: syncedSkills,
+    appearance: app,
+    equipment: h.equipment || { weapon: null, armor: null, helmet: null, boots: null, accessory: null },
+    sprite: renderPaperDollDataUrl(app),
+  };
+  refreshHeroStats(hero, false);
+  return hero;
+}
+
+function saveOpeningTavernState() {
+  try {
+    const strip = arr => (arr || []).map(h => { const { sprite, ...rest } = h; return rest; });
+    localStorage.setItem(OPENING_TAVERN_KEY, JSON.stringify({
+      candidates: strip(tavernCandidates),
+      refreshesLeft: tavernRefreshesLeft,
+      roster: strip(guildRoster),
+    }));
+  } catch {}
+}
+
+function loadOpeningTavernState() {
+  try {
+    const raw = localStorage.getItem(OPENING_TAVERN_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (!d || !Array.isArray(d.candidates) || d.candidates.length === 0) return false;
+    tavernCandidates = d.candidates.map(hydrateSavedHero);
+    tavernRefreshesLeft = typeof d.refreshesLeft === 'number' ? d.refreshesLeft : 0;
+    guildRoster = Array.isArray(d.roster) ? d.roster.map(hydrateSavedHero) : [];
+    playerSquad = [...guildRoster];
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ================= SCENE 2: BORDER TAVERN (NO AUTO-REFILL, 2 REFRESHES, ANTI-F5) =================
 function openTavern(fromTown = false) {
   tavernFromTown = fromTown;
   showScene('tavern');
@@ -294,17 +339,26 @@ function openTavern(fromTown = false) {
   if (oddsEl) {
     const c = GUILD_REP_CURVES[Math.max(0, Math.min(GUILD_REP_CURVES.length - 1, repLv - 1))];
     const sText = c.s > 0 ? `S 級 ${c.s}%` : 'S 級 0%（聲望 Lv.3 解鎖）';
-    oddsEl.textContent = `目前招募機率：D ${c.d}% ｜ C ${c.c}% ｜ B ${c.b}% ｜ A ${c.a}% ｜ ${sText}`;
+    const openingNote = !fromTown ? ' ｜ ⭐ 首輪創始保底 1 名 A 級（僅限該名，防重刷鎖定）' : ' ｜ 每次出征歸來自動換新一批客人';
+    oddsEl.textContent = `目前招募機率：D ${c.d}% ｜ C ${c.c}% ｜ B ${c.b}% ｜ A ${c.a}% ｜ ${sText}${openingNote}`;
   }
   if (fromTown) {
-    tavernRefreshesLeft = 2;
-    const usedNames = new Set(guildRoster.map(h => h.name));
-    tavernCandidates = generateTavernBatch(5, usedNames, repLv);
+    if (tavernNeedsFreshBatch || tavernCandidates.length === 0) {
+      tavernRefreshesLeft = 2;
+      const usedNames = new Set(guildRoster.map(h => h.name));
+      tavernCandidates = generateTavernBatch(5, usedNames, repLv);
+      tavernNeedsFreshBatch = false;
+      saveGameProgress();
+    }
   } else if (tavernCandidates.length === 0) {
-    tavernRefreshesLeft = 2;
-    guildRoster = [];
-    playerSquad = [];
-    tavernCandidates = generateTavernBatch(5, new Set(), repLv);
+    if (!loadOpeningTavernState()) {
+      tavernRefreshesLeft = 2;
+      guildRoster = [];
+      playerSquad = [];
+      // Opening session: guaranteed exactly 1 A-rank starter hero
+      tavernCandidates = generateTavernBatch(5, new Set(), repLv, { guaranteeOneA: true });
+      saveOpeningTavernState();
+    }
   }
   renderTavern();
 }
@@ -366,6 +420,8 @@ function renderTavern() {
       picked.recruited = true;
       guildRoster.push(picked);
       if (playerSquad.length < 5) playerSquad.push(picked);
+      if (tavernFromTown) saveGameProgress();
+      else saveOpeningTavernState();
       renderTavern();
     });
   });
@@ -407,7 +463,11 @@ document.getElementById('btnRefreshTavern').addEventListener('click', () => {
   if (tavernRefreshesLeft <= 0 || full) return;
   tavernRefreshesLeft--;
   const usedNames = new Set(guildRoster.map(h => h.name));
-  tavernCandidates = generateTavernBatch(5, usedNames, getGuildRepLevel());
+  // Opening tavern refreshes forbid additional A-rank (only the 1 guaranteed A exists in starter session)
+  const opts = tavernFromTown ? {} : { forbidA: true };
+  tavernCandidates = generateTavernBatch(5, usedNames, getGuildRepLevel(), opts);
+  if (tavernFromTown) saveGameProgress();
+  else saveOpeningTavernState();
   renderTavern();
 });
 
@@ -416,6 +476,8 @@ document.getElementById('btnDepart').addEventListener('click', () => {
     openTown(`公會目前共有 ${guildRoster.length} 名成員，可隨時在「公會成員與編隊」調整出戰陣容！`);
   } else {
     if (playerSquad.length !== 5) return;
+    localStorage.removeItem(OPENING_TAVERN_KEY);
+    tavernNeedsFreshBatch = true;
     saveGameProgress();
     startNewFloorRun();
   }
@@ -432,6 +494,11 @@ function saveGameProgress() {
         return rest;
       }),
       squadIds: playerSquad.map(h => h.id),
+      tavern: {
+        candidates: (tavernCandidates || []).map(h => { const { sprite, ...rest } = h; return rest; }),
+        refreshesLeft: tavernRefreshesLeft,
+        needsFresh: tavernNeedsFreshBatch,
+      },
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
   } catch {
@@ -451,33 +518,26 @@ function loadGameProgress() {
       bossClears: data.vault?.bossClears || 0,
       inventory: Array.isArray(data.vault?.inventory) ? data.vault.inventory : [],
     };
-    guildRoster = data.roster.map(h => {
-      const app = h.appearance || generateHumanAppearance(h.baseStats || {});
-      // Seamless save auto-migration: sync saved hero skills with latest all_90_skills.json definitions
-      const syncedSkills = Array.isArray(h.skills)
-        ? h.skills.map(sk => HERO_STARTER_SKILLS.find(lat => lat.id === sk.id) || sk)
-        : [];
-      const hero = {
-        ...h,
-        skills: syncedSkills,
-        appearance: app,
-        equipment: h.equipment || { weapon: null, armor: null, helmet: null, boots: null, accessory: null },
-        sprite: renderPaperDollDataUrl(app),
-      };
-      refreshHeroStats(hero, false);
-      return hero;
-    });
+    guildRoster = data.roster.map(hydrateSavedHero);
     const byId = new Map(guildRoster.map(h => [h.id, h]));
     playerSquad = (data.squadIds || []).map(id => byId.get(id)).filter(Boolean);
     if (playerSquad.length < 5) playerSquad = guildRoster.slice(0, 5);
+    if (data.tavern && Array.isArray(data.tavern.candidates)) {
+      tavernCandidates = data.tavern.candidates.map(hydrateSavedHero);
+      tavernRefreshesLeft = typeof data.tavern.refreshesLeft === 'number' ? data.tavern.refreshesLeft : 0;
+      tavernNeedsFreshBatch = !!data.tavern.needsFresh;
+    } else {
+      tavernNeedsFreshBatch = true;
+    }
     return true;
   } catch {
     return false;
   }
 }
 
-function openTown(bannerText = '公會運作中——整補小隊、調配戰術，準備好就再次踏入界門裂隙！') {
+function openTown(bannerText = '公會運作中——整補小隊、調配戰術，準備好就再次踏入界門裂隙！', refreshTavernAfterRun = false) {
   stopBattleLoop();
+  if (refreshTavernAfterRun) tavernNeedsFreshBatch = true;
   for (const h of guildRoster) {
     h.hp = h.derived.max_hp;
     h.curMp = h.derived.max_mp;
@@ -714,6 +774,7 @@ document.getElementById('btnTownEnterGate').addEventListener('click', () => {
 document.getElementById('btnResetSave').addEventListener('click', () => {
   if (window.confirm('確定要清除目前公會存檔，從富二代逃家序章重新開始嗎？')) {
     localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(OPENING_TAVERN_KEY);
     window.location.reload();
   }
 });
@@ -2609,7 +2670,7 @@ function showPostBattleModal(report, matGain, growthSummary = []) {
       guildVault.fruits += runBag.fruits;
       guildVault.bossClears++;
       const burialNote = burialBonus > 0 ? `（另外，你在舊戰場安葬的冒險者遺族派人送來謝禮 +${burialBonus} 界門材料！）` : '';
-      openTown(`🎉 安全撤離成功！帶回 ${runBag.materials} 份界門材料${runBag.fruits > 0 ? `與 ${runBag.fruits} 顆界門靈果` : ''}存入公會倉庫！${burialNote}`);
+      openTown(`🎉 安全撤離成功！帶回 ${runBag.materials} 份界門材料${runBag.fruits > 0 ? `與 ${runBag.fruits} 顆界門靈果` : ''}存入公會倉庫！${burialNote}`, true);
     });
   } else if (isDraw) {
     actionsEl.innerHTML = `<button id="btnDrawToTown" class="pixel-btn gold">🏰 平局撤離，帶回 ${runBag.materials} 份材料回公會 ▸</button>`;
@@ -2617,7 +2678,7 @@ function showPostBattleModal(report, matGain, growthSummary = []) {
       document.getElementById('resultModal').classList.remove('open');
       guildVault.materials += runBag.materials;
       guildVault.fruits += runBag.fruits;
-      openTown(`雙方鏖戰 20 輪平局撤離！先前累積的 ${runBag.materials} 份界門材料已全數存入公會倉庫。`);
+      openTown(`雙方鏖戰 20 輪平局撤離！先前累積的 ${runBag.materials} 份界門材料已全數存入公會倉庫。`, true);
     });
   } else if (isWin || isEscaped) {
     actionsEl.innerHTML = `<button id="btnBackToMap" class="pixel-btn gold">返回爬塔路線圖 ▸</button>`;
@@ -2631,7 +2692,7 @@ function showPostBattleModal(report, matGain, growthSummary = []) {
     document.getElementById('btnDefeatToTown').addEventListener('click', () => {
       document.getElementById('resultModal').classList.remove('open');
       guildVault.materials += salvagedMat;
-      openTown(`你們匆忙逃回了邊境公會！搶救出的 ${salvagedMat} 份界門材料已存入倉庫，本趟累積的實戰成長也全數保留！`);
+      openTown(`你們匆忙逃回了邊境公會！搶救出的 ${salvagedMat} 份界門材料已存入倉庫，本趟累積的實戰成長也全數保留！`, true);
     });
   }
 
