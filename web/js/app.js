@@ -2384,9 +2384,14 @@ function startBattleLoop() {
     vfx.clear();
     battle.stepTurn();
     for (const u of battle.units) {
-      const vs = visualState.get(u.id);
+      let vs = visualState.get(u.id);
       const t = currentMap?.tiles.get(coordKey(u.coord));
-      if (vs && t) {
+      if (!vs && t) {
+        const p = hexToPixel(u.col, u.row, t.height);
+        vs = { x: p.x, y: p.y, hopY: 0, lungeX: 0, lungeY: 0, faceRight: u.faction === 'ally', flash: 0 };
+        visualState.set(u.id, vs);
+        if (u.sprite) preloadSprite(u.sprite);
+      } else if (vs && t) {
         const p = hexToPixel(u.col, u.row, t.height);
         vs.x = p.x; vs.y = p.y; vs.hopY = 0; vs.lungeX = 0; vs.lungeY = 0;
       }
@@ -2993,8 +2998,15 @@ function draw(now = performance.now()) {
   });
 
   for (const u of aliveUnits) {
-    const vs = visualState.get(u.id);
-    if (!vs) continue;
+    let vs = visualState.get(u.id);
+    if (!vs) {
+      const ut = currentMap?.tiles.get(coordKey(u.coord));
+      if (!ut) continue;
+      const p = hexToPixel(u.col, u.row, ut.height);
+      vs = { x: p.x, y: p.y, hopY: 0, lungeX: 0, lungeY: 0, faceRight: u.faction === 'ally', flash: 0 };
+      visualState.set(u.id, vs);
+      if (u.sprite) preloadSprite(u.sprite);
+    }
     const x = vs.x + vs.lungeX;
     const y = vs.y + vs.lungeY;
 

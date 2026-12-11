@@ -329,14 +329,14 @@ export class BattleSession {
   }
 
   checkWinner() {
-    const allies = this.units.some(u => u.alive && u.faction === 'ally');
-    const enemies = this.units.some(u => u.alive && u.faction === 'enemy');
+    const allies = this.units.some(u => u.alive && !u.isSummon && u.faction === 'ally');
+    const enemies = this.units.some(u => u.alive && !u.isSummon && u.faction === 'enemy');
     if (!enemies) { this.winner = 'ally'; return true; }
     if (!allies) { this.winner = 'enemy'; return true; }
     // 20-Cycle Force Resolution (400 / 00 spec: death diff >= 2 wins, 0-1 draws)
     if (this.cycleNum > 20 || this.turnCount >= 180) {
-      const deadAllies = this.units.filter(u => u.faction === 'ally' && !u.alive).length;
-      const deadEnemies = this.units.filter(u => u.faction === 'enemy' && !u.alive).length;
+      const deadAllies = this.units.filter(u => !u.isSummon && u.faction === 'ally' && !u.alive).length;
+      const deadEnemies = this.units.filter(u => !u.isSummon && u.faction === 'enemy' && !u.alive).length;
       if (deadEnemies - deadAllies >= 2) this.winner = 'ally';
       else if (deadAllies - deadEnemies >= 2) this.winner = 'enemy';
       else this.winner = 'draw';
@@ -524,14 +524,17 @@ export class BattleSession {
       const backswing = actor.quickExitReady ? 0 : spentAp * 120;
       actor.ctb = CTB_TRACK + backswing;
     }
-    for (const u of this.units) {
-      if (u.alive && u.id !== actor.id) {
-        // 423【後發先至】: If effective AGI <= 49, passive pull upgrades from 8% (-80) to 12% (-120)
-        const effAgi = (u.baseStats?.AGI || 15) + (u.evStats?.AGI || 0);
-        const pull = (this.hasKeystone(u, 'ks_str_con') && effAgi <= 49) ? 120 : PASSIVE_PULL;
-        u.ctb = Math.max(0, u.ctb - pull);
-        if (u.charging) u.charging.traveled += pull;
-        if (u.casting) u.casting.traveled += pull;
+    // 414 Rule: Summon turns do NOT trigger global -80 passive CTB pull
+    if (!actor.isSummon) {
+      for (const u of this.units) {
+        if (u.alive && u.id !== actor.id) {
+          // 423【後發先至】: If effective AGI <= 49, passive pull upgrades from 8% (-80) to 12% (-120)
+          const effAgi = (u.baseStats?.AGI || 15) + (u.evStats?.AGI || 0);
+          const pull = (this.hasKeystone(u, 'ks_str_con') && effAgi <= 49) ? 120 : PASSIVE_PULL;
+          u.ctb = Math.max(0, u.ctb - pull);
+          if (u.charging) u.charging.traveled += pull;
+          if (u.casting) u.casting.traveled += pull;
+        }
       }
     }
     this.checkWinner();
@@ -667,12 +670,123 @@ export class BattleSession {
     return [...foes].sort((a, b) => hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord))[0] || null;
   }
 
+  makeSummonSprite(kind) {
+    if (kind === 'bear') {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="20" cy="18" r="7" fill="#6b4423" stroke="#2b1a0d" stroke-width="2.5"/><circle cx="44" cy="18" r="7" fill="#6b4423" stroke="#2b1a0d" stroke-width="2.5"/><ellipse cx="32" cy="40" rx="20" ry="18" fill="#7c4f28" stroke="#2b1a0d" stroke-width="2.5"/><circle cx="32" cy="27" r="15" fill="#8b5a2b" stroke="#2b1a0d" stroke-width="2.5"/><ellipse cx="32" cy="32" rx="7" ry="5" fill="#d9b38c"/><circle cx="26" cy="24" r="2.2" fill="#1a120b"/><circle cx="38" cy="24" r="2.2" fill="#1a120b"/><ellipse cx="32" cy="30" rx="3" ry="2" fill="#2b1a0d"/><path d="M18 44 Q32 52 46 44" fill="none" stroke="#c9a456" stroke-width="3"/></svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M8 28 Q22 12 32 24 Q42 12 56 28 Q44 34 32 30 Q20 34 8 28 Z" fill="#c9933b" stroke="#3b260b" stroke-width="2.5"/><circle cx="32" cy="24" r="9" fill="#f5e6c8" stroke="#3b260b" stroke-width="2.2"/><polygon points="32,24 38,27 32,30" fill="#e6a23c" stroke="#3b260b" stroke-width="1.5"/><circle cx="29" cy="22" r="2" fill="#1a120b"/><path d="M24 34 L32 48 L40 34 Z" fill="#8c5e22" stroke="#3b260b" stroke-width="2"/></svg>`;
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
+
+  summonCompanion(actor, sk) {
+    // 414 Rule: Max 1 active companion per owner (re-summoning replaces previous)
+    for (const old of this.units) {
+      if (old.alive && old.isSummon && old.ownerId === actor.id) {
+        old.alive = false;
+        old.hp = 0;
+      }
+    }
+    const occ = this.getOccupiedKeys(null);
+    let spawnTile = null;
+    for (let dist = 1; dist <= 2 && !spawnTile; dist++) {
+      for (const t of this.map.tiles.values()) {
+        if (t.terrain === 'wall') continue;
+        const k = coordKey(t.coord);
+        if (occ.has(k)) continue;
+        if (hexDistance(actor.coord, t.coord) === dist) {
+          spawnTile = t;
+          break;
+        }
+      }
+    }
+    if (!spawnTile) return false;
+
+    const per = actor.baseStats?.PER || 20;
+    const cha = actor.baseStats?.CHA || 20;
+    const kind = sk.summon_kind;
+    const isBear = kind === 'bear';
+    const isFalcon = kind === 'falcon';
+    const maxHp = isBear
+      ? Math.round(180 + (per + cha) * 3.2)
+      : isFalcon
+        ? Math.round(110 + (per + cha) * 1.6)
+        : Math.max(50, Math.round(actor.maxHp * 0.20));
+    const physAtk = isBear
+      ? Math.round(45 + cha * 1.1)
+      : isFalcon
+        ? Math.round(55 + per * 1.35)
+        : Math.round(actor.derived.phys_atk * 0.65);
+    const derived = {
+      ...actor.derived,
+      max_hp: maxHp,
+      max_mp: 0,
+      phys_atk: physAtk,
+      mag_atk: Math.round(actor.derived.mag_atk * 0.65),
+      phys_def: isBear ? Math.round(55 + per * 1.1) : Math.round(actor.derived.phys_def * 0.7),
+      mag_def: isBear ? Math.round(40 + cha * 0.9) : Math.round(actor.derived.mag_def * 0.7),
+      dodge_pct: isFalcon ? 28 : (isBear ? 4 : actor.derived.dodge_pct),
+      ctb_speed: isFalcon ? 240 : (isBear ? 145 : actor.derived.ctb_speed),
+      move_points: isFalcon ? 10 : (isBear ? 6 : actor.derived.move_points),
+    };
+    const summonSkills = isBear
+      ? [{ id: 'bear_swipe', name: '熊掌猛拍', kind: 'attack_skill', ap: 1, mp: 0, cd: 1, range: 1, mult: 1.0, knockback: 1 }]
+      : isFalcon
+        ? [{ id: 'falcon_dive', name: '高空俯衝', kind: 'attack_skill', ap: 1, mp: 0, cd: 0, range: 1, mult: 1.05 }]
+        : [{ id: 'clone_strike', name: '影襲', kind: 'attack_skill', ap: 1, mp: 0, cd: 0, range: 1, mult: 0.95 }];
+
+    const unit = {
+      id: `sum_${actor.id}_${kind}_${this.turnCount}`,
+      name: isBear ? `${actor.name}的戰熊` : isFalcon ? `${actor.name}的獵鷹` : `${actor.name}的分身`,
+      faction: actor.faction,
+      isSummon: true,
+      ownerId: actor.id,
+      summonKind: kind,
+      flying: isFalcon,
+      sprite: kind === 'shadow_clone' ? actor.sprite : this.makeSummonSprite(kind),
+      coord: spawnTile.coord,
+      col: spawnTile.col,
+      row: spawnTile.row,
+      facing: actor.facing,
+      hp: maxHp,
+      maxHp,
+      curMp: 0,
+      maxMp: 0,
+      shield: 0,
+      ap: 2,
+      ctb: 450,
+      alive: true,
+      baseStats: { ...actor.baseStats },
+      derived,
+      personalities: [],
+      keystones: [],
+      equipment: {},
+      behaviorMode: isBear ? 'hold_line' : 'flank',
+      skills: summonSkills,
+      gambits: [],
+      cds: {},
+      stun: 0, bleed: 0, bleedPower: 0, poison: 0, poisonUnitDmg: 10,
+      burn: 0, frost: 0, freeze: 0, root: 0, armorBreak: 0, vulnerable: 0, slowTurns: 0, slowPct: 0,
+      stealth: 0, stance: null, charging: null, casting: null,
+      ccAdapt: 0, ccQuietTurns: 0,
+      stats: { dmgDealt: 0, dmgTaken: 0, healDone: 0, shieldDone: 0, kills: 0, turnsActed: 0, skillsUsed: {} },
+    };
+    this.units.push(unit);
+    this.animQueue.push({ type: 'vfx', shape: 'heal_pillar', fromCol: spawnTile.col, fromRow: spawnTile.row, toCol: spawnTile.col, toRow: spawnTile.row, color: '#ffd666', size: 1.15 });
+    this.addPopup(unit, isBear ? '🐻 戰熊登場!' : isFalcon ? '🦅 獵鷹升空!' : '🥷 影分身!', '#ffd666');
+    this.log(`✨ ${actor.name} 召喚了【${unit.name}】（HP ${maxHp}）加入戰場！`);
+    return true;
+  }
+
   castSelfBuff(actor, sk) {
     if (!this.payFreezeBreakIfNeeded(actor, sk.ap)) return false;
     actor.ap = Math.max(0, actor.ap - sk.ap);
     actor.curMp = Math.max(0, actor.curMp - (sk.mp || 0));
     if (sk.cd > 0) actor.cds[sk.id] = sk.cd;
     actor.stats.skillsUsed[sk.name] = (actor.stats.skillsUsed[sk.name] || 0) + 1;
+    if (sk.summon_kind) {
+      return this.summonCompanion(actor, sk);
+    }
     let note = `施展【${sk.name}】進入增益態勢！`;
     if (sk.id === 'sk_404_1' || sk.id === 'sk_407_3') {
       actor.aimBonusRange = 1;
@@ -800,8 +914,11 @@ export class BattleSession {
           if (!tgt) continue;
           if (!this.checkGambitCondition(rule.condition, actor, tgt, curFoes, curAllies, sk)) continue;
 
-          // Dedicated self-stance / self-buff branch (never attacks self!)
+          // Dedicated self-stance / self-buff / summon branch (never attacks self!)
           if (sk.self_only) {
+            if (sk.summon_kind && this.units.some(u => u.alive && u.isSummon && u.ownerId === actor.id && u.summonKind === sk.summon_kind)) {
+              continue; // Already have this companion alive -> skip re-summon
+            }
             this.castSelfBuff(actor, sk);
             actedCount++;
             firedThisPass = true;
@@ -1102,8 +1219,8 @@ export class BattleSession {
       finalPath.push(step);
       prevTile = stepTile;
 
-      // 400 Rule: Active movement entering any hex adjacent to enemy Guard stance triggers intercept (|ΔH| < 2, non-stealth)
-      if (!isForced && u.stealth === 0) {
+      // 400 Rule: Active movement entering any hex adjacent to enemy Guard stance triggers intercept (|ΔH| < 2, non-stealth, non-flying)
+      if (!isForced && u.stealth === 0 && !u.flying) {
         const guardFoe = this.units.find(f => {
           if (!f.alive || f.faction === u.faction || f.stance !== 'guard') return false;
           const ft = this.map.tiles.get(coordKey(f.coord));
@@ -1361,6 +1478,11 @@ export class BattleSession {
 
     const isSpell = skill.kind === 'offensive_spell' || skill.kind === 'utility_spell';
     const isRanged = isSpell || (skill.range || 1) > 1;
+    // 414 Rule: Flying units (e.g. Falcon) are immune to enemy-initiated pure melee attacks
+    if (target.flying && !isRanged && !skill.isCounter) {
+      this.addPopup(target, '🦅 飛行免疫近戰!', '#91d5ff');
+      return;
+    }
     const aTilePre = this.map.tiles.get(coordKey(actor.coord));
     if (!isAoeSplash) {
       let apCost = skill.ap || 0;
@@ -1923,9 +2045,23 @@ export class BattleSession {
       this.log(`✨ ${target.name} 觸發【絕境擦邊】驚險保留 1 HP！`);
     }
     target.stats.dmgTaken += effectiveDmg;
-    if (source) source.stats.dmgDealt += effectiveDmg;
+    if (source) {
+      source.stats.dmgDealt += effectiveDmg;
+      if (source.isSummon && source.ownerId) {
+        const owner = this.getUnit(source.ownerId);
+        if (owner) owner.stats.dmgDealt += effectiveDmg;
+      }
+    }
     this.addPopup(target, label, color);
     if (target.hp <= 0 && target.alive) {
+      // 414 Rule: When owner falls, their summoned companion immediately departs
+      for (const s of this.units) {
+        if (s.alive && s.isSummon && s.ownerId === target.id) {
+          s.alive = false;
+          s.hp = 0;
+          this.log(`💨 隨 ${target.name} 倒下，【${s.name}】同步退場！`);
+        }
+      }
       target.alive = false;
       target.charging = null;
       target.casting = null;
