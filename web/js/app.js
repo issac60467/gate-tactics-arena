@@ -453,8 +453,13 @@ function loadGameProgress() {
     };
     guildRoster = data.roster.map(h => {
       const app = h.appearance || generateHumanAppearance(h.baseStats || {});
+      // Seamless save auto-migration: sync saved hero skills with latest all_90_skills.json definitions
+      const syncedSkills = Array.isArray(h.skills)
+        ? h.skills.map(sk => HERO_STARTER_SKILLS.find(lat => lat.id === sk.id) || sk)
+        : [];
       const hero = {
         ...h,
+        skills: syncedSkills,
         appearance: app,
         equipment: h.equipment || { weapon: null, armor: null, helmet: null, boots: null, accessory: null },
         sprite: renderPaperDollDataUrl(app),

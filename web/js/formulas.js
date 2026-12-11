@@ -50,6 +50,8 @@ export const BEHAVIOR_DESCS = {
 export const ENEMY_GAMBIT_CONDITIONS = [
   { id: 'always', label: '隨時（冷卻好就放）' },
   { id: 'enemy_in_range', label: '敵人在本招射程內' },
+  { id: 'aoe_enemies_ge_2', label: '範圍可命中 ≥ 2 名敵人（AoE）' },
+  { id: 'aoe_enemies_ge_3', label: '範圍可命中 ≥ 3 名敵人（AoE）' },
   { id: 'enemy_hp_lt_50', label: '目標敵人血量 < 50%' },
   { id: 'enemy_charging', label: '敵方正在蓄力／詠唱' },
   { id: 'enemy_has_ailment', label: '目標帶有異常（流血／中毒等）' },
@@ -66,6 +68,7 @@ export const ALLY_GAMBIT_CONDITIONS = [
 
 export const ENEMY_GAMBIT_TARGETS = [
   { id: 'nearest_enemy', label: '最近敵人' },
+  { id: 'max_aoe_enemies', label: '範圍命中人數最多（AoE 專用）' },
   { id: 'lowest_hp_enemy', label: '血量最低敵人' },
   { id: 'highest_threat', label: '頭目／菁英優先' },
   { id: 'highest_atk_enemy', label: '攻擊力最高敵人' },
@@ -127,6 +130,9 @@ export function buildDefaultGambits(skills) {
     }
     if (sk.shield_max_hp_pct) {
       return { enabled: true, condition: 'always', target: 'lowest_hp_ally', skillId: sk.id };
+    }
+    if (sk.aoe_radius > 0) {
+      return { enabled: true, condition: 'aoe_enemies_ge_2', target: 'max_aoe_enemies', skillId: sk.id };
     }
     if (sk.stagger) {
       return { enabled: true, condition: 'enemy_in_range', target: 'nearest_enemy', skillId: sk.id };

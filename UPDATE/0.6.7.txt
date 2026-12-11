@@ -1,0 +1,26 @@
+====================================================================
+版本：v0.6.7｜日期：2026-12-11 23:08｜Commit：待提交
+主題：真・AoE 多體結算 ＋ AoE 專屬戰術條件與目標 ＋ 存檔自動無痛升級
+====================================================================
+■ 對照規格：
+  - docs/03_Gambit戰術腳本與行為模式規格.txt（第三、九節：AoE 中心格評分與敵人數門檻）
+■ 變更明細：
+  1. 【AoE 標記】為 all_90_skills.json 全部 21 招範圍技自動標記 `aoe_radius`（1 環／2 環）
+     與 `aoe_center_self`（自身半徑，如【重踏】【誓約壁壘】）。
+  2. 【真・AoE 多體結算】combat_engine.js `executeAttack()` 新增多體濺射迴圈：
+     施放範圍技時，自動對中心格半徑內所有敵人分別結算傷害、閃避、暴擊與異常狀態，
+     並放大範圍衝擊波特效（1 環 1.3x / 2 環 1.65x）。
+  3. 【AoE 戰術選單（對照 docs/03）】
+     - 敵方目標新增 `範圍命中人數最多（AoE 專用）`（`max_aoe_enemies`）。
+     - 敵方條件新增 `範圍可命中 ≥ 2 名敵人（AoE）` 與 `範圍可命中 ≥ 3 名敵人（AoE）`。
+     - 預設戰術為 AoE 技自動套用「命中 ≥ 2 敵 ＋ 命中人數最多」。
+  4. 【存檔無痛升級】`loadGameProgress()` 載入存檔時自動將舊英雄的技能定義對齊最新版
+     `all_90_skills.json`，以後版本更新不須重開新局即可直接套用最新技能數值與標籤。
+■ 修改檔案：
+  - web/data/skills/all_90_skills.json & data/skills/all_90_skills.json
+  - web/js/formulas.js
+  - web/js/combat_engine.js
+  - web/js/app.js
+  - UPDATE/0.6.7.txt（新增）
+■ 驗證結果：
+  - 21 招 AoE 技能標記驗證通過；node --check 通過（formulas.js / combat_engine.js / app.js）。

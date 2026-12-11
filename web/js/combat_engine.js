@@ -530,6 +530,12 @@ export class BattleSession {
     this.checkWinner();
   }
 
+  countAoeHits(centerCoord, radius, pool) {
+    if (!centerCoord) return 0;
+    const r = Math.max(1, radius || 1);
+    return pool.filter(u => u.alive && hexDistance(centerCoord, u.coord) <= r).length;
+  }
+
   hasAnyAilment(u) {
     return !!(u && (u.bleed > 0 || u.poison > 0 || u.armorBreak > 0 || u.slowTurns > 0 || u.frost > 0 || u.freeze > 0 || u.stun > 0));
   }
@@ -543,6 +549,11 @@ export class BattleSession {
     if (cond === 'enemy_charging') return foes.some(f => !!(f.charging || f.casting));
     if (cond === 'enemy_has_ailment') return !!(target && this.hasAnyAilment(target));
     if (cond === 'enemy_has_shield') return !!(target && target.shield > 0);
+    if (cond === 'aoe_enemies_ge_2' || cond === 'aoe_enemies_ge_3') {
+      const need = cond === 'aoe_enemies_ge_3' ? 3 : 2;
+      const center = sk?.aoe_center_self ? actor.coord : (target ? target.coord : actor.coord);
+      return this.countAoeHits(center, sk?.aoe_radius || 1, foes) >= need;
+    }
     if (cond === 'enemy_in_range') {
       if (target && target.faction !== actor.faction) {
         const effRange = Math.max(1, sk?.range || 1) + (actor.aimBonusRange || 0);
@@ -582,6 +593,13 @@ export class BattleSession {
     }
     if (targetRule === 'slowest_ally') {
       return [...allies].sort((a, b) => b.ctb - a.ctb)[0] || null;
+    }
+    if (targetRule === 'max_aoe_enemies') {
+      const r = sk?.aoe_radius || 1;
+      return [...foes].sort((a, b) => {
+        const diff = this.countAoeHits(b.coord, r, foes) - this.countAoeHits(a.coord, r, foes);
+        return diff !== 0 ? diff : hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord);
+      })[0] || null;
     }
     if (targetRule === 'charging_enemy') {
       const ch = foes.filter(f => f.charging || f.casting);
@@ -1183,9 +1201,9 @@ export class BattleSession {
     this.log(`✨ ${actor.name} 施放【${skill.name}】為 ${target.name} 回復 ${amt} HP！`);
   }
 
-  executeAttack(actor, target, skill) {
+  executeAttack(actor, target, skill, isAoeSplash = false) {
     // Handle dash_to_target melee charges (e.g. Wild Boar headbutt) so the attacker physically dashes adjacent first!
-    if (skill.dash_to_target && hexDistance(actor.coord, target.coord) > 1) {
+    if (!isAoeSplash && skill.dash_to_target && hexDistance(actor.coord, target.coord) > 1) {
       const occ = this.getOccupiedKeys(actor.id);
       let bestAdj = null;
       let bestD = Infinity;
@@ -1208,47 +1226,49 @@ export class BattleSession {
     const isSpell = skill.kind === 'offensive_spell' || skill.kind === 'utility_spell';
     const isRanged = isSpell || (skill.range || 1) > 1;
     const aTilePre = this.map.tiles.get(coordKey(actor.coord));
-    let apCost = skill.ap || 0;
-    // Personality【高地獵手】: First ranged attack per turn from height >= +1 costs -1 AP (min 0)
-    if (isRanged && apCost > 0 && !actor.highgroundUsedThisTurn && aTilePre && aTilePre.height >= 1 && this.hasPersonality(actor, '高地獵手')) {
-      actor.highgroundUsedThisTurn = true;
-      apCost = Math.max(0, apCost - 1);
-      this.addPopup(actor, '高地省AP!', '#ffe58f');
-    }
-    if (apCost > 0 && !this.payFreezeBreakIfNeeded(actor, apCost)) return;
-    actor.ap = Math.max(0, actor.ap - apCost);
-    actor.curMp -= (skill.mp || 0);
-    if (skill.cd > 0) actor.cds[skill.id] = skill.cd;
-    actor.facing = hexDirectionIndex(actor.coord, target.coord);
-    actor.stats.skillsUsed[skill.name] = (actor.stats.skillsUsed[skill.name] || 0) + 1;
-    this.animQueue.push({
-      type: 'lunge',
-      unitId: actor.id,
-      targetId: target.id,
-      targetCol: target.col,
-      targetRow: target.row,
-      isHeal: false,
-      isRanged,
-    });
+    if (!isAoeSplash) {
+      let apCost = skill.ap || 0;
+      // Personality【高地獵手】: First ranged attack per turn from height >= +1 costs -1 AP (min 0)
+      if (isRanged && apCost > 0 && !actor.highgroundUsedThisTurn && aTilePre && aTilePre.height >= 1 && this.hasPersonality(actor, '高地獵手')) {
+        actor.highgroundUsedThisTurn = true;
+        apCost = Math.max(0, apCost - 1);
+        this.addPopup(actor, '高地省AP!', '#ffe58f');
+      }
+      if (apCost > 0 && !this.payFreezeBreakIfNeeded(actor, apCost)) return;
+      actor.ap = Math.max(0, actor.ap - apCost);
+      actor.curMp -= (skill.mp || 0);
+      if (skill.cd > 0) actor.cds[skill.id] = skill.cd;
+      actor.facing = hexDirectionIndex(actor.coord, target.coord);
+      actor.stats.skillsUsed[skill.name] = (actor.stats.skillsUsed[skill.name] || 0) + 1;
+      this.animQueue.push({
+        type: 'lunge',
+        unitId: actor.id,
+        targetId: target.id,
+        targetCol: target.col,
+        targetRow: target.row,
+        isHeal: false,
+        isRanged,
+      });
 
-    // Pick VFX template from the 10 foundational shapes
-    let vfxShape = 'slash';
-    let vfxColor = '#fff3c4';
-    if (skill.arc) { vfxShape = 'arrow_arc'; vfxColor = isSpell ? '#95de64' : '#ffd666'; }
-    else if (isSpell) { vfxShape = 'orb_bolt'; vfxColor = '#91d5ff'; }
-    else if (skill.stagger || skill.radius) { vfxShape = 'shockwave'; vfxColor = '#ffa940'; }
-    else if (skill.poison_stacks) { vfxShape = 'thrust'; vfxColor = '#b37feb'; }
-    else if (skill.id === 'e_scissor_cross') { vfxShape = 'cross_slash'; vfxColor = '#ff7875'; }
-    this.animQueue.push({
-      type: 'vfx',
-      shape: vfxShape,
-      fromCol: actor.col,
-      fromRow: actor.row,
-      toCol: target.col,
-      toRow: target.row,
-      color: vfxColor,
-      size: 1.0,
-    });
+      // Pick VFX template from the 10 foundational shapes
+      let vfxShape = 'slash';
+      let vfxColor = '#fff3c4';
+      if (skill.aoe_radius > 0 || skill.stagger || skill.radius) { vfxShape = 'shockwave'; vfxColor = isSpell ? '#ff7a45' : '#ffa940'; }
+      else if (skill.arc) { vfxShape = 'arrow_arc'; vfxColor = isSpell ? '#95de64' : '#ffd666'; }
+      else if (isSpell) { vfxShape = 'orb_bolt'; vfxColor = '#91d5ff'; }
+      else if (skill.poison_stacks) { vfxShape = 'thrust'; vfxColor = '#b37feb'; }
+      else if (skill.id === 'e_scissor_cross') { vfxShape = 'cross_slash'; vfxColor = '#ff7875'; }
+      this.animQueue.push({
+        type: 'vfx',
+        shape: vfxShape,
+        fromCol: actor.col,
+        fromRow: actor.row,
+        toCol: skill.aoe_center_self ? actor.col : target.col,
+        toRow: skill.aoe_center_self ? actor.row : target.row,
+        color: vfxColor,
+        size: skill.aoe_radius >= 2 ? 1.65 : (skill.aoe_radius === 1 ? 1.3 : 1.0),
+      });
+    }
 
     const tTile = this.map.tiles.get(coordKey(target.coord));
     const aTile = this.map.tiles.get(coordKey(actor.coord));
@@ -1472,6 +1492,17 @@ export class BattleSession {
       }
       if (skill.knockback) {
         this.applyKnockback(target, hexDirectionIndex(actor.coord, target.coord), skill.knockback, actor);
+      }
+    }
+
+    // True Multi-Target AoE splash: hit all other alive foes inside skill.aoe_radius
+    if (!isAoeSplash && skill.aoe_radius > 0) {
+      const center = skill.aoe_center_self ? actor.coord : target.coord;
+      const others = this.units.filter(
+        u => u.alive && u.faction !== actor.faction && u.id !== target.id && hexDistance(center, u.coord) <= skill.aoe_radius
+      );
+      for (const other of others) {
+        this.executeAttack(actor, other, { ...skill, ap: 0, mp: 0, cd: 0, aoe_radius: 0 }, true);
       }
     }
   }

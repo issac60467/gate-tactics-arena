@@ -170,7 +170,8 @@
           }
         }
       ],
-      "shield_max_hp_pct": 0.16
+      "shield_max_hp_pct": 0.16,
+      "aoe_radius": 1
     },
     {
       "id": "sk_401_4",
@@ -413,7 +414,9 @@
         }
       ],
       "knockback": 1,
-      "stagger": 100
+      "stagger": 100,
+      "aoe_radius": 1,
+      "aoe_center_self": true
     },
     {
       "id": "sk_402_3",
@@ -985,7 +988,8 @@
           }
         }
       ],
-      "arc": true
+      "arc": true,
+      "aoe_radius": 1
     },
     {
       "id": "sk_404_3",
@@ -1733,7 +1737,8 @@
       ],
       "heal_base_mult": 0.14,
       "shield_max_hp_pct": 0.16,
-      "casting_track": 350
+      "casting_track": 350,
+      "aoe_radius": 1
     },
     {
       "id": "sk_407_1",
@@ -2109,7 +2114,8 @@
         }
       ],
       "stagger": 100,
-      "casting_track": 350
+      "casting_track": 350,
+      "aoe_radius": 1
     },
     {
       "id": "sk_408_3",
@@ -2221,7 +2227,8 @@
         }
       ],
       "purify": true,
-      "casting_track": 350
+      "casting_track": 350,
+      "aoe_radius": 1
     },
     {
       "id": "sk_409_1",
@@ -2333,7 +2340,8 @@
             "multBonus": 0.1
           }
         }
-      ]
+      ],
+      "aoe_radius": 1
     },
     {
       "id": "sk_409_3",
@@ -2391,7 +2399,9 @@
         }
       ],
       "heal_base_mult": 0.14,
-      "shield_max_hp_pct": 0.16
+      "shield_max_hp_pct": 0.16,
+      "aoe_radius": 1,
+      "aoe_center_self": true
     },
     {
       "id": "sk_409_4",
@@ -2571,7 +2581,8 @@
           }
         }
       ],
-      "arc": true
+      "arc": true,
+      "aoe_radius": 1
     },
     {
       "id": "sk_410_3",
@@ -2869,7 +2880,8 @@
         }
       ],
       "direct": true,
-      "purify": true
+      "purify": true,
+      "aoe_radius": 2
     },
     {
       "id": "sk_411_4",
@@ -2982,7 +2994,8 @@
           }
         }
       ],
-      "knockback": 1
+      "knockback": 1,
+      "aoe_radius": 1
     },
     {
       "id": "sk_412_2",
@@ -3037,7 +3050,8 @@
             "multBonus": 0.1
           }
         }
-      ]
+      ],
+      "aoe_radius": 1
     },
     {
       "id": "sk_412_3",
@@ -3319,7 +3333,8 @@
         }
       ],
       "stagger": 100,
-      "casting_track": 350
+      "casting_track": 350,
+      "aoe_radius": 1
     },
     {
       "id": "sk_413_4",
@@ -3374,7 +3389,8 @@
           }
         }
       ],
-      "casting_track": 350
+      "casting_track": 350,
+      "aoe_radius": 1
     },
     {
       "id": "sk_414_1",
@@ -3652,7 +3668,8 @@
             "multBonus": 0.1
           }
         }
-      ]
+      ],
+      "aoe_radius": 1
     },
     {
       "id": "sk_415_2",
@@ -3707,7 +3724,8 @@
           }
         }
       ],
-      "stagger": 100
+      "stagger": 100,
+      "aoe_radius": 1
     },
     {
       "id": "sk_415_3",
@@ -3761,7 +3779,8 @@
             "multBonus": 0.1
           }
         }
-      ]
+      ],
+      "aoe_radius": 1
     },
     {
       "id": "sk_415_4",
@@ -3817,7 +3836,8 @@
         }
       ],
       "purify": true,
-      "casting_track": 350
+      "casting_track": 350,
+      "aoe_radius": 2
     },
     {
       "id": "sk_416_1",
@@ -4599,7 +4619,8 @@
         }
       ],
       "knockback": 1,
-      "stagger": 100
+      "stagger": 100,
+      "aoe_radius": 1
     },
     {
       "id": "sk_419_2",
@@ -4808,7 +4829,8 @@
         }
       ],
       "burn_turns": 3,
-      "casting_track": 350
+      "casting_track": 350,
+      "aoe_radius": 2
     },
     {
       "id": "sk_420_1",
@@ -5156,7 +5178,8 @@
           }
         }
       ],
-      "arc": true
+      "arc": true,
+      "aoe_radius": 2
     },
     {
       "id": "sk_421_3",
