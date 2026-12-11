@@ -1570,8 +1570,30 @@ async function openRandomEventModal() {
 
 function applyEventEffects(opt) {
   const msgs = [];
+  let pickedHero = null;
   for (const ef of opt.effects || []) {
-    if (ef.type === 'heal_team') {
+    if (ef.type === 'pick_unit_growth') {
+      pickedHero = [...playerSquad].sort((a, b) => b.hp - a.hp)[0] || playerSquad[0];
+      if (pickedHero) {
+        const g = applyGrowthPoints(pickedHero, ef.points || 2);
+        const parts = Object.entries(g.auto).map(([k, v]) => `${k} +${v}`);
+        if (g.ev > 0) parts.push(`自由配點 +${g.ev}`);
+        saveGameProgress();
+        msgs.push(`🌳 ${pickedHero.name} 鑽入空洞吸收靈光！永久提升了【${parts.join('、') || '已達潛力上限'}】！`);
+      }
+    } else if (ef.type === 'damage_picked_unit_current_hp') {
+      const target = pickedHero || playerSquad[0];
+      if (target) {
+        const dmg = Math.round(target.hp * (ef.pct || 0.2));
+        target.hp = Math.max(1, target.hp - dmg);
+        msgs.push(`代價是 ${target.name} 被樹刺劃傷，損失 ${dmg} 點生命（剩餘 ${target.hp}/${target.derived.max_hp}）。`);
+      }
+    } else if (ef.type === 'add_pve_event_debuff_unit') {
+      if (ef.status === 'bleed') {
+        runBag.nextBattleBleedTurns = Math.max(runBag.nextBattleBleedTurns || 0, ef.turns || 3);
+        msgs.push(`傷口未癒，下一場魔物戰開局將承受【流血】${ef.turns || 3} 輪。`);
+      }
+    } else if (ef.type === 'heal_team') {
       for (const h of playerSquad) {
         h.hp = Math.min(h.derived.max_hp, h.hp + Math.round(h.derived.max_hp * (ef.hp_pct || 0.2)));
         h.curMp = Math.min(h.derived.max_mp, h.curMp + Math.round(h.derived.max_mp * (ef.mp_pct || 0.2)));
