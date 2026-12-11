@@ -212,10 +212,28 @@ export function makeStarterEquipment(weaponType = 'greatsword', armorClass = 'le
   };
 }
 
-/** Auto-migrate legacy overpowered/mismatched saved gear to docs/formulas/04 caps. */
+/** Auto-migrate legacy overpowered/mismatched saved gear to docs/formulas/04 T0-T7 caps & quality names. */
 export function sanitizeEquipment(eq) {
-  if (!eq || eq.isStarter || (eq.tier || 0) <= 0) return eq;
+  if (!eq) return eq;
+  if (eq.isStarter || (eq.tier || 0) <= 0) {
+    if (eq.name && eq.name.startsWith('T0 初心者')) {
+      eq.name = eq.name.replace('T0 初心者', '破銅爛鐵・');
+    }
+    return eq;
+  }
   const tCfg = FORGE_TIERS.find(t => t.tier === eq.tier) || FORGE_TIERS[0];
+  if (eq.name) {
+    const legacyMap = {
+      '邊境精鐵': '粗製凡品・',
+      '裂隙鋼鍛': '精鍛良兵・',
+      '魔導秘銀': '百鍊名器・',
+      '界門星鐵': '秘銀珍品・',
+      '裂隙傳奇': '無雙寶具・',
+    };
+    for (const [oldN, newN] of Object.entries(legacyMap)) {
+      if (eq.name.includes(oldN)) eq.name = eq.name.replace(oldN, newN);
+    }
+  }
   if (eq.baseStat) {
     if (eq.baseStat.val > tCfg.baseRange[1]) eq.baseStat.val = tCfg.baseRange[1];
     if (eq.slot === 'weapon' && eq.weaponType) {
@@ -223,13 +241,16 @@ export function sanitizeEquipment(eq) {
       if (pool && !pool.includes(eq.baseStat.key)) eq.baseStat.key = pool[0];
     }
   }
-  if (eq.derivedBonuses && eq.slot === 'weapon') {
-    if (eq.weaponType !== 'staff' && eq.derivedBonuses.mag_atk) {
-      eq.derivedBonuses.phys_atk = (eq.derivedBonuses.phys_atk || 0) + eq.derivedBonuses.mag_atk;
-      delete eq.derivedBonuses.mag_atk;
-    } else if (eq.weaponType === 'staff' && eq.derivedBonuses.phys_atk) {
-      eq.derivedBonuses.mag_atk = (eq.derivedBonuses.mag_atk || 0) + eq.derivedBonuses.phys_atk;
-      delete eq.derivedBonuses.phys_atk;
+  if (eq.derivedBonuses) {
+    delete eq.derivedBonuses.max_hp;
+    if (eq.slot === 'weapon') {
+      if (eq.weaponType !== 'staff' && eq.derivedBonuses.mag_atk) {
+        eq.derivedBonuses.phys_atk = (eq.derivedBonuses.phys_atk || 0) + eq.derivedBonuses.mag_atk;
+        delete eq.derivedBonuses.mag_atk;
+      } else if (eq.weaponType === 'staff' && eq.derivedBonuses.phys_atk) {
+        eq.derivedBonuses.mag_atk = (eq.derivedBonuses.mag_atk || 0) + eq.derivedBonuses.phys_atk;
+        delete eq.derivedBonuses.phys_atk;
+      }
     }
   }
   return eq;
