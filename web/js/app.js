@@ -1103,8 +1103,14 @@ function startNewFloorRun() {
   runBag = {
     materials: 0,
     fruits: 0,
+    catalysts: 0,
     materialBonusPct: 0,
     freeNextJump: false,
+    skipNextPveBattle: false,
+    satchel: {
+      decoy_dummy: 1, // Starter 1 PvE decoy dummy per run
+      toxic_vine_trap: 0,
+    },
     nextBattleFirstStrike: false,
     nextBattleAmbushPenalty: false,
     nextBattleEnemyRootPoison: false,
@@ -1154,6 +1160,7 @@ function renderTowerMap() {
 
   const buffs = [];
   if (runBag.freeNextJump) buffs.push('✂️ 秘徑暢通（下階任選）');
+  if (runBag.skipNextPveBattle) buffs.push('🪆 假人誘餌已備妥');
   if (runBag.nextBattleFirstStrike) buffs.push('⚡ 下戰先手');
   if (runBag.nextBattleEnemyRootPoison) buffs.push('🌿 毒藤埋伏');
   if (runBag.nextBattleBleedTurns > 0) buffs.push('🩸 流血負傷');
@@ -1247,6 +1254,12 @@ function enterTowerNode(nid) {
   visitedNodeIds.add(node.id);
 
   if (node.type === 'battle' || node.type === 'elite' || node.type === 'boss') {
+    if (runBag.skipNextPveBattle && node.type !== 'boss') {
+      runBag.skipNextPveBattle = false;
+      window.alert('🪆【假人誘餌】成功引開了林間魔物！小隊無傷繞過這場戰鬥，直接前進！');
+      renderTowerMap();
+      return;
+    }
     startNodeBattle(node);
   } else if (node.type === 'campfire' || node.type === 'safe_camp') {
     const isSafe = node.type === 'safe_camp' || runBag.nextCampfireSafe;
@@ -1263,14 +1276,14 @@ function enterTowerNode(nid) {
   }
 }
 
-// ================= CAMPFIRE MODAL =================
+// ================= CAMPFIRE MODAL (REST VS. TRAIN) =================
 function openCampfireModal(isSafe) {
   document.getElementById('campTitle').textContent = isSafe ? '🔥 第 12 階・安全休息處' : '🔥 營火休整';
   document.getElementById('campDesc').textContent = isSafe
-    ? '這裡是層主領域前的安全營地，不會遭到任何突襲。好好休整並調整戰術，迎接第 13 階的【誓木狂犬】！'
-    : '溫暖的營火驅散了密林的寒意。你可以在這裡包紮傷口或調整小隊戰術規則，再繼續深入。';
-  const restBtn = document.getElementById('btnCampRest');
-  restBtn.disabled = false;
+    ? '這裡是層主領域前的安全營地，不會遭到任何突襲。選擇「紮營休整」或「潛心修練」，再迎接第 13 階的【誓木狂犬】！'
+    : '溫暖的營火驅散了密林的寒意。你可以在「紮營休整」與「潛心修練」之間擇一進行，並隨時免費調整戰術規則。';
+  document.getElementById('btnCampRest').disabled = false;
+  document.getElementById('btnCampTrain').disabled = false;
   const fruitBtn = document.getElementById('btnCampFruit');
   fruitBtn.style.display = runBag.fruits > 0 ? 'block' : 'none';
   fruitBtn.disabled = false;
@@ -1285,9 +1298,27 @@ document.getElementById('btnCampRest').addEventListener('click', () => {
     h.curMp = Math.min(h.derived.max_mp, h.curMp + Math.round(h.derived.max_mp * 0.50));
   }
   document.getElementById('btnCampRest').disabled = true;
+  document.getElementById('btnCampTrain').disabled = true;
   const res = document.getElementById('campResult');
   res.style.display = 'block';
   res.textContent = '✨ 全隊在營火旁休整完畢，回復了 40% 生命與 50% 魔力！';
+  renderTowerMap();
+});
+
+document.getElementById('btnCampTrain').addEventListener('click', () => {
+  const summaries = [];
+  for (const h of playerSquad) {
+    const g = applyGrowthPoints(h, 2);
+    const parts = Object.entries(g.auto).map(([k, v]) => `${k}+${v}`);
+    if (g.ev > 0) parts.push(`自由點+${g.ev}`);
+    if (parts.length > 0) summaries.push(`${h.name}(${parts.join('、')})`);
+  }
+  saveGameProgress();
+  document.getElementById('btnCampRest').disabled = true;
+  document.getElementById('btnCampTrain').disabled = true;
+  const res = document.getElementById('campResult');
+  res.style.display = 'block';
+  res.textContent = `💪 全隊在營火旁潛心演武！獲得成長：${summaries.join('、') || '全隊皆已達潛力上限'}`;
   renderTowerMap();
 });
 
@@ -1564,8 +1595,8 @@ function applyEventEffects(opt) {
         msgs.push('將發現的特殊戰利品妥善收入行囊。');
       }
     } else if (ef.type === 'team_buff_next_battle') {
-      runBag.nextBattleEnemyRootPoison = true;
-      msgs.push('已備妥毒藤陷阱，下一場魔物戰開局將直接纏住敵群！');
+      runBag.satchel.toxic_vine_trap = (runBag.satchel.toxic_vine_trap || 0) + 1;
+      msgs.push('採集完成！已獲得【🌿 腐化毒藤陷阱 × 1】收入「探索行囊」（可在背包內選擇於任意魔物戰前啟用）！');
     } else if (ef.type === 'team_debuff_pve') {
       runBag.nextBattlePoisonStacks += (ef.stacks || 2);
       msgs.push('泉水隱含毒性，下一場戰鬥開局會承受中毒。');
@@ -1877,6 +1908,7 @@ async function startNodeBattle(node) {
   document.getElementById('btnStartBattle').style.display = 'inline-block';
   document.getElementById('btnStartBattle').textContent = '▶ 開始戰鬥';
   document.getElementById('btnEditGambit').disabled = false;
+  document.getElementById('leftBattleLogCard').style.display = 'none';
 
   const res = await fetch(`data/maps/area1_floor1/${enc.mapId}.json`);
   const baseData = await res.json();
@@ -1968,6 +2000,7 @@ function startBattleLoop() {
   document.getElementById('btnPauseBattle').style.display = 'inline-block';
   document.getElementById('btnPauseBattle').textContent = '⏸ 暫停';
   document.getElementById('btnEditGambit').disabled = true;
+  document.getElementById('leftBattleLogCard').style.display = 'flex';
   hintBarEl.textContent = '戰鬥進行中…（切去其他分頁也會在背景繼續自動打完）';
 
   if (bgIntervalId) clearInterval(bgIntervalId);
@@ -2288,29 +2321,46 @@ function showPostBattleModal(report, matGain, growthSummary = []) {
   document.getElementById('resultModal').classList.add('open');
 }
 
+function formatUnitHoverTooltip(u) {
+  if (!u) return '';
+  const d = u.derived;
+  const pers = (u.personalities || []).map(p => p.name).join('、') || '無';
+  const sks = (u.skills || []).map(s => `【${s.name}】`).join(' ') || '基礎普攻';
+  const tags = [];
+  if (u.shield > 0) tags.push(`🛡️護盾 ${u.shield}`);
+  if (u.burn > 0) tags.push(`🔥點燃(${u.burn})`);
+  if (u.bleed > 0) tags.push(`🩸流血(${u.bleed})`);
+  if (u.poison > 0) tags.push(`☠️中毒×${u.poison}`);
+  if (u.stun > 0) tags.push('💫暈眩');
+  if (u.armorBreak > 0) tags.push('破甲');
+  const statusLine = tags.length > 0 ? `\n狀態：${tags.join(' ')}` : '';
+  return `${u.name}（${BEHAVIOR_LABELS[u.behaviorMode] || (u.behaviorMode === 'flee' ? '全力逃竄' : u.behaviorMode)}）\n生命 ${u.hp}/${u.maxHp} ｜ 魔力 ${u.curMp}/${u.maxMp}\n物攻 ${d.phys_atk} / 魔攻 ${d.mag_atk} ｜ 物防 ${d.phys_def} / 魔防 ${d.mag_def}\n暴擊 ${d.crit_rate}% ｜ 閃避 ${d.dodge_pct}% ｜ 速度 ${d.ctb_speed}\n個性：${pers}\n技能：${sks}${statusLine}`;
+}
+
 function syncPanels() {
   if (!battle) return;
   const allies = battle.units.filter(u => u.faction === 'ally');
   const enemies = battle.units.filter(u => u.faction === 'enemy');
 
   const renderRow = u => `
-    <div class="unit-row ${u.id === selectedUnitId ? 'selected' : ''} ${u.alive ? '' : 'dead'}" data-uid="${u.id}">
+    <div class="unit-row ${u.id === selectedUnitId ? 'selected' : ''} ${u.alive ? '' : 'dead'}" data-uid="${u.id}" data-skill-tip="${formatUnitHoverTooltip(u).replace(/"/g, '&quot;')}">
       <img src="${u.sprite}" alt="${u.name}" />
       <div class="unit-info">
-        <div class="unit-name" style="color:${u.faction === 'ally' ? '#8de08f' : '#f08a8a'}">${u.name}</div>
+        <div class="unit-name" style="color:${u.faction === 'ally' ? '#8de08f' : '#f08a8a'}">${u.name}${u.shield > 0 ? ` 🛡️${u.shield}` : ''}</div>
         <div class="unit-sub">HP ${u.hp}/${u.maxHp} ｜ MP ${u.curMp}</div>
       </div>
     </div>
   `;
   allyListEl.innerHTML = allies.map(renderRow).join('');
   enemyListEl.innerHTML = enemies.map(renderRow).join('');
+  bindSkillTooltips(allyListEl);
+  bindSkillTooltips(enemyListEl);
 
-  // Top Horizontal Dynamic CTB Portrait Track (#3)
+  // Top Horizontal Dynamic CTB Portrait Track
   const aliveSorted = battle.units
     .filter(u => u.alive)
     .sort((a, b) => b.ctb - a.ctb);
   ctbTrackTokensEl.innerHTML = aliveSorted.map((u, idx) => {
-    // Map ctb (1300 -> 0) smoothly to 0% -> 100% along the track
     const pct = Math.max(0, Math.min(100, ((1120 - u.ctb) / 1120) * 100));
     const isAct = u.id === battle.activeUnitId && isRunning;
     return `
@@ -2334,29 +2384,14 @@ function syncPanels() {
     });
   });
 
+  // Compact Selected Unit indicator (#2: detailed stats moved to hover tooltip!)
   const sel = battle.getUnit(selectedUnitId);
   if (sel) {
-    const d = sel.derived;
-    const persTags = (sel.personalities || []).length > 0
-      ? sel.personalities.map(p => {
-          const info = p.desc ? p : (PERSONALITIES.find(x => x.name === p.name) || p);
-          const tip = `【${info.name}】\n${info.desc || '單位性格傾向'}`;
-          return `<span class="pers-tag ${info.rare ? 'rare' : ''}" style="cursor:help;" data-skill-tip="${tip.replace(/"/g, '&quot;')}">${info.name}</span>`;
-        }).join(' ')
-      : '無';
-    const sks = (sel.skills || []).length > 0
-      ? sel.skills.map(s => `<span class="skill-tag" data-skill-tip="${formatSkillTooltip(s).replace(/"/g, '&quot;')}">${s.name}</span>`).join(' ')
-      : '基礎普攻';
+    const isPrep = battle.turnCount === 0 && !isRunning;
     unitDetailEl.innerHTML = `
-      <b style="color:${sel.faction === 'ally' ? '#8de08f' : '#f08a8a'}">${sel.name}</b><br/>
-      <div style="margin:3px 0; display:flex; flex-wrap:wrap; gap:4px; align-items:center;">個性：${persTags}</div>
-      生命 ${sel.hp}/${sel.maxHp} ｜ 魔力 ${sel.curMp}/${sel.maxMp}<br/>
-      物攻 ${d.phys_atk} / 魔攻 ${d.mag_atk} ｜ 物防 ${d.phys_def} / 魔防 ${d.mag_def}<br/>
-      暴擊 ${d.crit_rate}% ｜ 閃避 ${d.dodge_pct}% ｜ 速度 ${d.ctb_speed}<br/>
-      戰術：${BEHAVIOR_LABELS[sel.behaviorMode] || (sel.behaviorMode === 'flee' ? '全力逃竄' : sel.behaviorMode)}<br/>
-      <div style="margin-top:4px; display:flex; flex-wrap:wrap; gap:4px; align-items:center;">技能：${sks}</div>
+      目前選中：<b style="color:${sel.faction === 'ally' ? '#8de08f' : '#f08a8a'}">${sel.name}</b><br/>
+      <span style="font-size:11px; color:#9eb09b;">${isPrep && sel.faction === 'ally' ? '點擊綠色高亮格可更換出生站位；' : ''}滑鼠移至右側名單或場上棋子即可查看詳細素質。</span>
     `;
-    bindSkillTooltips(unitDetailEl);
   }
 
   battleLogEl.innerHTML = battle.logs.map(l => `<div>${l}</div>`).join('');
@@ -2619,13 +2654,28 @@ function draw(now = performance.now()) {
   ctx.restore();
 }
 
-// Canvas interaction (Pre-battle repositioning & Unit selection)
+// Canvas interaction (Pre-battle repositioning, Unit selection & Hover Stat Tooltip)
 canvas.addEventListener('mousemove', e => {
   const rect = canvas.getBoundingClientRect();
   const mx = (e.clientX - rect.left) * (LOGICAL_W / rect.width);
   const my = (e.clientY - rect.top) * (LOGICAL_H / rect.height);
   const t = pixelToTile(mx, my);
   hoverKey = t ? coordKey(t.coord) : null;
+
+  // Hover tooltip over any alive unit sprite on the hex board (#2)
+  if (battle && t) {
+    const hoveredUnit = battle.getUnitAt(hoverKey);
+    if (hoveredUnit) {
+      skillTooltipEl.textContent = formatUnitHoverTooltip(hoveredUnit);
+      skillTooltipEl.style.display = 'block';
+      positionTooltip(e);
+      return;
+    }
+  }
+  skillTooltipEl.style.display = 'none';
+});
+canvas.addEventListener('mouseleave', () => {
+  skillTooltipEl.style.display = 'none';
 });
 
 canvas.addEventListener('click', e => {
@@ -2665,6 +2715,99 @@ document.getElementById('btnPauseBattle').addEventListener('click', () => {
 document.getElementById('btnSpeedBattle').addEventListener('click', () => {
   speedMult = speedMult === 1 ? 2 : 1;
   document.getElementById('btnSpeedBattle').textContent = `⏩ 速度 ${speedMult}×`;
+});
+
+// ================= DUAL-TAB IN-RUN BACKPACK MODAL (#3) =================
+let currentBagTab = 'loot';
+
+function openBagModal(tab = 'loot') {
+  currentBagTab = tab;
+  renderBagModal();
+  document.getElementById('bagModal').classList.add('open');
+}
+
+function renderBagModal() {
+  document.querySelectorAll('#bagTabs .gambit-tab').forEach(b => {
+    b.classList.toggle('active', b.dataset.btab === currentBagTab);
+  });
+  const bodyEl = document.getElementById('bagBody');
+
+  if (currentBagTab === 'loot') {
+    bodyEl.innerHTML = `
+      <div class="equip-slot-row">
+        <div>
+          <b>📦 界門材料 × ${runBag.materials}</b>
+          <div style="font-size:11px;color:#5a452e;">通關層主安全撤離 100% 入庫（戰敗緊急撤離可搶救 30%），用於主城魔導作坊鍛造裝備。</div>
+        </div>
+      </div>
+      <div class="equip-slot-row">
+        <div>
+          <b>🍎 界門靈果 × ${runBag.fruits}</b>
+          <div style="font-size:11px;color:#5a452e;">可現場餵給主力隊員（主屬性永久 +3），或背回公會給替補新人服用。</div>
+        </div>
+        ${runBag.fruits > 0 ? `<button id="btnBagEatFruit" class="pixel-btn sm gold">現場服用 (+3)</button>` : ''}
+      </div>
+    `;
+    const eatBtn = document.getElementById('btnBagEatFruit');
+    if (eatBtn) {
+      eatBtn.addEventListener('click', () => {
+        if (runBag.fruits <= 0 || playerSquad.length === 0) return;
+        runBag.fruits--;
+        const h = playerSquad[0];
+        const topStat = STAT_KEYS.reduce((a, b) => (h.baseStats[a] >= h.baseStats[b] ? a : b));
+        h.baseStats[topStat] = Math.min(100, h.baseStats[topStat] + 3);
+        refreshHeroStats(h, false);
+        saveGameProgress();
+        renderBagModal();
+        renderTowerMap();
+      });
+    }
+  } else {
+    const dummyQty = runBag.satchel?.decoy_dummy || 0;
+    const vineQty = runBag.satchel?.toxic_vine_trap || 0;
+    bodyEl.innerHTML = `
+      <div class="equip-slot-row">
+        <div style="flex:1;">
+          <b>🪆 假人誘餌 × ${dummyQty}</b>
+          <div style="font-size:11px;color:#5a452e;">啟用後，下一次進入非頭目魔物節點可直接無傷繞過（對頭目與野生玩家無效；出塔清空）。</div>
+        </div>
+        <button id="btnUseDummy" class="pixel-btn sm gold" ${dummyQty <= 0 || runBag.skipNextPveBattle ? 'disabled' : ''}>
+          ${runBag.skipNextPveBattle ? '已部署' : '部署誘餌'}
+        </button>
+      </div>
+      <div class="equip-slot-row">
+        <div style="flex:1;">
+          <b>🌿 腐化毒藤陷阱 × ${vineQty}</b>
+          <div style="font-size:11px;color:#5a452e;">啟用後，下一場魔物戰開局使全體敵人附加 1 輪【實體束縛】與 2 層【中毒】（出塔清空）。</div>
+        </div>
+        <button id="btnUseVine" class="pixel-btn sm gold" ${vineQty <= 0 || runBag.nextBattleEnemyRootPoison ? 'disabled' : ''}>
+          ${runBag.nextBattleEnemyRootPoison ? '已備妥' : '佈置陷阱'}
+        </button>
+      </div>
+    `;
+    document.getElementById('btnUseDummy').addEventListener('click', () => {
+      if ((runBag.satchel?.decoy_dummy || 0) <= 0 || runBag.skipNextPveBattle) return;
+      runBag.satchel.decoy_dummy--;
+      runBag.skipNextPveBattle = true;
+      renderBagModal();
+      renderTowerMap();
+    });
+    document.getElementById('btnUseVine').addEventListener('click', () => {
+      if ((runBag.satchel?.toxic_vine_trap || 0) <= 0 || runBag.nextBattleEnemyRootPoison) return;
+      runBag.satchel.toxic_vine_trap--;
+      runBag.nextBattleEnemyRootPoison = true;
+      renderBagModal();
+      renderTowerMap();
+    });
+  }
+}
+
+document.getElementById('btnOpenBag').addEventListener('click', () => openBagModal('loot'));
+document.getElementById('btnCloseBag').addEventListener('click', () => {
+  document.getElementById('bagModal').classList.remove('open');
+});
+document.querySelectorAll('#bagTabs .gambit-tab').forEach(btn => {
+  btn.addEventListener('click', () => openBagModal(btn.dataset.btab));
 });
 
 // ================= IN-GAME CODEX (PLAYER-FACING HANDBOOK) =================

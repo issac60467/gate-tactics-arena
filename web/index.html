@@ -113,6 +113,7 @@
           <span id="bagMatBadge" class="status-pill">📦 界門材料：0</span>
           <span id="bagFruitBadge" class="status-pill" style="display:none;">🍎 界門靈果：0</span>
           <span id="bagBuffBadge" class="status-pill buff" style="display:none;"></span>
+          <button id="btnOpenBag" class="pixel-btn">🎒 背包</button>
           <button class="pixel-btn btn-open-codex">📖 手冊</button>
           <button id="btnMapGambit" class="pixel-btn">⚙️ 調整小隊戰術</button>
         </div>
@@ -165,9 +166,14 @@
 
       <div class="card">
         <h3>選中單位</h3>
-        <div id="unitDetail" style="font-size:12px; line-height:1.65; color:#d7dece;">
-          點選場上或右側單位查看詳情與調整站位。
+        <div id="unitDetail" style="font-size:12px; line-height:1.55; color:#d7dece;">
+          尚未選中單位（滑鼠移至角色可看詳細素質）。
         </div>
+      </div>
+
+      <div id="leftBattleLogCard" class="card" style="flex:1; min-height:180px; display:none; flex-direction:column;">
+        <h3>本局戰況</h3>
+        <div id="battleLog" class="battle-log" style="max-height:320px;"></div>
       </div>
     </aside>
 
@@ -192,10 +198,6 @@
       <div class="card">
         <h3>敵方陣容</h3>
         <div id="enemyList"></div>
-      </div>
-      <div class="card" style="flex:1; min-height:140px; display:flex; flex-direction:column;">
-        <h3>戰況紀錄</h3>
-        <div id="battleLog" class="battle-log"></div>
       </div>
     </aside>
   </main>
@@ -248,10 +250,14 @@
       <div class="event-options">
         <button id="btnCampRest" class="event-opt">
           <div class="opt-title">▸ 紮營休整（回復全隊 40% HP / 50% MP）</div>
-          <div class="opt-desc">穩妥恢復體力與魔力，為接下來的戰鬥做準備。</div>
+          <div class="opt-desc">穩妥恢復體力與魔力，為接下來的戰鬥做準備。（與潛心修練二選一）</div>
+        </button>
+        <button id="btnCampTrain" class="event-opt">
+          <div class="opt-title">▸ 潛心修練（全隊獲得 +2 點 8:2 實戰成長）</div>
+          <div class="opt-desc">放棄本次回血，在營火旁演武磨練直接提升素質與累積自由配點。（與紮營休整二選一）</div>
         </button>
         <button id="btnCampGambit" class="event-opt">
-          <div class="opt-title">▸ 調整小隊戰術規則</div>
+          <div class="opt-title">▸ 調整小隊戰術規則（免費）</div>
           <div class="opt-desc">檢查或重新安排各隊員的技能觸發條件與目標優先順序。</div>
         </button>
         <button id="btnCampFruit" class="event-opt" style="display:none;">
@@ -372,6 +378,21 @@
         <button id="btnCloseBuild" class="pixel-btn">✕ 完成</button>
       </div>
       <div id="buildBody"></div>
+    </div>
+  </div>
+
+  <!-- Dual-Tab In-Run Backpack Modal (Loot Bag vs. Exploration Satchel) -->
+  <div id="bagModal" class="modal-backdrop">
+    <div class="event-book" style="width:min(620px, 94vw);">
+      <div class="event-header">
+        <div class="event-title">🎒 局內行囊背包</div>
+        <button id="btnCloseBag" class="pixel-btn">✕ 關閉</button>
+      </div>
+      <div id="bagTabs" class="gambit-tabs">
+        <button class="gambit-tab active" data-btab="loot">📦 戰利品袋（撤離帶回公會）</button>
+        <button class="gambit-tab" data-btab="satchel">🧭 探索行囊（局內消耗品）</button>
+      </div>
+      <div id="bagBody" class="equip-slots-list"></div>
     </div>
   </div>
 
