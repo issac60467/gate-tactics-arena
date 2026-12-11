@@ -28,19 +28,19 @@ export const ARMOR_CLASSES = [
 ];
 
 export const FORGE_TIERS = [
-  { tier: 1, name: 'T1 邊境精鐵', cost: 10, baseRange: [4, 7], derivedCount: 1, weakChance: 0.0, strongChance: 0.0, color: '#a8b5a6' },
-  { tier: 2, name: 'T2 裂隙鋼鍛', cost: 22, baseRange: [8, 12], derivedCount: 2, weakChance: 0.20, strongChance: 0.0, color: '#7cc97e' },
-  { tier: 3, name: 'T3 魔導秘銀', cost: 40, baseRange: [13, 18], derivedCount: 2, weakChance: 0.35, strongChance: 0.12, color: '#6bc4ff' },
-  { tier: 4, name: 'T4 界門星鐵', cost: 65, baseRange: [19, 25], derivedCount: 2, weakChance: 0.40, strongChance: 0.25, color: '#c78aff' },
-  { tier: 5, name: 'T5 裂隙傳奇', cost: 100, baseRange: [26, 34], derivedCount: 2, weakChance: 0.55, strongChance: 0.45, color: '#ffd65a' },
+  { tier: 1, name: 'T1 邊境精鐵', cost: 25, reqRepLv: 1, baseRange: [1, 2], derivedCount: 1, weakChance: 0.20, strongChance: 0.00, color: '#a8b5a6' },
+  { tier: 2, name: 'T2 裂隙鋼鍛', cost: 70, reqRepLv: 1, baseRange: [2, 4], derivedCount: 2, weakChance: 0.30, strongChance: 0.05, color: '#7cc97e' },
+  { tier: 3, name: 'T3 魔導秘銀', cost: 180, reqRepLv: 2, baseRange: [4, 6], derivedCount: 2, weakChance: 0.35, strongChance: 0.15, color: '#6bc4ff' },
+  { tier: 4, name: 'T4 界門星鐵', cost: 450, reqRepLv: 3, baseRange: [5, 7], derivedCount: 2, weakChance: 0.35, strongChance: 0.30, color: '#c78aff' },
+  { tier: 5, name: 'T5 裂隙傳奇', cost: 1000, reqRepLv: 4, baseRange: [7, 9], derivedCount: 2, weakChance: 0.30, strongChance: 0.50, color: '#ffd65a' },
 ];
 
 export const SPECIAL_AFFIXES = [
   // Weapon (2 strong + 2 weak)
   { id: 'aff_tempo_breaker', name: '勢大力沉', slot: 'weapon', tier: 'strong', reqStat: 'STR', reqVal: 60, weapons: ['greatsword', 'polearm'], desc: '命中蓄力／詠唱中敵人時施加【氣機受挫】（跑條速度 -25%）。' },
   { id: 'aff_pierce_eye', name: '鷹眼貫空', slot: 'weapon', tier: 'strong', reqStat: 'PER', reqVal: 60, weapons: ['bow'], desc: '遠程射擊暴擊時無視目標 25% 物理防禦。' },
-  { id: 'aff_shadow_break', name: '破影一擊', slot: 'weapon', tier: 'weak', reqStat: 'AGI', reqVal: 45, weapons: ['dagger', 'bow'], desc: '側背命中時額外造成【失衡】（CTB +100）。' },
-  { id: 'aff_toxic_edge', name: '淬毒之刃', slot: 'weapon', tier: 'weak', reqStat: 'AGI', reqVal: 45, weapons: ['dagger', 'polearm', 'shield_sword'], desc: '普攻與物理技命中額外疊加 1 層【中毒】。' },
+  { id: 'aff_shadow_break', name: '破影一擊', slot: 'weapon', tier: 'weak', reqStat: 'AGI', reqVal: 45, weapons: ['dagger', 'bow', 'greatsword'], desc: '側背命中時額外造成【失衡】（CTB +100）。' },
+  { id: 'aff_toxic_edge', name: '淬毒之刃', slot: 'weapon', tier: 'weak', reqStat: 'AGI', reqVal: 45, weapons: ['dagger', 'polearm', 'shield_sword', 'greatsword'], desc: '普攻與物理技命中額外疊加 1 層【中毒】。' },
   // Armor (2 strong + 2 weak)
   { id: 'aff_iron_charge', name: '橫衝直撞', slot: 'armor', tier: 'strong', reqStat: 'STR', reqVal: 60, desc: '主動位移或擊退造成的碰撞傷害大幅提升 +35%。' },
   { id: 'aff_fortress_plate', name: '不動如山', slot: 'armor', tier: 'strong', reqStat: 'CON', reqVal: 60, desc: '免疫敵方【擊退】與【拉拽】強制位移。' },
@@ -64,15 +64,23 @@ export const SPECIAL_AFFIXES = [
 ];
 
 const DERIVED_POOL = [
-  { key: 'phys_atk', label: '物攻', scale: [4, 7] },
-  { key: 'mag_atk', label: '魔攻', scale: [4, 7] },
+  { key: 'phys_atk', label: '物攻', scale: [3, 7] },
+  { key: 'mag_atk', label: '魔攻', scale: [3, 7] },
   { key: 'phys_def', label: '物防', scale: [3, 6] },
   { key: 'mag_def', label: '魔防', scale: [3, 6] },
-  { key: 'max_hp', label: '最大生命', scale: [18, 34] },
   { key: 'crit_rate', label: '暴擊%', scale: [1.5, 3.0] },
   { key: 'dodge_pct', label: '閃避%', scale: [1.5, 2.8] },
-  { key: 'ctb_speed', label: '速度', scale: [4, 8] },
+  { key: 'ctb_speed', label: '速度', scale: [3, 7] },
 ];
+
+const WEAPON_STAT_POOLS = {
+  greatsword: ['STR', 'CON', 'AGI'],
+  shield_sword: ['CON', 'STR', 'CHA'],
+  polearm: ['STR', 'AGI', 'CON'],
+  dagger: ['AGI', 'STR', 'PER'],
+  bow: ['PER', 'AGI', 'STR'],
+  staff: ['MAG', 'CHA', 'PER'],
+};
 
 const STAT_KEYS = ['STR', 'AGI', 'CON', 'PER', 'MAG', 'CHA'];
 
@@ -86,12 +94,20 @@ function pick(arr) {
 export function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armorClass = 'leather' }) {
   const tCfg = FORGE_TIERS.find(t => t.tier === tier) || FORGE_TIERS[0];
 
-  // 1 Base Stat
-  const baseStatKey = pick(STAT_KEYS);
+  // 1 Base Stat (matched to weapon type if weapon slot!)
+  const baseStatPool = slot === 'weapon' ? (WEAPON_STAT_POOLS[weaponType] || STAT_KEYS) : STAT_KEYS;
+  const baseStatKey = pick(baseStatPool);
   const baseStatVal = randInt(tCfg.baseRange[0], tCfg.baseRange[1]);
 
-  // 1-2 Derived Stats
-  const dPool = [...DERIVED_POOL].sort(() => Math.random() - 0.5).slice(0, tCfg.derivedCount);
+  // 1-2 Derived Stats (no max_hp/max_mp per docs/formulas/04; filter phys vs mag on weapons)
+  const filteredDerived = DERIVED_POOL.filter(d => {
+    if (slot === 'weapon') {
+      if (weaponType === 'staff' && d.key === 'phys_atk') return false;
+      if (weaponType !== 'staff' && d.key === 'mag_atk') return false;
+    }
+    return true;
+  });
+  const dPool = [...filteredDerived].sort(() => Math.random() - 0.5).slice(0, tCfg.derivedCount);
   const derivedBonuses = {};
   for (const d of dPool) {
     const raw = (d.scale[0] + Math.random() * (d.scale[1] - d.scale[0])) * tier;
@@ -192,6 +208,29 @@ export function makeStarterEquipment(weaponType = 'greatsword', armorClass = 'le
     boots: null,
     accessory: null,
   };
+}
+
+/** Auto-migrate legacy overpowered/mismatched saved gear to docs/formulas/04 caps. */
+export function sanitizeEquipment(eq) {
+  if (!eq || eq.isStarter || (eq.tier || 0) <= 0) return eq;
+  const tCfg = FORGE_TIERS.find(t => t.tier === eq.tier) || FORGE_TIERS[0];
+  if (eq.baseStat) {
+    if (eq.baseStat.val > tCfg.baseRange[1]) eq.baseStat.val = tCfg.baseRange[1];
+    if (eq.slot === 'weapon' && eq.weaponType) {
+      const pool = WEAPON_STAT_POOLS[eq.weaponType];
+      if (pool && !pool.includes(eq.baseStat.key)) eq.baseStat.key = pool[0];
+    }
+  }
+  if (eq.derivedBonuses && eq.slot === 'weapon') {
+    if (eq.weaponType !== 'staff' && eq.derivedBonuses.mag_atk) {
+      eq.derivedBonuses.phys_atk = (eq.derivedBonuses.phys_atk || 0) + eq.derivedBonuses.mag_atk;
+      delete eq.derivedBonuses.mag_atk;
+    } else if (eq.weaponType === 'staff' && eq.derivedBonuses.phys_atk) {
+      eq.derivedBonuses.mag_atk = (eq.derivedBonuses.mag_atk || 0) + eq.derivedBonuses.phys_atk;
+      delete eq.derivedBonuses.phys_atk;
+    }
+  }
+  return eq;
 }
 
 export function formatEquipSummary(eq, nakedStats = null) {

@@ -13,6 +13,7 @@ import {
   WEAPON_TYPES,
   forgeEquipment,
   formatEquipSummary,
+  sanitizeEquipment,
 } from './forge_engine.js';
 import {
   ALLY_GAMBIT_CONDITIONS,
@@ -289,11 +290,14 @@ function hydrateSavedHero(h) {
   const syncedSkills = Array.isArray(h.skills)
     ? h.skills.map(sk => HERO_STARTER_SKILLS.find(lat => lat.id === sk.id) || sk)
     : [];
+  const rawEq = h.equipment || { weapon: null, armor: null, helmet: null, boots: null, accessory: null };
+  const cleanEq = {};
+  for (const [k, v] of Object.entries(rawEq)) cleanEq[k] = v ? sanitizeEquipment(v) : null;
   const hero = {
     ...h,
     skills: syncedSkills,
     appearance: app,
-    equipment: h.equipment || { weapon: null, armor: null, helmet: null, boots: null, accessory: null },
+    equipment: cleanEq,
     sprite: renderPaperDollDataUrl(app),
   };
   refreshHeroStats(hero, false);
@@ -516,7 +520,7 @@ function loadGameProgress() {
       materials: data.vault?.materials || 0,
       fruits: data.vault?.fruits || 0,
       bossClears: data.vault?.bossClears || 0,
-      inventory: Array.isArray(data.vault?.inventory) ? data.vault.inventory : [],
+      inventory: Array.isArray(data.vault?.inventory) ? data.vault.inventory.map(sanitizeEquipment) : [],
     };
     guildRoster = data.roster.map(hydrateSavedHero);
     const byId = new Map(guildRoster.map(h => [h.id, h]));
@@ -793,7 +797,11 @@ function initForgeSelectors() {
   const slotSel = document.getElementById('forgeSlotSel');
   slotSel.innerHTML = EQUIP_SLOTS.map(s => `<option value="${s.id}">${s.label}</option>`).join('');
   const tierSel = document.getElementById('forgeTierSel');
-  tierSel.innerHTML = FORGE_TIERS.map(t => `<option value="${t.tier}">${t.name}（耗 ${t.cost} 材）</option>`).join('');
+  const repLv = getGuildRepLevel();
+  tierSel.innerHTML = FORGE_TIERS.map(t => {
+    const locked = repLv < (t.reqRepLv || 1);
+    return `<option value="${t.tier}" ${locked ? 'disabled' : ''}>${t.name}（耗 ${t.cost} 材${locked ? `｜需聲望 Lv.${t.reqRepLv}` : ''}）</option>`;
+  }).join('');
   updateForgeSubSelector();
 }
 
@@ -824,7 +832,7 @@ function renderForgeModal() {
   document.getElementById('forgeInvCount').textContent = String(guildVault.inventory.length);
   const tierVal = Number(document.getElementById('forgeTierSel').value || 1);
   const tCfg = FORGE_TIERS.find(t => t.tier === tierVal) || FORGE_TIERS[0];
-  document.getElementById('btnDoForge').disabled = guildVault.materials < tCfg.cost;
+  document.getElementById('btnDoForge').disabled = guildVault.materials < tCfg.cost || getGuildRepLevel() < (tCfg.reqRepLv || 1);
 
   const listEl = document.getElementById('forgeInvList');
   if (guildVault.inventory.length === 0) {
@@ -866,7 +874,7 @@ document.getElementById('btnDoForge').addEventListener('click', () => {
   const sub = document.getElementById('forgeSubSel').value;
   const tier = Number(document.getElementById('forgeTierSel').value || 1);
   const tCfg = FORGE_TIERS.find(t => t.tier === tier) || FORGE_TIERS[0];
-  if (guildVault.materials < tCfg.cost) return;
+  if (guildVault.materials < tCfg.cost || getGuildRepLevel() < (tCfg.reqRepLv || 1)) return;
 
   guildVault.materials -= tCfg.cost;
   const item = forgeEquipment({
