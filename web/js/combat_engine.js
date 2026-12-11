@@ -389,6 +389,13 @@ export class BattleSession {
     actor.chosenUsedThisTurn = false;
     actor.movedThisTurn = false;
     actor.aimBonusRange = 0;
+    actor.benleiCount = 0;
+    actor.assistFireCount = 0;
+    actor.scapegoatActive = false;
+    if (actor.fireHeartTurns > 0) actor.fireHeartTurns--;
+    if (actor.flameBladeTurns > 0) actor.flameBladeTurns--;
+    if (actor.rallyTurns > 0) actor.rallyTurns--;
+    if (actor.grievous > 0) actor.grievous--;
     actor.hitPullAccum = 0;
     actor.absorbPullAccum = 0;
     actor.quickExitReady = false;
@@ -661,13 +668,10 @@ export class BattleSession {
     if (sk.id === 'sk_404_1' || sk.id === 'sk_407_3') {
       actor.aimBonusRange = 1;
       actor.stance = sk.id === 'sk_404_1' ? 'aim' : 'turret';
-      note = `進入【${sk.name}】態勢（射程 +1）！`;
+      note = `進入【${sk.name}】態勢（射程 +1${sk.id === 'sk_407_3' ? '、免疫擊退拉拽' : ''}）！`;
     } else if (sk.id === 'sk_402_1') {
-      actor.stance = 'guard';
-      const sh = Math.round(actor.maxHp * 0.12);
-      actor.shield = Math.max(actor.shield, sh);
-      actor.stats.shieldDone += sh;
-      note = `展開【卸力】減傷 25% 並進入警戒！`;
+      actor.stance = 'deflect';
+      note = `展開【卸力】態勢（減傷 25% 並反擊近身敵人）！`;
     } else if (sk.id === 'sk_403_4') {
       actor.stealth = 2;
       note = `施展【暗影潛行】隱匿身形（2 輪）！`;
@@ -677,7 +681,27 @@ export class BattleSession {
         : Math.round(actor.maxHp * 0.22);
       actor.shield = Math.max(actor.shield, sh);
       actor.stats.shieldDone += sh;
-      note = `展開【${sk.name}】獲得 ${sh} 點護盾！`;
+      if (sk.id === 'sk_409_4') {
+        actor.scapegoatActive = true;
+        note = `展開【代罪羔羊】獲得 ${sh} 護盾並建立全隊 70% 轉傷連結！`;
+      } else if (sk.id === 'sk_419_2') {
+        actor.flameBladeTurns = 2;
+        note = `展開【炎鎧魔劍】獲得 ${sh} 護盾與 2 輪烈焰附魔！`;
+      } else {
+        note = `展開【${sk.name}】獲得 ${sh} 點護盾！`;
+      }
+    } else if (sk.id === 'sk_419_3') {
+      actor.fireHeartTurns = 2;
+      note = `施展【烈火焚心】物攻 -25%、魔攻大幅轉化（2 輪）！`;
+    } else if (sk.id === 'sk_411_2') {
+      actor.stance = 'benlei';
+      note = `進入【奔雷態勢】移動即劈落雷擊（單輪上限 3 次）！`;
+    } else if (sk.id === 'sk_421_1') {
+      actor.stance = 'assist_fire';
+      note = `進入【援護射擊】態勢，友軍出手時同步補射！`;
+    } else if (sk.id === 'sk_421_3') {
+      actor.stance = 'overwatch';
+      note = `進入【戒備射擊】態勢，敵方放招時搶先斷法射擊！`;
     } else {
       actor.stance = sk.id;
     }
@@ -1008,6 +1032,7 @@ export class BattleSession {
   }
 
   moveUnit(u, newCoord, occ = null, isForced = false) {
+    if (!isForced && u.stance === 'turret') return; // 407【重座砲台】: rooted while in turret stance
     if (coordKey(u.coord) === coordKey(newCoord)) return;
     const endT = this.map.tiles.get(coordKey(newCoord));
     if (!endT) return;
@@ -1103,6 +1128,30 @@ export class BattleSession {
       if (u.alive && interceptedBy.alive) {
         this.executeAttack(u, interceptedBy, { ...counterSk, name: '反擊互換' });
       }
+      // 409【誓約壁壘】: Guard intercept counter-attack also heals lowest-HP ally within radius 1
+      if (interceptedBy.alive && interceptedBy.oathWallActive) {
+        const healTgt = this.units
+          .filter(a => a.alive && a.faction === interceptedBy.faction && hexDistance(interceptedBy.coord, a.coord) <= 1)
+          .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+        if (healTgt) {
+          const hAmt = Math.round(healTgt.maxHp * 0.08);
+          healTgt.hp = Math.min(healTgt.maxHp, healTgt.hp + hAmt);
+          interceptedBy.stats.healDone += hAmt;
+          this.addPopup(healTgt, `誓約 +${hAmt}`, '#73d13d');
+        }
+      }
+    }
+    // 411【奔雷】: Moving/displacing in benlei stance strikes random enemy with lightning (max 3/turn)
+    if (u.alive && u.stance === 'benlei' && (u.benleiCount || 0) < 3) {
+      const foes = this.units.filter(f => f.alive && f.faction !== u.faction && f.stealth === 0);
+      if (foes.length > 0) {
+        u.benleiCount = (u.benleiCount || 0) + 1;
+        const foe = foes[Math.floor(Math.random() * foes.length)];
+        const lDmg = Math.max(12, Math.round(u.derived.mag_atk * 0.55 - foe.derived.mag_def * 0.25));
+        this.animQueue.push({ type: 'vfx', shape: 'orb_bolt', fromCol: u.col, fromRow: u.row, toCol: foe.col, toRow: foe.row, color: '#91d5ff', size: 1.0 });
+        this.applyRawDamage(foe, lDmg, `奔雷 -${lDmg}`, '#91d5ff', u);
+        this.log(`⚡ ${u.name}【奔雷】劈落雷擊，對 ${foe.name} 造成 ${lDmg} 傷害！`);
+      }
     }
     if (climbed) {
       u.ap = 0;
@@ -1139,6 +1188,7 @@ export class BattleSession {
       const shAmt = Math.round(target.maxHp * skill.shield_max_hp_pct * (actor.derived.heal_shield_pct / 100) * healKsMult);
       target.shield = Math.max(target.shield, shAmt);
       actor.stats.shieldDone += shAmt;
+      if (skill.id === 'sk_409_3') { actor.stance = 'guard'; actor.oathWallActive = true; }
       if (skill.self_only) target.stance = 'guard';
       this.animQueue.push({ type: 'vfx', shape: 'shield_dome', fromCol: actor.col, fromRow: actor.row, toCol: target.col, toRow: target.row, color: '#91d5ff', size: 1.15 });
       this.addPopup(target, `護盾 +${shAmt}`, '#91d5ff');
@@ -1176,21 +1226,44 @@ export class BattleSession {
       return;
     }
 
+    // 420【全軍出擊】: Team-wide rally within radius 4 (-120 CTB & +15% dmg for 1 turn)
+    if (skill.id === 'sk_420_4') {
+      const mates = this.units.filter(a => a.alive && a.faction === actor.faction && hexDistance(actor.coord, a.coord) <= 4);
+      for (const m of mates) {
+        m.ctb = Math.max(0, m.ctb - 120);
+        m.rallyTurns = Math.max(m.rallyTurns || 0, 1);
+        this.addPopup(m, '全軍出擊!', '#ffd666');
+      }
+      this.animQueue.push({ type: 'vfx', shape: 'shockwave', fromCol: actor.col, fromRow: actor.row, toCol: actor.col, toRow: actor.row, color: '#ffd666', size: 1.6 });
+      this.log(`🎺 ${actor.name} 吹響【全軍出擊】！半徑 4 環內我軍大幅拉條並獲得 +15% 激勵！`);
+      return;
+    }
+
     const basePct = skill.heal_max_hp_pct || skill.heal_base_mult || 0.20;
-    const freezeHealMult = target.freeze > 0 ? 0.5 : 1.0;
-    const amt = Math.round(target.maxHp * basePct * (actor.derived.heal_shield_pct / 100) * healKsMult * freezeHealMult);
-    const actual = Math.min(target.maxHp - target.hp, amt);
-    const overflow = Math.max(0, amt - actual);
-    target.hp += actual;
-    actor.stats.healDone += actual;
-    // Affix【戰場慈悲】: Overflow heal converts into shield (cap 30% maxHp)
-    if (overflow > 0 && this.hasAffix(actor, 'aff_field_med')) {
-      const addedSh = Math.min(Math.round(target.maxHp * 0.30) - (target.shield || 0), overflow);
-      if (addedSh > 0) {
-        target.shield = (target.shield || 0) + addedSh;
-        actor.stats.shieldDone += addedSh;
+    const healTargets = skill.aoe_radius > 0
+      ? this.units.filter(a => a.alive && a.faction === actor.faction && hexDistance(target.coord, a.coord) <= skill.aoe_radius)
+      : [target];
+    let totalHealed = 0;
+    for (const ht of healTargets) {
+      const freezeHealMult = ht.freeze > 0 ? 0.5 : 1.0;
+      const grievousMult = ht.grievous > 0 ? 0.5 : 1.0;
+      const amt = Math.round(ht.maxHp * basePct * (actor.derived.heal_shield_pct / 100) * healKsMult * freezeHealMult * grievousMult);
+      const actual = Math.min(ht.maxHp - ht.hp, amt);
+      const overflow = Math.max(0, amt - actual);
+      ht.hp += actual;
+      actor.stats.healDone += actual;
+      totalHealed += actual;
+      if (ht.id !== target.id && actual > 0) this.addPopup(ht, `+${actual}`, '#73d13d');
+      if (overflow > 0 && this.hasAffix(actor, 'aff_field_med')) {
+        const addedSh = Math.min(Math.round(ht.maxHp * 0.30) - (ht.shield || 0), overflow);
+        if (addedSh > 0) {
+          ht.shield = (ht.shield || 0) + addedSh;
+          actor.stats.shieldDone += addedSh;
+        }
       }
     }
+    const amt = totalHealed;
+    const actual = totalHealed;
     // 423【聖言迴響】: 35% heal splash to adjacent lowest-HP ally
     if (this.hasKeystone(actor, 'ks_cha')) {
       const adjAlly = this.units.filter(a => a.alive && a.faction === actor.faction && a.id !== target.id && hexDistance(target.coord, a.coord) === 1).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
@@ -1333,11 +1406,43 @@ export class BattleSession {
       return;
     }
 
+    // 421【戒備射擊】: Enemy overwatch preemptively interrupts enemy attack skills once
+    if (!isAoeSplash && !skill.isCounter && (skill.kind === 'attack_skill' || skill.kind === 'offensive_spell')) {
+      const watcher = this.units.find(f =>
+        f.alive && f.faction !== actor.faction && f.stance === 'overwatch' &&
+        hexDistance(f.coord, actor.coord) <= 5
+      );
+      if (watcher) {
+        watcher.stance = null;
+        this.addPopup(watcher, '戒備斷招!', '#ffe58f');
+        this.log(`🎯 ${watcher.name} 觸發【戒備射擊】搶先狙擊 ${actor.name}！`);
+        this.executeAttack(watcher, actor, { id: 'overwatch_shot', name: '戒備射擊', kind: 'basic_attack', ap: 0, mp: 0, cd: 0, range: 5, mult: 0.85, stagger: 80, isCounter: true }, true);
+        if (!actor.alive) return;
+      }
+    }
+
     let mult = (skill.mult || 1.0) * this.getKeepAwayTier(actor).dmg;
     // 404【瞄準】stance: stationary ranged attacks gain +25% damage
     if (isRanged && actor.stance === 'aim' && !actor.movedThisTurn) {
       mult *= 1.25;
     }
+    // 417【十字連斬】: stationary +25% + execute bonus up to +50%
+    if (skill.id === 'sk_417_3') {
+      if (!actor.movedThisTurn) mult *= 1.25;
+      mult *= 1 + Math.min(0.50, (1 - target.hp / target.maxHp) * 0.65);
+    }
+    // 419【炎鎧魔劍】: melee attacks gain +20% fire dmg & apply burn
+    if (!isRanged && actor.flameBladeTurns > 0) mult *= 1.20;
+    // 419【紅蓮煉獄】: detonate existing burn for +35% burst
+    if (skill.id === 'sk_419_4' && target.burn > 0) {
+      mult *= 1.35;
+      target.burn = 0;
+      this.addPopup(target, '煉獄引爆!', '#ff4d4f');
+    }
+    // 420【斬將奪旗】: +35% if target already took ally damage this cycle
+    if (skill.id === 'sk_420_2' && target.hitCycle === this.cycleNum) mult *= 1.35;
+    // 420【全軍出擊】rally +15%
+    if (actor.rallyTurns > 0) mult *= 1.15;
     // 423【奧術超載】for offensive spells
     if (isSpell && (skill.mp || 0) > 0 && this.hasKeystone(actor, 'ks_mag') && actor.curMp >= actor.maxMp * 0.5) {
       const extraMp = Math.round((skill.mp || 0) * 0.25);
@@ -1366,9 +1471,20 @@ export class BattleSession {
     actor.counterEmpowered = false;
     actor.lastActionKind = isSpell ? 'spell' : 'phys';
 
-    const rawAtk = isSpell ? actor.derived.mag_atk : actor.derived.phys_atk;
+    let rawAtk = isSpell ? actor.derived.mag_atk : actor.derived.phys_atk;
+    // 419【烈火焚心】: phys_atk -25%, mag_atk +STR * 1.8
+    if (actor.fireHeartTurns > 0) {
+      rawAtk = isSpell
+        ? Math.round(rawAtk + (actor.baseStats?.STR || 15) * 1.8)
+        : Math.round(rawAtk * 0.75);
+    }
     let def = isSpell ? target.derived.mag_def : target.derived.phys_def;
     if (!isSpell && target.armorBreak > 0) def = Math.round(def * 0.75);
+    // 407【穿甲破陣箭】: STR-scaled armor pen up to 45%
+    if (skill.id === 'sk_407_2') {
+      const pen = Math.min(0.45, 0.15 + (actor.baseStats?.STR || 15) * 0.003);
+      def = Math.round(def * (1 - pen));
+    }
     // Affix【鐵履紮根】: Stationary melee ignores 20% phys_def
     if (!isSpell && !isRanged && !actor.movedThisTurn && this.hasAffix(actor, 'aff_iron_root_boots')) {
       def = Math.round(def * 0.80);
@@ -1402,6 +1518,10 @@ export class BattleSession {
     if (!isSpell && target.stance === 'guard') drMult *= 0.75;
     if (!isSpell && target.stance === 'shield_brace') drMult *= 0.75;
     if (skill.isCounter && this.hasAffix(target, 'aff_graceful_step')) drMult *= 0.70;
+    // 402【卸力】: 25% damage reduction on direct hits
+    if (target.stance === 'deflect') drMult *= 0.75;
+    // 407【穿甲破陣箭】: 2.0x damage against active shield
+    if (skill.id === 'sk_407_2' && target.shield > 0) drMult *= 2.0;
     if (target.vulnerable > 0) drMult *= (1 + (target.vulnPct || 15) / 100);
     if (this.hasPersonality(target, '孤注一擲') && target.hp / target.maxHp < 0.5) drMult *= 1.10;
     for (const ef of targetKs) {
@@ -1517,12 +1637,85 @@ export class BattleSession {
         this.triggerMomentumWave(actor, target);
         this.addPopup(target, '失衡!', '#ffa940');
       }
+      target.hitCycle = this.cycleNum;
+      // 419【炎鎧魔劍】melee burn
+      if (!isRanged && actor.flameBladeTurns > 0) target.burn = Math.max(target.burn || 0, 2);
+      // 418【裂脈斷生斬】: 2 turns Grievous (-50% heal) + 3 turns Bleed
+      if (skill.id === 'sk_418_3') {
+        target.grievous = Math.max(target.grievous || 0, 2);
+        target.bleed = Math.max(target.bleed || 0, 3);
+        target.bleedPower = Math.max(target.bleedPower || 0, actor.derived.phys_atk);
+        this.addPopup(target, '重傷 -50%療!', '#cf1322');
+      }
       // 404【獵人印記】: reveal stealth & apply Vulnerable (+20% dmg taken, 2 turns)
       if (skill.id === 'sk_404_3') {
         target.stealth = 0;
         target.vulnerable = Math.max(target.vulnerable || 0, 2);
         target.vulnPct = Math.max(target.vulnPct || 0, 20);
         this.addPopup(target, '獵人印記 +20%易傷!', '#ff7875');
+      }
+      // 410【疾風後跳射】: jump 2 hexes away from target
+      if (skill.id === 'sk_410_3' && actor.alive) {
+        const backDir = (hexDirectionIndex(actor.coord, target.coord) + 3) % 6;
+        this.applyKnockback(actor, backDir, 2, actor, true);
+      }
+      // 416【過肩摔】: throw adjacent foe to 1 hex behind caster
+      if (skill.id === 'sk_416_1' && hexDistance(actor.coord, target.coord) <= 1) {
+        const behindDir = (hexDirectionIndex(actor.coord, target.coord) + 3) % 6;
+        const d = HEX_DIRS[behindDir];
+        const dst = { q: actor.coord.q + d.q, r: actor.coord.r + d.r, s: actor.coord.s + d.s };
+        const dt = this.map.tiles.get(coordKey(dst));
+        if (dt && dt.terrain !== 'wall' && !this.getUnitAt(coordKey(dst))) {
+          const fc = target.col, fr = target.row;
+          target.coord = dst; target.col = dt.col; target.row = dt.row;
+          this.animQueue.push({ type: 'knockback', unitId: target.id, fromCol: fc, fromRow: fr, toCol: dt.col, toRow: dt.row, collided: false });
+          this.addPopup(target, '過肩摔!', '#ffa940');
+        }
+      }
+      // 416【雲手牽引】: swap coordinates with adjacent foe + stagger +100
+      if (skill.id === 'sk_416_2' && hexDistance(actor.coord, target.coord) <= 1) {
+        const ac = actor.coord, acol = actor.col, arow = actor.row;
+        actor.coord = target.coord; actor.col = target.col; actor.row = target.row;
+        target.coord = ac; target.col = acol; target.row = arow;
+        target.ctb += 100;
+        this.addPopup(target, '陰陽換位!', '#91d5ff');
+      }
+      // 418【鉤索鎖鏈】: pull foe adjacent if caster STR >= target STR
+      if (skill.id === 'sk_418_1' && hexDistance(actor.coord, target.coord) > 1 && (actor.baseStats?.STR || 15) >= (target.baseStats?.STR || 15)) {
+        const pullDir = hexDirectionIndex(target.coord, actor.coord);
+        this.applyKnockback(target, pullDir, hexDistance(actor.coord, target.coord) - 1, actor, true);
+        this.addPopup(target, '鉤索拉近!', '#ffa940');
+      }
+      // 402【卸力】: counter-attack nearest foe within radius 1 on direct hit
+      if (!skill.isCounter && target.alive && target.stance === 'deflect') {
+        const nearFoe = hexDistance(target.coord, actor.coord) <= 1
+          ? actor
+          : this.units.find(f => f.alive && f.faction !== target.faction && hexDistance(target.coord, f.coord) <= 1);
+        if (nearFoe) {
+          this.log(`🛡️ ${target.name}【卸力】順勢反擊 ${nearFoe.name}！`);
+          this.executeAttack(target, nearFoe, { id: 'deflect_counter', name: '卸力反擊', kind: 'basic_attack', ap: 0, mp: 0, cd: 0, range: 1, mult: 0.9, isCounter: true }, true);
+        }
+      }
+      // 421【援護射擊】: allies in assist_fire stance fire free follow-up arrow (max 2/turn)
+      if (!isAoeSplash && !skill.isCounter && target.alive) {
+        const assister = this.units.find(a =>
+          a.alive && a.faction === actor.faction && a.id !== actor.id &&
+          a.stance === 'assist_fire' && (a.assistFireCount || 0) < 2 &&
+          hexDistance(a.coord, target.coord) <= 5
+        );
+        if (assister) {
+          assister.assistFireCount = (assister.assistFireCount || 0) + 1;
+          this.log(`🏹 ${assister.name} 觸發【援護射擊】同步補射 ${target.name}！`);
+          this.executeAttack(assister, target, { id: 'assist_shot', name: '援護射擊', kind: 'basic_attack', ap: 0, mp: 0, cd: 0, range: 5, mult: 0.75, isCounter: true }, true);
+        }
+      }
+      // 420【斬將奪旗】: kill grants radius-4 allies +15 MP & -50 CTB
+      if (skill.id === 'sk_420_2' && !target.alive) {
+        for (const m of this.units.filter(a => a.alive && a.faction === actor.faction && hexDistance(actor.coord, a.coord) <= 4)) {
+          m.curMp = Math.min(m.maxMp, m.curMp + 15);
+          m.ctb = Math.max(0, m.ctb - 50);
+        }
+        this.log(`🚩 ${actor.name}【斬將奪旗】斬殺目標，激勵友軍回魔並拉條！`);
       }
       if (skill.knockback) {
         this.applyKnockback(target, hexDirectionIndex(actor.coord, target.coord), skill.knockback, actor);
@@ -1604,8 +1797,8 @@ export class BattleSession {
       return;
     }
 
-    // 423【不動如山】or Affix【不動如山】: Immune to knockback/pull; ks_con reflects knockback back once!
-    if (this.hasKeystone(target, 'ks_con') || this.hasAffix(target, 'aff_fortress_plate')) {
+    // 423【不動如山】or Affix【不動如山】or 407【重座砲台】: Immune to knockback/pull
+    if (this.hasKeystone(target, 'ks_con') || this.hasAffix(target, 'aff_fortress_plate') || target.stance === 'turret') {
       this.addPopup(target, '不動如山!', '#91d5ff');
       if (!reflected && source && this.hasKeystone(target, 'ks_con') && hexDistance(source.coord, target.coord) <= 1) {
         this.applyKnockback(source, (dirIdx + 3) % 6, dist, target, true);
@@ -1662,7 +1855,16 @@ export class BattleSession {
     }
   }
 
-  applyRawDamage(target, dmg, label, color, source = null) {
+  applyRawDamage(target, dmg, label, color, source = null, isLinked = false) {
+    // 409【代罪羔羊】: Redirect 70% of direct damage on allies to active scapegoat caster
+    if (!isLinked && source && dmg > 0) {
+      const guardian = this.units.find(a => a.alive && a.faction === target.faction && a.id !== target.id && a.scapegoatActive);
+      if (guardian) {
+        const transferred = Math.round(dmg * 0.70);
+        dmg = Math.max(1, dmg - transferred);
+        this.applyRawDamage(guardian, transferred, `代罪 -${transferred}`, '#ffd666', source, true);
+      }
+    }
     let rem = dmg;
     if (target.shield > 0 && rem > 0) {
       const absorbed = Math.min(target.shield, rem);
