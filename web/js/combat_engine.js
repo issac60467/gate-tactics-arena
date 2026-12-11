@@ -1725,7 +1725,10 @@ export class BattleSession {
     // 423【暗影態勢】: Upgrade flank (1.3x) to full rear backstab (1.5x)
     if (fMult >= 1.3 && this.hasKeystone(actor, 'ks_agi')) fMult = 1.5;
     const hDiff = (aTile ? aTile.height : 0) - (tTile ? tTile.height : 0);
-    const hMult = 1 + Math.max(-0.15, Math.min(0.20, hDiff * 0.08));
+    // Ranged keeps full ±8%/level (-15%..+20%); melee height bonus/penalty halved to ±4%/level (-8%..+10%)
+    const hMult = isRanged
+      ? 1 + Math.max(-0.15, Math.min(0.20, hDiff * 0.08))
+      : 1 + Math.max(-0.08, Math.min(0.10, hDiff * 0.04));
 
     let extraCrit = 0;
     for (const ef of actorKs) {
