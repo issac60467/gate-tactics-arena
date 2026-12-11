@@ -14,7 +14,7 @@ export const SKILL_LIBRARY = [
   // === Pure CON / Shield / Bruiser ===
   { id: 's_shield_bash', name: '舉盾猛擊', weapons: ['shield_sword'], reqStats: { CON: 10 }, weight: 4, kind: 'attack_skill', ap: 1, mp: 0, cd: 1, range: 1, mult: 1.05, knockback: 1, desc: '以盾牌猛撞造成 105% 物理傷並【擊退】1 格。' },
   { id: 's_stomp', name: '震地重踏', weapons: ['greatsword', 'shield_sword', 'polearm'], reqStats: { CON: 16 }, weight: 5, kind: 'attack_skill', ap: 2, mp: 0, cd: 2, range: 1, radius: 1, mult: 0.92, stagger: 100, desc: '震踏地面重擊近身敵人，造成 92% 物理傷並使其【失衡】（CTB +100）。' },
-  { id: 's_iron_bastion', name: '磐石護鎧', weapons: ['shield_sword', 'greatsword'], reqStats: { CON: 22 }, weight: 5, kind: 'utility_spell', ap: 1, mp: 0, cd: 3, range: 1, shield_max_hp_pct: 0.22, self_only: true, desc: '立刻為自身生成 22% 最大生命值之護盾並進入【堅守】。' },
+  { id: 's_iron_bastion', name: '磐石護鎧', weapons: ['shield_sword', 'greatsword'], reqStats: { CON: 22 }, weight: 5, kind: 'utility_spell', ap: 1, mp: 0, cd: 3, range: 1, shield_max_hp_pct: 0.14, self_only: true, desc: '立刻為自身生成 14% 最大生命值之護盾（吃魅力加成）並進入【堅守】。' },
 
   // === Pure AGI / Dagger ===
   { id: 's_venom', name: '淬毒短刃', weapons: ['dagger'], reqStats: { AGI: 10 }, weight: 4, kind: 'attack_skill', ap: 1, mp: 0, cd: 1, range: 1, mult: 1.00, poison_stacks: 3, desc: '淬毒突刺造成 100% 物理傷並疊加 3 層【中毒】。' },
@@ -29,14 +29,14 @@ export const SKILL_LIBRARY = [
 
   // === Pure MAG & CHA / Staff & Mace ===
   { id: 's_bolt', name: '裂隙奧彈', weapons: ['staff', 'mace'], reqStats: { MAG: 10 }, weight: 4, kind: 'offensive_spell', ap: 1, mp: 6, cd: 0, range: 5, direct: true, mult: 1.25, desc: '發射直射魔導彈，對 5 格內敵人造成 125% 魔法傷。' },
-  { id: 's_heal', name: '聖光治癒', weapons: ['staff', 'mace'], reqStats: { CHA: 10 }, weight: 4, kind: 'utility_spell', ap: 1, mp: 8, cd: 0, range: 4, heal_base_mult: 0.24, desc: '引導聖光為 4 格內 1 名友軍回復 24% 最大生命（吃魅力加成）。' },
+  { id: 's_heal', name: '聖光治癒', weapons: ['staff', 'mace'], reqStats: { CHA: 10 }, weight: 4, kind: 'utility_spell', ap: 2, mp: 10, cd: 1, range: 4, heal_base_mult: 0.11, desc: '引導聖光為 4 格內 1 名友軍回復 11% 最大生命（吃魅力加成）。' },
   { id: 's_frost_bolt', name: '寒霜魔箭', weapons: ['staff', 'mace'], reqStats: { MAG: 16 }, weight: 5, kind: 'offensive_spell', ap: 2, mp: 10, cd: 2, range: 4, direct: true, mult: 1.18, slow_pct: 0.22, slow_turns: 2, desc: '冰霜魔箭造成 118% 魔法傷並使目標緩速 22%（2 輪）。' },
   { id: 's_flame_orb', name: '熾炎火球', weapons: ['staff', 'mace'], reqStats: { MAG: 20 }, weight: 6, kind: 'offensive_spell', ap: 2, mp: 12, cd: 2, range: 4, arc: true, mult: 1.25, burn_turns: 3, desc: '曲射烈焰火球造成 125% 魔法傷並附加【點燃】（每輪 5% 最大生命，3 輪）。' },
-  { id: 's_aegis_prayer', name: '聖盾庇護', weapons: ['staff', 'mace'], reqStats: { CHA: 18 }, weight: 5, kind: 'utility_spell', ap: 1, mp: 10, cd: 2, range: 4, shield_max_hp_pct: 0.20, desc: '為 4 格內 1 名友軍施加 20% 最大生命之聖光護盾。' },
+  { id: 's_aegis_prayer', name: '聖盾庇護', weapons: ['staff', 'mace'], reqStats: { CHA: 18 }, weight: 5, kind: 'utility_spell', ap: 1, mp: 10, cd: 2, range: 4, shield_max_hp_pct: 0.12, desc: '為 4 格內 1 名友軍施加 12% 最大生命之聖光護盾（吃魅力加成）。' },
 
   // === Dual-Stat Signature Skills (407-421) ===
   { id: 's_flame_slash', name: '裂焰重斬', weapons: ['greatsword', 'polearm'], reqStats: { STR: 18, MAG: 16 }, weight: 6, kind: 'attack_skill', ap: 2, mp: 8, cd: 2, range: 1, mult: 1.38, burn_turns: 3, desc: '【力魔】纏繞烈焰的斬擊，造成 138% 傷害並附加【點燃】（3 輪）。' },
-  { id: 's_rock_armor', name: '晶岩重鎧', weapons: ['staff', 'mace', 'shield_sword'], reqStats: { CON: 18, MAG: 16 }, weight: 6, kind: 'utility_spell', ap: 1, mp: 10, cd: 3, range: 1, shield_max_hp_pct: 0.28, self_only: true, desc: '【體魔】凝聚晶岩護盾（28% 最大生命），搭配【魔鎧霸體】時免疫擊退！' },
+  { id: 's_rock_armor', name: '晶岩重鎧', weapons: ['staff', 'mace', 'shield_sword'], reqStats: { CON: 18, MAG: 16 }, weight: 6, kind: 'utility_spell', ap: 1, mp: 10, cd: 3, range: 1, shield_max_hp_pct: 0.16, self_only: true, desc: '【體魔】凝聚晶岩護盾（16% 最大生命，吃魅力加成），搭配【魔鎧霸體】時免疫擊退！' },
   { id: 's_thunder_edge', name: '奔雷突刺', weapons: ['dagger', 'polearm'], reqStats: { AGI: 18, MAG: 16 }, weight: 6, kind: 'attack_skill', ap: 2, mp: 8, cd: 2, range: 2, mult: 1.32, stagger: 100, desc: '【敏魔】雷光突襲造成 132% 傷害並觸發【失衡】（CTB +100）。' },
   { id: 's_war_horn', name: '軍陣號令', weapons: ['shield_sword', 'polearm', 'staff', 'mace'], reqStats: { STR: 16, CHA: 16 }, weight: 5, kind: 'utility_spell', ap: 1, mp: 8, cd: 3, range: 4, pull_ctb: 120, desc: '【力魅】鼓舞 4 格內友軍，使其行動條立刻拉進 120 軌距！' },
 ];
