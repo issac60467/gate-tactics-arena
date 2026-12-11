@@ -41,32 +41,32 @@ export const SKILL_LIBRARY = [
   { id: 's_war_horn', name: '軍陣號令', weapons: ['shield_sword', 'polearm', 'staff', 'mace'], reqStats: { STR: 16, CHA: 16 }, weight: 5, kind: 'utility_spell', ap: 1, mp: 8, cd: 3, range: 4, pull_ctb: 120, desc: '【力魅】鼓舞 4 格內友軍，使其行動條立刻拉進 120 軌距！' },
 ];
 
-// === 21 Full Core Keystones (docs/skills/423) ===
+// === 21 Authentic Core Keystones (1:1 from docs/skills/423_條件浮現核心天賦盤.txt) ===
 export const CORE_KEYSTONES = [
-  // 6 Pure Single-Stat
-  { id: 'ks_str', name: '力拔山兮', stats: ['STR'], desc: '物理攻擊與撞牆碰撞傷害常駐 +10%。', effect: { physDmgMult: 1.10 } },
-  { id: 'ks_agi', name: '疾風連影', stats: ['AGI'], desc: '行動條跑速常駐 +8%，閃避成功時拉條 -60。', effect: { speedMult: 1.08, dodgePull: 60 } },
-  { id: 'ks_con', name: '鋼筋鐵骨', stats: ['CON'], desc: '最大生命 +10%，全受擊傷害常駐減免 6%。', effect: { drMult: 0.94 } },
-  { id: 'ks_per', name: '洞悉弱點', stats: ['PER'], desc: '暴擊率常駐 +8%，高地增傷額外提升。', effect: { critBonus: 8 } },
-  { id: 'ks_mag', name: '魔能湧泉', stats: ['MAG'], desc: '法術傷害常駐 +10%，每輪魔力回復 +4。', effect: { magDmgMult: 1.10, mpRegenBonus: 4 } },
-  { id: 'ks_cha', name: '聖光恩澤', stats: ['CHA'], desc: '治療與護盾效果常駐 +15%。', effect: { healMult: 1.15 } },
+  // 6 Pure Single-Stat (Naked stat >= 45)
+  { id: 'ks_str', name: '引力', stats: ['STR'], reqMin: 45, desc: '對敵方觸發【擊退】改寫為朝自身【拉拽】1 格，並附加雙重緩速（移速與跑條速度同步下降）。', effect: { physDmgMult: 1.08 } },
+  { id: 'ks_con', name: '不動如山', stats: ['CON'], reqMin: 45, desc: '完全免疫敵方【擊退】與【拉拽】；遭近戰擊退或任意拉拽時反作用力彈回施法者。', effect: { shieldCcImmune: true, drMult: 0.94 } },
+  { id: 'ks_agi', name: '暗影態勢', stats: ['AGI'], reqMin: 45, desc: '背刺扇區擴大：側後兩格（1.3×）全面升級為 1.5× 滿額背刺倍率。', effect: { flankCritBonus: 15 } },
+  { id: 'ks_per', name: '洞察先機', stats: ['PER'], reqMin: 45, desc: '敵方進入蓄力／詠唱或態勢瞬間自身拉條 -80，且下次對該目標攻擊必暴擊。', effect: { critBonus: 10 } },
+  { id: 'ks_mag', name: '奧術超載', stats: ['MAG'], reqMin: 45, desc: 'MP ≥ 50% 時自動超載：多耗 25% MP，使法術傷害或護盾量 +20%（詠唱軌距 -100）。', effect: { magDmgMult: 1.20 } },
+  { id: 'ks_cha', name: '聖言迴響', stats: ['CHA'], reqMin: 45, desc: '單體治療或護盾自動以 35% 強度濺射給相鄰血量最低友軍；淨化／驅散差額 +8。', effect: { healMult: 1.18 } },
 
-  // 15 Dual-Stat
-  { id: 'ks_str_agi', name: '狂血追擊', stats: ['STR', 'AGI'], desc: '攻擊處於【流血】狀態的敵人時，傷害 +18%。', effect: { vsBleedMult: 1.18 } },
-  { id: 'ks_str_con', name: '後發先至', stats: ['STR', 'CON'], desc: '承受敵方攻擊後自身獲得 -60 CTB 拉條，且下一次攻擊傷害 +12%。', effect: { hitPull: 60, counterEmpower: 1.12 } },
-  { id: 'ks_str_per', name: '破甲貫心', stats: ['STR', 'PER'], desc: '物理攻擊無視目標 15% 物理防禦。', effect: { physPen: 0.15 } },
-  { id: 'ks_str_mag', name: '魔劍共振', stats: ['STR', 'MAG'], desc: '物理攻擊與法術交替施放時，傷害 +25%。', effect: { alternateMult: 1.25 } },
-  { id: 'ks_str_cha', name: '勢如破竹', stats: ['STR', 'CHA'], desc: '暴擊或擊殺時自身拉條 -50，並對目標附加【易傷】（+15% 承傷）。', effect: { critPull: 50, applyVuln: true } },
-  { id: 'ks_agi_con', name: '柔韌卸力', stats: ['AGI', 'CON'], desc: '閃避率 +5%，且承受暴擊傷害降低 20%。', effect: { dodgeBonus: 5, drMult: 0.95 } },
-  { id: 'ks_agi_per', name: '死角狙殺', stats: ['AGI', 'PER'], desc: '側翼或背後命中時暴擊率額外 +15%。', effect: { flankCritBonus: 15 } },
-  { id: 'ks_agi_mag', name: '電光石火', stats: ['AGI', 'MAG'], desc: '施放法術後自身拉條 -50。', effect: { spellPull: 50 } },
-  { id: 'ks_agi_cha', name: '搖曳生姿', stats: ['AGI', 'CHA'], desc: '閃避率 +6%，閃避成功時自身拉條 -60。', effect: { dodgeBonus: 6, dodgePull: 60 } },
-  { id: 'ks_con_per', name: '不動狙位', stats: ['CON', 'PER'], desc: '未移動直接出手時，傷害 +14%。', effect: { stationaryMult: 1.14 } },
-  { id: 'ks_con_mag', name: '魔鎧霸體', stats: ['CON', 'MAG'], desc: '身上持有護盾時免疫【擊退】與【暈眩】！', effect: { shieldCcImmune: true } },
-  { id: 'ks_con_cha', name: '殉道聖光', stats: ['CON', 'CHA'], desc: '低於 50% 血量時受擊減傷 +15% 且受治療量 +20%。', effect: { lowHpDr: 0.85 } },
-  { id: 'ks_per_mag', name: '奧術鎖定', stats: ['PER', 'MAG'], desc: '遠程法術傷害 +12%，無視草叢閃避。', effect: { magDmgMult: 1.12 } },
-  { id: 'ks_per_cha', name: '蓄勢待發', stats: ['PER', 'CHA'], desc: '保留 AP 未耗盡時，下輪首次攻擊傷害 +12%。', effect: { physDmgMult: 1.07, magDmgMult: 1.07 } },
-  { id: 'ks_mag_cha', name: '星輝共鳴', stats: ['MAG', 'CHA'], desc: '施放治療或護盾時，回復自身 6 點魔力。', effect: { healMpRefund: 6 } },
+  // 15 Dual-Stat (Naked dual-stat sum >= 120)
+  { id: 'ks_str_con', name: '後發先至', stats: ['STR', 'CON'], reqSum: 120, desc: '含裝有效 AGI ≤ 49 時生效：保底拉條由 8% 升至 12%，每受擊再自拉 -60 軌距（上限 -240）。', effect: { hitPull: 60, counterEmpower: 1.12 } },
+  { id: 'ks_con_agi', name: '借力使力', stats: ['CON', 'AGI'], reqSum: 120, desc: '造成【失衡】時自身同步吸取 +100 軌距；閃避或格擋近戰時反施 1 次【失衡】。', effect: { dodgePull: 100 } },
+  { id: 'ks_con_per', name: '枕戈待旦', stats: ['CON', 'PER'], reqSum: 120, desc: '自身行動結束至下次行動前，獲得 20% 受擊減傷與 20% 回合外反擊增傷。', effect: { drMult: 0.85 } },
+  { id: 'ks_agi_mag', name: '電光石火', stats: ['AGI', 'MAG'], reqSum: 120, desc: '可分段移動；施放耗 MP 技後回復步數滑步，並可耗 MP 雷閃穿過敵方《堅守》。', effect: { spellPull: 50 } },
+  { id: 'ks_agi_cha', name: '搖曳生姿', stats: ['AGI', 'CHA'], reqSum: 120, desc: '主動位移經過友軍時為其拉條 -80 並賦予輕身，自身疊加閃避（最高 +18%）與 -60 自拉條。', effect: { dodgeBonus: 8, dodgePull: 60 } },
+  { id: 'ks_agi_per', name: '拒敵千里', stats: ['AGI', 'PER'], reqSum: 120, desc: '依與最近敵人 3D 距離自動切換狀態：4–5 格攻速傷 +10%、≥6 格攻速傷 +20%（≤2 格降傷 15%）。', effect: { speedMult: 1.10, physDmgMult: 1.10 } },
+  { id: 'ks_per_mag', name: '寒冬', stats: ['PER', 'MAG'], reqSum: 120, desc: '命中已【結霜】敵人時施加【冰凍】（減速 -25%、破冰需額外 +1 AP）。', effect: { magDmgMult: 1.12 } },
+  { id: 'ks_per_cha', name: '蓄勢待發', stats: ['PER', 'CHA'], reqSum: 120, desc: 'AP 跨輪繼承延至 4 輪；消耗舊 AP 施放技能每點 +7% 傷害／治療／護盾。', effect: { physDmgMult: 1.07, magDmgMult: 1.07 } },
+  { id: 'ks_str_mag', name: '魔劍共振', stats: ['STR', 'MAG'], reqSum: 120, desc: '物理攻擊與進攻法術交替施放時，下一次異軌技能傷害 +25%。', effect: { alternateMult: 1.25 } },
+  { id: 'ks_con_cha', name: '殉道聖光', stats: ['CON', 'CHA'], reqSum: 120, desc: '受擊傷害 25% 存入聖光池（上限 30% MaxHP），輪初均分治療半徑 2 環內受傷友軍。', effect: { lowHpDr: 0.85, healMult: 1.15 } },
+  { id: 'ks_str_agi', name: '迅猛連擊', stats: ['STR', 'AGI'], reqSum: 120, desc: '近戰暴擊或擊殺時當輪 CTB 後搖 AP 懲罰歸 0，並回復 2 點步數池再走 1 格。', effect: { critPull: 80, vsBleedMult: 1.15 } },
+  { id: 'ks_mag_cha', name: '厄咒主宰', stats: ['MAG', 'CHA'], reqSum: 120, desc: '詛咒抵抗強度 +15；目標每帶 1 種詛咒承受魔傷 +8%（上限 +24%），被解或死亡時爆出反噬魔傷。', effect: { magDmgMult: 1.12, healMpRefund: 6 } },
+  { id: 'ks_str_per', name: '一箭穿心', stats: ['STR', 'PER'], reqSum: 120, desc: '單體直射攻擊技依雙方力量差＋高地差觸發【破勢】與撞牆【實體束縛】。', effect: { physPen: 0.15 } },
+  { id: 'ks_str_cha', name: '勢如破竹', stats: ['STR', 'CHA'], reqSum: 120, desc: '造成失衡／暈眩／擊退時，為半徑 2 環友軍拉條 -50 並對目標附加魅力強化版【易傷】。', effect: { critPull: 50, applyVuln: true } },
+  { id: 'ks_con_mag', name: '魔鎧霸體', stats: ['CON', 'MAG'], reqSum: 120, desc: '持盾（shield > 0）期間完全免疫【擊退／拉拽／暈眩】且護盾吸傷免詠唱退條。', effect: { shieldCcImmune: true } },
 ];
 
 export const MILESTONE_THRESHOLDS = [80, 170, 260];
@@ -85,12 +85,24 @@ export function getMaxSkillWeight(h) {
   return Math.min(30, Math.max(12, Math.floor(getHeroNakedSum(h) / 10) + 4));
 }
 
-/** Return keystones surfaced for a hero based on their top 3 naked stats. */
+export function checkKeystoneRequirement(h, ks) {
+  const val = k => (h.baseStats?.[k] || 0) + (h.evStats?.[k] || 0);
+  if (ks.reqMin) {
+    const cur = val(ks.stats[0]);
+    return { met: cur >= ks.reqMin, text: `裸體 ${ks.stats[0]} ≥ ${ks.reqMin}（目前 ${cur}）` };
+  }
+  const cur = ks.stats.reduce((s, k) => s + val(k), 0);
+  return { met: cur >= (ks.reqSum || 120), text: `裸體 ${ks.stats.join('+')} ≥ ${ks.reqSum || 120}（目前 ${cur}）` };
+}
+
+/** Return keystones relevant to hero's top 3 stats (with met/unmet threshold status). */
 export function getSurfacedKeystones(h) {
   const keys = ['STR', 'AGI', 'CON', 'PER', 'MAG', 'CHA'];
   const sorted = [...keys].sort(
     (a, b) => ((h.baseStats?.[b] || 0) + (h.evStats?.[b] || 0)) - ((h.baseStats?.[a] || 0) + (h.evStats?.[a] || 0))
   );
   const top3 = new Set(sorted.slice(0, 3));
-  return CORE_KEYSTONES.filter(ks => ks.stats.every(s => top3.has(s)));
+  return CORE_KEYSTONES
+    .filter(ks => ks.stats.every(s => top3.has(s)))
+    .sort((a, b) => (checkKeystoneRequirement(h, b).met ? 1 : 0) - (checkKeystoneRequirement(h, a).met ? 1 : 0));
 }

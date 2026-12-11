@@ -46,6 +46,7 @@ import { generateHumanAppearance, renderPaperDollDataUrl } from './paperdoll.js'
 import {
   CORE_KEYSTONES,
   MILESTONE_THRESHOLDS,
+  checkKeystoneRequirement,
   getHeroNakedSum,
   getMaxSkillWeight,
   getSurfacedKeystones,
@@ -926,15 +927,16 @@ function renderBuildModal() {
 
   const ksHtml = surfacedKs.map(ks => {
     const active = h.keystones.includes(ks.id);
-    const disabled = !active && h.keystones.length >= maxKs ? 'disabled' : '';
+    const req = checkKeystoneRequirement(h, ks);
+    const disabled = (!active && (h.keystones.length >= maxKs || !req.met)) ? 'disabled' : '';
     return `
-      <div class="equip-slot-row" style="${active ? 'border-color:#4f8c4a;background:#e4ebd9;' : ''}">
+      <div class="equip-slot-row" style="${active ? 'border-color:#4f8c4a;background:#e4ebd9;' : (!req.met ? 'opacity:0.65;' : '')}">
         <div style="flex:1;">
-          <b>✨ ${ks.name}</b> <span style="font-size:11px;color:#6b5539;">（${ks.stats.join('+')}）</span>
+          <b>✨ ${ks.name}</b> <span style="font-size:11px;color:${req.met ? '#2d6a2e' : '#8a4b08'};">【${req.met ? '✅' : '🔒'} ${req.text}】</span>
           <div style="font-size:11px;color:#4a3a26;margin-top:2px;">${ks.desc}</div>
         </div>
         <button class="pixel-btn sm ${active ? '' : 'gold'} btn-ks-toggle" data-ksid="${ks.id}" ${disabled}>
-          ${active ? '已裝備（點此卸下）' : '裝備核心天賦'}
+          ${active ? '已裝備（點此卸下）' : req.met ? '裝備核心天賦' : '未達門檻'}
         </button>
       </div>
     `;

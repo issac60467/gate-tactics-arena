@@ -8,6 +8,7 @@ import { generateHumanAppearance, renderPaperDollDataUrl } from './paperdoll.js'
 import {
   CORE_KEYSTONES,
   SKILL_LIBRARY,
+  checkKeystoneRequirement,
   getSurfacedKeystones,
   getUnlockedKeystoneSlots,
 } from './skills_talents.js';
@@ -317,10 +318,10 @@ export function generateTavernHero(uid, usedNames = new Set(), guildLevel = 1) {
     reserveApWhenReady: false,
     recruited: false,
   };
-  // Auto-pick first surfaced keystone if starter naked sum >= 80
+  // Auto-pick first keystone only if hero already meets its exact 423 threshold
   if (getUnlockedKeystoneSlots(heroObj) >= 1) {
-    const surfaced = getSurfacedKeystones(heroObj);
-    if (surfaced.length > 0) heroObj.keystones = [surfaced[0].id];
+    const readyKs = getSurfacedKeystones(heroObj).find(ks => checkKeystoneRequirement(heroObj, ks).met);
+    if (readyKs) heroObj.keystones = [readyKs.id];
   }
   return heroObj;
 }
