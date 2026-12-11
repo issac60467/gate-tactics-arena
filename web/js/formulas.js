@@ -240,7 +240,7 @@ export function computeCombatStats(s) {
   const max_hp = Math.round(80 + s.CON * 14);
   const max_mp = Math.round(40 + s.MAG * 6);
   const ctb_speed = Math.round(100 + s.AGI * 3.0 + s.PER * 1.5);
-  const crit_rate = Number(Math.max(1.0, Math.min(85.0, 4.0 + s.AGI * 0.28 + s.PER * 0.28)).toFixed(1));
+  const crit_rate = Number(Math.max(1.0, Math.min(85.0, 4.0 + s.PER * 0.48 + s.AGI * 0.08)).toFixed(1));
   const phys_crit_dmg = Number(Math.max(110.0, 140.0 + s.STR * 1.8).toFixed(1));
   const mag_crit_dmg = Number(Math.max(110.0, 140.0 + s.MAG * 1.8).toFixed(1));
   const status_res = Number(Math.min(95.0, eco * 0.50 + ech * 0.44).toFixed(1));

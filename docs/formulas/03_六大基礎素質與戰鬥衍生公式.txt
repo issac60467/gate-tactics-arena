@@ -25,7 +25,7 @@
 5. HP 上限（`max_hp`）           = `round(80 + CON × 14)`
 6. MP 上限（`max_mp`）           = `round(40 + MAG × 6)`（法系與雙系魔導戰中資源；物理純靠 `AP + CD`，不設 `SP` 條）
 7. 行動速度（`ctb_speed`）       = `round(100 + AGI × 3.0 + PER × 1.5)`
-8. 暴擊率%（`crit_rate`）        = `round(clamp(4.0 + AGI × 0.28 + PER × 0.28, 1.0, 85.0), 1)`
+8. 暴擊率%（`crit_rate`）        = `round(clamp(4.0 + PER × 0.48 + AGI × 0.08, 1.0, 85.0), 1)`（由感知主導暴擊、敏捷僅微量加成）
 9. 暴擊傷害%（`crit_dmg`）       = 物理暴傷 `round(max(110.0, 140.0 + STR × 1.8), 1)` ／ 魔法暴傷 `round(max(110.0, 140.0 + MAG × 1.8), 1)`
 10. 異常抗性%（`status_res`）    = `round(min(95.0, eco × 0.50 + ech × 0.44), 1)`
 11. 治療護盾%（`heal_shield_pct`）= `round(100.0 + CHA × 4.5, 1)`
