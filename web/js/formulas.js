@@ -3,6 +3,7 @@
  * Player-facing clean version: no class titles, graded total potential, auto-unlocked starter skills.
  */
 
+import { makeStarterEquipment } from './forge_engine.js';
 import { generateHumanAppearance, renderPaperDollDataUrl } from './paperdoll.js';
 import {
   CORE_KEYSTONES,
@@ -301,7 +302,7 @@ export function generateTavernHero(uid, usedNames = new Set(), guildLevel = 1) {
     evStats: { STR: 0, AGI: 0, CON: 0, PER: 0, MAG: 0, CHA: 0 },
     evUnspent: 0,
     growthCounter: 0,
-    equipment: { weapon: null, armor: null, helmet: null, boots: null, accessory: null },
+    equipment: makeStarterEquipment(appearance.weaponType, appearance.armorType),
     keystones: [],
     derived,
     hp: derived.max_hp,

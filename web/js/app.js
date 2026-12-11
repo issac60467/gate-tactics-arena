@@ -743,22 +743,25 @@ function renderForgeModal() {
     listEl.innerHTML = '<div style="font-size:12px; color:#6b5539; padding:8px;">倉庫尚無未裝備物品，消耗界門材料鍛造第一件神裝吧！</div>';
     return;
   }
-  listEl.innerHTML = guildVault.inventory.map(eq => `
-    <div class="gear-card" style="border-left-color:${eq.tierColor};">
-      <div>
-        <div style="font-weight:bold;">${eq.name}</div>
-        <div style="color:#5a452e; margin-top:2px;">${formatEquipSummary(eq)}</div>
+  listEl.innerHTML = guildVault.inventory.map(eq => {
+    const refund = eq.tier <= 0 || eq.isStarter ? 0 : Math.max(2, Math.round((FORGE_TIERS[eq.tier - 1]?.cost || 10) * 0.3));
+    return `
+      <div class="gear-card" style="border-left-color:${eq.tierColor};">
+        <div>
+          <div style="font-weight:bold;">${eq.name}</div>
+          <div style="color:#5a452e; margin-top:2px;">${formatEquipSummary(eq)}</div>
+        </div>
+        <button class="pixel-btn sm btn-salvage-gear" data-eqid="${eq.id}">${refund > 0 ? `拆解 (+${refund})` : '丟棄 (0材)'}</button>
       </div>
-      <button class="pixel-btn sm btn-salvage-gear" data-eqid="${eq.id}">拆解 (+${Math.max(2, Math.round((FORGE_TIERS[eq.tier - 1]?.cost || 10) * 0.3))})</button>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 
   listEl.querySelectorAll('.btn-salvage-gear').forEach(btn => {
     btn.addEventListener('click', () => {
       const idx = guildVault.inventory.findIndex(x => x.id === btn.dataset.eqid);
       if (idx === -1) return;
       const eq = guildVault.inventory[idx];
-      const refund = Math.max(2, Math.round((FORGE_TIERS[eq.tier - 1]?.cost || 10) * 0.3));
+      const refund = eq.tier <= 0 || eq.isStarter ? 0 : Math.max(2, Math.round((FORGE_TIERS[eq.tier - 1]?.cost || 10) * 0.3));
       guildVault.inventory.splice(idx, 1);
       guildVault.materials += refund;
       saveGameProgress();

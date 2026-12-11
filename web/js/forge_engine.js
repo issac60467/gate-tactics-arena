@@ -144,6 +144,56 @@ export function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armo
   };
 }
 
+export function makeStarterEquipment(weaponType = 'greatsword', armorClass = 'leather') {
+  const wNames = {
+    greatsword: 'T0 初心者生鏽巨劍',
+    shield_sword: 'T0 初心者木盾鐵劍',
+    polearm: 'T0 初心者白蠟木槍',
+    dagger: 'T0 初心者舊短匕',
+    bow: 'T0 初心者獵人短弓',
+    staff: 'T0 初心者學徒木杖',
+    mace: 'T0 初心者學徒木杖',
+  };
+  const wStat = { greatsword: 'STR', shield_sword: 'CON', polearm: 'STR', dagger: 'AGI', bow: 'PER', staff: 'MAG', mace: 'CHA' };
+  const aNames = { plate: 'T0 初心者舊鐵甲', leather: 'T0 初心者破舊皮衣', robe: 'T0 初心者學徒布袍' };
+  const aStat = { plate: 'CON', leather: 'AGI', robe: 'MAG' };
+  const wt = weaponType === 'mace' ? 'staff' : weaponType;
+
+  return {
+    weapon: {
+      id: `eq_t0_w_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
+      name: wNames[weaponType] || 'T0 初心者武器',
+      tier: 0,
+      tierColor: '#7f8a7e',
+      slot: 'weapon',
+      weaponType: wt,
+      armorClass: null,
+      baseStat: { key: wStat[weaponType] || 'STR', val: 1 },
+      derivedBonuses: {},
+      agiPenalty: 0,
+      specialAffix: null,
+      isStarter: true,
+    },
+    armor: {
+      id: `eq_t0_a_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
+      name: aNames[armorClass] || 'T0 初心者便服',
+      tier: 0,
+      tierColor: '#7f8a7e',
+      slot: 'armor',
+      weaponType: null,
+      armorClass,
+      baseStat: { key: aStat[armorClass] || 'CON', val: 1 },
+      derivedBonuses: {},
+      agiPenalty: 0,
+      specialAffix: null,
+      isStarter: true,
+    },
+    helmet: null,
+    boots: null,
+    accessory: null,
+  };
+}
+
 export function formatEquipSummary(eq, nakedStats = null) {
   if (!eq) return '空槽位';
   const parts = [`${eq.baseStat.key} +${eq.baseStat.val}`];
