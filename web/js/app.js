@@ -1983,7 +1983,7 @@ function renderGambitEditor() {
     const condOpts = condPool.map(c => `<option value="${c.id}" ${r.condition === c.id ? 'selected' : ''}>${c.label}</option>`).join('');
     const tgtOpts = tgtPool.map(t => `<option value="${t.id}" ${r.target === t.id ? 'selected' : ''}>${t.label}</option>`).join('');
     const tipAttr = formatSkillTooltip(curSk).replace(/"/g, '&quot;');
-    const shortInfo = curSk ? `${curSk.ap || 1} AP${curSk.mp ? ` / ${curSk.mp} MP` : ''}${curSk.cd ? ` / CD ${curSk.cd}` : ''}｜射程 ${curSk.range || 1}：${curSk.desc || ''}` : '';
+    const shortInfo = curSk ? `${curSk.ap || 1} AP${curSk.mp ? ` / ${curSk.mp} MP` : ''}${curSk.cd ? ` / CD ${curSk.cd}` : ''}｜${curSk.range ? `射程 ${curSk.range}` : '自身'}：${curSk.shortDesc || curSk.desc || ''}` : '';
     return `
       <div class="gambit-row" data-ri="${ri}">
         <input type="checkbox" class="g-enable" ${r.enabled ? 'checked' : ''} title="啟用規則" />
@@ -3263,8 +3263,58 @@ const CODEX_PAGES = {
   `,
 };
 
+function renderCodexSkillsTab() {
+  const bodyEl = document.getElementById('codexBody');
+  const wpOpts = `<option value="all">全部武器（90 招）</option>` +
+    WEAPON_TYPES.map(w => `<option value="${w.id}">${w.label}</option>`).join('');
+  bodyEl.innerHTML = `
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; align-items:center;">
+      <select id="codexSkWp" class="pixel-select" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;">${wpOpts}</select>
+      <input id="codexSkSearch" type="text" placeholder="搜尋技能名稱或關鍵字…" style="flex:1;min-width:160px;padding:5px 8px;border:1.5px solid #9c7d54;border-radius:4px;background:#f8f2e4;color:#2b2118;font-size:12px;" />
+    </div>
+    <div id="codexSkList" style="display:flex; flex-direction:column; gap:8px;"></div>
+  `;
+  const renderList = () => {
+    const wp = document.getElementById('codexSkWp').value;
+    const kw = (document.getElementById('codexSkSearch').value || '').trim();
+    const list = HERO_STARTER_SKILLS.filter(s => {
+      if (wp !== 'all' && !(s.weapons || []).includes(wp)) return false;
+      if (kw && !s.name.includes(kw) && !(s.fullDesc || s.desc || '').includes(kw)) return false;
+      return true;
+    });
+    document.getElementById('codexSkList').innerHTML = list.map(s => {
+      const req = s.reqStats
+        ? Object.entries(s.reqStats).map(([k, v]) => `${k}≥${v}`).join(' + ')
+        : (s.reqStat ? `${s.reqStat}≥${s.reqVal || 0}` : '無門檻');
+      const cost = `${s.ap || 1} AP${s.mp ? ` / ${s.mp} MP` : ''}${s.cd ? ` / CD ${s.cd}` : ''}｜${s.range ? `射程 ${s.range}` : '自身'}`;
+      const brHtml = (s.branches || []).length > 0
+        ? `<div style="margin-top:6px;padding-top:5px;border-top:1px dashed #bfa67e;font-size:11px;color:#4a3a26;">` +
+          s.branches.map(b => `<div>• <b>[${b.kind === 'morph' ? '質變｜2點' : '強化｜1點'}] ${b.name}</b>：${b.desc || ''}</div>`).join('') +
+          `</div>`
+        : '';
+      return `
+        <div class="codex-section" style="padding:8px 10px;">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;">
+            <b style="font-size:13px;color:#5c3a16;">【${s.name}】</b>
+            <span style="font-size:11px;color:#6e522e;">${cost} ｜ 門檻：${req}</span>
+          </div>
+          <div style="font-size:12px;margin-top:4px;line-height:1.6;">${s.fullDesc || s.desc || ''}</div>
+          ${brHtml}
+        </div>
+      `;
+    }).join('') || '<div style="color:#6e522e;padding:10px;">找不到符合條件的技能。</div>';
+  };
+  document.getElementById('codexSkWp').addEventListener('change', renderList);
+  document.getElementById('codexSkSearch').addEventListener('input', renderList);
+  renderList();
+}
+
 function openCodex(tab = 'stats') {
-  document.getElementById('codexBody').innerHTML = CODEX_PAGES[tab] || CODEX_PAGES.stats;
+  if (tab === 'skills') {
+    renderCodexSkillsTab();
+  } else {
+    document.getElementById('codexBody').innerHTML = CODEX_PAGES[tab] || CODEX_PAGES.stats;
+  }
   document.querySelectorAll('#codexTabs .gambit-tab').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === tab);
   });

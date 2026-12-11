@@ -175,8 +175,8 @@ export function formatSkillTooltip(sk) {
   if (sk.mp > 0) costs.push(`${sk.mp} MP`);
   if (sk.cd > 0) costs.push(`冷卻 ${sk.cd} 輪`);
   const rng = sk.range ? `射程 ${sk.range}` : '自身';
-  const desc = sk.desc || (sk.heal_max_hp_pct ? `為友軍回復 ${Math.round(sk.heal_max_hp_pct * 100)}% 最大生命。` : `造成 ${Math.round((sk.mult || 1) * 100)}% 傷害。`);
-  return `【${sk.name}】｜${typeLabel}\n消耗：${costs.join(' / ')} ｜ ${rng}\n${desc}`;
+  const desc = sk.shortDesc || sk.desc || (sk.heal_max_hp_pct ? `為友軍回復 ${Math.round(sk.heal_max_hp_pct * 100)}% 最大生命。` : `造成 ${Math.round((sk.mult || 1) * 100)}% 傷害。`);
+  return `【${sk.name}】｜${typeLabel}\n消耗：${costs.join(' / ')} ｜ ${rng}\n${desc}\n（完整細節與分支請見 📖 冒險者手冊）`;
 }
 
 const HERO_NAMES = [
