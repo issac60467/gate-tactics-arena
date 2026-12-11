@@ -24,6 +24,8 @@ import {
   GUILD_REP_CURVES,
   HERO_STARTER_SKILLS,
   PERSONALITIES,
+  SELF_GAMBIT_CONDITIONS,
+  SELF_GAMBIT_TARGETS,
   STAT_KEYS,
   allocateEvPoint,
   applyGrowthPoints,
@@ -34,6 +36,7 @@ import {
   getAvailableWeaponSkills,
   gradeStat,
   isAllySupportSkill,
+  isSelfBuffSkill,
   refreshHeroStats,
   respecEvPoints,
 } from './formulas.js';
@@ -1893,9 +1896,10 @@ function renderGambitEditor() {
 
   const rulesHtml = (h.gambits || []).map((r, ri) => {
     const curSk = h.skills.find(s => s.id === r.skillId) || h.skills[0];
+    const selfSk = isSelfBuffSkill(curSk);
     const allySk = isAllySupportSkill(curSk);
-    const condPool = allySk ? ALLY_GAMBIT_CONDITIONS : ENEMY_GAMBIT_CONDITIONS;
-    const tgtPool = allySk ? ALLY_GAMBIT_TARGETS : ENEMY_GAMBIT_TARGETS;
+    const condPool = selfSk ? SELF_GAMBIT_CONDITIONS : (allySk ? ALLY_GAMBIT_CONDITIONS : ENEMY_GAMBIT_CONDITIONS);
+    const tgtPool = selfSk ? SELF_GAMBIT_TARGETS : (allySk ? ALLY_GAMBIT_TARGETS : ENEMY_GAMBIT_TARGETS);
     if (!condPool.some(c => c.id === r.condition)) r.condition = condPool[0].id;
     if (!tgtPool.some(t => t.id === r.target)) r.target = tgtPool[0].id;
 
@@ -1952,9 +1956,10 @@ function renderGambitEditor() {
     row.querySelector('.g-skill').addEventListener('change', e => {
       const nextSk = h.skills.find(s => s.id === e.target.value);
       h.gambits[ri].skillId = e.target.value;
+      const selfSk = isSelfBuffSkill(nextSk);
       const allySk = isAllySupportSkill(nextSk);
-      const condPool = allySk ? ALLY_GAMBIT_CONDITIONS : ENEMY_GAMBIT_CONDITIONS;
-      const tgtPool = allySk ? ALLY_GAMBIT_TARGETS : ENEMY_GAMBIT_TARGETS;
+      const condPool = selfSk ? SELF_GAMBIT_CONDITIONS : (allySk ? ALLY_GAMBIT_CONDITIONS : ENEMY_GAMBIT_CONDITIONS);
+      const tgtPool = selfSk ? SELF_GAMBIT_TARGETS : (allySk ? ALLY_GAMBIT_TARGETS : ENEMY_GAMBIT_TARGETS);
       if (!condPool.some(c => c.id === h.gambits[ri].condition)) h.gambits[ri].condition = condPool[0].id;
       if (!tgtPool.some(t => t.id === h.gambits[ri].target)) h.gambits[ri].target = tgtPool[0].id;
       syncLiveBattleGambits(h);

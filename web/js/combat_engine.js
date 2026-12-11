@@ -535,7 +535,11 @@ export class BattleSession {
     if (cond === 'ally_hp_lt_40') return allies.some(a => a.hp / a.maxHp < 0.40);
     if (cond === 'enemy_hp_lt_50') return target && target.hp / target.maxHp < 0.50;
     if (cond === 'enemy_charging') return foes.some(f => !!f.charging);
-    if (cond === 'enemy_in_range') return target && hexDistance(actor.coord, target.coord) <= 2;
+    if (cond === 'enemy_in_range') {
+      if (target && target.faction !== actor.faction) return hexDistance(actor.coord, target.coord) <= 2;
+      return foes.some(f => hexDistance(actor.coord, f.coord) <= 4);
+    }
+    if (cond === 'self_hp_lt_65') return actor.hp / actor.maxHp < 0.65;
     if (cond === 'self_hp_gt_40') return actor.hp / actor.maxHp > 0.40;
     return true;
   }

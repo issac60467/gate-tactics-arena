@@ -72,8 +72,23 @@ export const ALLY_GAMBIT_TARGETS = [
   { id: 'self', label: '自身' },
 ];
 
+export const SELF_GAMBIT_CONDITIONS = [
+  { id: 'always', label: '隨時（冷卻好就放）' },
+  { id: 'enemy_in_range', label: '附近有敵人時' },
+  { id: 'self_hp_lt_65', label: '自身血量 < 65%' },
+  { id: 'self_hp_gt_40', label: '自身血量 > 40%' },
+];
+
+export const SELF_GAMBIT_TARGETS = [
+  { id: 'self', label: '自身（自己）' },
+];
+
+export function isSelfBuffSkill(sk) {
+  return !!(sk && sk.self_only);
+}
+
 export function isAllySupportSkill(sk) {
-  return !!(sk && sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult || sk.shield_max_hp_pct || sk.pull_ctb || sk.purify));
+  return !!(sk && !sk.self_only && sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult || sk.shield_max_hp_pct || sk.pull_ctb || sk.purify));
 }
 
 export function buildDefaultGambits(skills) {
