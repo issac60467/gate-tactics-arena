@@ -1,0 +1,557 @@
+{
+  "count": 69,
+  "sprites": [
+    {
+      "id": "boss_bee_boxer",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_bee_boxer.png",
+      "w": 754,
+      "h": 718
+    },
+    {
+      "id": "boss_black_rotten_tree",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_black_rotten_tree.png",
+      "w": 424,
+      "h": 414
+    },
+    {
+      "id": "boss_crow_chief",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_crow_chief.png",
+      "w": 484,
+      "h": 450
+    },
+    {
+      "id": "boss_demented_golden_foot",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_demented_golden_foot.png",
+      "w": 430,
+      "h": 407
+    },
+    {
+      "id": "boss_flower_cat",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_flower_cat.png",
+      "w": 424,
+      "h": 412
+    },
+    {
+      "id": "boss_golden_foot",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_golden_foot.png",
+      "w": 409,
+      "h": 398
+    },
+    {
+      "id": "boss_ji_immortal",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_ji_immortal.png",
+      "w": 410,
+      "h": 373
+    },
+    {
+      "id": "boss_medicine_cat",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_medicine_cat.png",
+      "w": 959,
+      "h": 775
+    },
+    {
+      "id": "boss_my_blade_shield",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_my_blade_shield.png",
+      "w": 473,
+      "h": 355
+    },
+    {
+      "id": "boss_oathwood_fire_dragon",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_oathwood_fire_dragon.png",
+      "w": 1126,
+      "h": 738
+    },
+    {
+      "id": "boss_oathwood_mad_dog",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_oathwood_mad_dog.png",
+      "w": 1020,
+      "h": 692
+    },
+    {
+      "id": "boss_pig_duke",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_pig_duke.png",
+      "w": 1369,
+      "h": 1027
+    },
+    {
+      "id": "boss_pink_sludge",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_pink_sludge.png",
+      "w": 506,
+      "h": 450
+    },
+    {
+      "id": "boss_pink_sludge_awakened",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_pink_sludge_awakened.png",
+      "w": 506,
+      "h": 441
+    },
+    {
+      "id": "boss_sleepy_gull",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_sleepy_gull.png",
+      "w": 843,
+      "h": 843
+    },
+    {
+      "id": "boss_smoking_sheep",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_smoking_sheep.png",
+      "w": 512,
+      "h": 440
+    },
+    {
+      "id": "boss_strange_turtle",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_strange_turtle.png",
+      "w": 414,
+      "h": 358
+    },
+    {
+      "id": "boss_strange_turtle_pro",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_strange_turtle_pro.png",
+      "w": 905,
+      "h": 744
+    },
+    {
+      "id": "boss_viking_blade_shield",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_viking_blade_shield.png",
+      "w": 520,
+      "h": 379
+    },
+    {
+      "id": "boss_wave_bear",
+      "category": "bosses",
+      "theme": "bosses",
+      "path": "assets/monsters/bosses/boss_wave_bear.png",
+      "w": 1254,
+      "h": 1254
+    },
+    {
+      "id": "elite_scissor_hand",
+      "category": "encounters",
+      "theme": "encounters",
+      "path": "assets/monsters/encounters/elite_scissor_hand.png",
+      "w": 669,
+      "h": 652
+    },
+    {
+      "id": "scissor_hand",
+      "category": "encounters",
+      "theme": "encounters",
+      "path": "assets/monsters/encounters/scissor_hand.png",
+      "w": 726,
+      "h": 714
+    },
+    {
+      "id": "enemy_oathwood_pup",
+      "category": "enemies",
+      "theme": "base",
+      "path": "assets/monsters/enemies/base/enemy_oathwood_pup.png",
+      "w": 334,
+      "h": 267
+    },
+    {
+      "id": "mon_axolotl",
+      "category": "enemies",
+      "theme": "base",
+      "path": "assets/monsters/enemies/base/mon_axolotl.png",
+      "w": 507,
+      "h": 483
+    },
+    {
+      "id": "mon_boar",
+      "category": "enemies",
+      "theme": "base",
+      "path": "assets/monsters/enemies/base/mon_boar.png",
+      "w": 493,
+      "h": 506
+    },
+    {
+      "id": "mon_cat",
+      "category": "enemies",
+      "theme": "base",
+      "path": "assets/monsters/enemies/base/mon_cat.png",
+      "w": 481,
+      "h": 514
+    },
+    {
+      "id": "v1_caster_pink_girl",
+      "category": "enemies",
+      "theme": "base",
+      "path": "assets/monsters/enemies/base/v1_caster_pink_girl.png",
+      "w": 476,
+      "h": 467
+    },
+    {
+      "id": "v1_diva_axolotl",
+      "category": "enemies",
+      "theme": "base",
+      "path": "assets/monsters/enemies/base/v1_diva_axolotl.png",
+      "w": 553,
+      "h": 428
+    },
+    {
+      "id": "v1_duelist_gray_girl",
+      "category": "enemies",
+      "theme": "base",
+      "path": "assets/monsters/enemies/base/v1_duelist_gray_girl.png",
+      "w": 573,
+      "h": 471
+    },
+    {
+      "id": "v1_knight_boar",
+      "category": "enemies",
+      "theme": "base",
+      "path": "assets/monsters/enemies/base/v1_knight_boar.png",
+      "w": 506,
+      "h": 477
+    },
+    {
+      "id": "v1_mage_cat",
+      "category": "enemies",
+      "theme": "base",
+      "path": "assets/monsters/enemies/base/v1_mage_cat.png",
+      "w": 416,
+      "h": 414
+    },
+    {
+      "id": "v1_rogue_cat_girl",
+      "category": "enemies",
+      "theme": "base",
+      "path": "assets/monsters/enemies/base/v1_rogue_cat_girl.png",
+      "w": 414,
+      "h": 475
+    },
+    {
+      "id": "v2_fencer_gray_girl",
+      "category": "enemies",
+      "theme": "base",
+      "path": "assets/monsters/enemies/base/v2_fencer_gray_girl.png",
+      "w": 556,
+      "h": 479
+    },
+    {
+      "id": "v2_guardian_boar",
+      "category": "enemies",
+      "theme": "base",
+      "path": "assets/monsters/enemies/base/v2_guardian_boar.png",
+      "w": 541,
+      "h": 495
+    },
+    {
+      "id": "v2_oracle_axolotl",
+      "category": "enemies",
+      "theme": "base",
+      "path": "assets/monsters/enemies/base/v2_oracle_axolotl.png",
+      "w": 493,
+      "h": 476
+    },
+    {
+      "id": "v2_priestess_pink_girl",
+      "category": "enemies",
+      "theme": "base",
+      "path": "assets/monsters/enemies/base/v2_priestess_pink_girl.png",
+      "w": 512,
+      "h": 474
+    },
+    {
+      "id": "v2_scout_cat_girl",
+      "category": "enemies",
+      "theme": "base",
+      "path": "assets/monsters/enemies/base/v2_scout_cat_girl.png",
+      "w": 409,
+      "h": 478
+    },
+    {
+      "id": "v2_storm_cat",
+      "category": "enemies",
+      "theme": "base",
+      "path": "assets/monsters/enemies/base/v2_storm_cat.png",
+      "w": 508,
+      "h": 454
+    },
+    {
+      "id": "corruption_totem",
+      "category": "enemies",
+      "theme": "black_tree",
+      "path": "assets/monsters/enemies/black_tree/corruption_totem.png",
+      "w": 142,
+      "h": 187
+    },
+    {
+      "id": "dead_branch_cultist",
+      "category": "enemies",
+      "theme": "black_tree",
+      "path": "assets/monsters/enemies/black_tree/dead_branch_cultist.png",
+      "w": 190,
+      "h": 209
+    },
+    {
+      "id": "fungal_guardian",
+      "category": "enemies",
+      "theme": "black_tree",
+      "path": "assets/monsters/enemies/black_tree/fungal_guardian.png",
+      "w": 152,
+      "h": 178
+    },
+    {
+      "id": "rotten_wolf",
+      "category": "enemies",
+      "theme": "black_tree",
+      "path": "assets/monsters/enemies/black_tree/rotten_wolf.png",
+      "w": 221,
+      "h": 150
+    },
+    {
+      "id": "rotten_wood_beetle",
+      "category": "enemies",
+      "theme": "black_tree",
+      "path": "assets/monsters/enemies/black_tree/rotten_wood_beetle.png",
+      "w": 205,
+      "h": 139
+    },
+    {
+      "id": "rotten_wood_imp",
+      "category": "enemies",
+      "theme": "black_tree",
+      "path": "assets/monsters/enemies/black_tree/rotten_wood_imp.png",
+      "w": 169,
+      "h": 167
+    },
+    {
+      "id": "spore_floater",
+      "category": "enemies",
+      "theme": "black_tree",
+      "path": "assets/monsters/enemies/black_tree/spore_floater.png",
+      "w": 161,
+      "h": 162
+    },
+    {
+      "id": "wood_archer",
+      "category": "enemies",
+      "theme": "black_tree",
+      "path": "assets/monsters/enemies/black_tree/wood_archer.png",
+      "w": 177,
+      "h": 180
+    },
+    {
+      "id": "bar_dog",
+      "category": "enemies",
+      "theme": "forest_intruders",
+      "path": "assets/monsters/enemies/forest_intruders/bar_dog.png",
+      "w": 1424,
+      "h": 1017
+    },
+    {
+      "id": "blood_chihuahua",
+      "category": "enemies",
+      "theme": "forest_intruders",
+      "path": "assets/monsters/enemies/forest_intruders/blood_chihuahua.png",
+      "w": 1372,
+      "h": 1029
+    },
+    {
+      "id": "construction_axolotl",
+      "category": "enemies",
+      "theme": "forest_intruders",
+      "path": "assets/monsters/enemies/forest_intruders/construction_axolotl.png",
+      "w": 1074,
+      "h": 1343
+    },
+    {
+      "id": "gift_frog",
+      "category": "enemies",
+      "theme": "forest_intruders",
+      "path": "assets/monsters/enemies/forest_intruders/gift_frog.png",
+      "w": 1024,
+      "h": 1024
+    },
+    {
+      "id": "glass_cat",
+      "category": "enemies",
+      "theme": "forest_intruders",
+      "path": "assets/monsters/enemies/forest_intruders/glass_cat.png",
+      "w": 1283,
+      "h": 962
+    },
+    {
+      "id": "gojo_dog",
+      "category": "enemies",
+      "theme": "forest_intruders",
+      "path": "assets/monsters/enemies/forest_intruders/gojo_dog.png",
+      "w": 1309,
+      "h": 982
+    },
+    {
+      "id": "human_cat_wulala",
+      "category": "enemies",
+      "theme": "forest_intruders",
+      "path": "assets/monsters/enemies/forest_intruders/human_cat_wulala.png",
+      "w": 1263,
+      "h": 947
+    },
+    {
+      "id": "longtail_dog",
+      "category": "enemies",
+      "theme": "forest_intruders",
+      "path": "assets/monsters/enemies/forest_intruders/longtail_dog.png",
+      "w": 1144,
+      "h": 858
+    },
+    {
+      "id": "orange_tiger_dragon",
+      "category": "enemies",
+      "theme": "forest_intruders",
+      "path": "assets/monsters/enemies/forest_intruders/orange_tiger_dragon.png",
+      "w": 1335,
+      "h": 1001
+    },
+    {
+      "id": "gloomy_cat",
+      "category": "enemies",
+      "theme": "mechanic",
+      "path": "assets/monsters/enemies/mechanic/gloomy_cat.png",
+      "w": 512,
+      "h": 512
+    },
+    {
+      "id": "steel_helmet_axolotl",
+      "category": "enemies",
+      "theme": "mechanic",
+      "path": "assets/monsters/enemies/mechanic/steel_helmet_axolotl.png",
+      "w": 512,
+      "h": 512
+    },
+    {
+      "id": "tycoon_boar",
+      "category": "enemies",
+      "theme": "mechanic",
+      "path": "assets/monsters/enemies/mechanic/tycoon_boar.png",
+      "w": 512,
+      "h": 512
+    },
+    {
+      "id": "butt_thrower",
+      "category": "enemies",
+      "theme": "smoking_sheep",
+      "path": "assets/monsters/enemies/smoking_sheep/butt_thrower.png",
+      "w": 158,
+      "h": 129
+    },
+    {
+      "id": "lamb_drummer",
+      "category": "enemies",
+      "theme": "smoking_sheep",
+      "path": "assets/monsters/enemies/smoking_sheep/lamb_drummer.png",
+      "w": 142,
+      "h": 134
+    },
+    {
+      "id": "mist_sheep",
+      "category": "enemies",
+      "theme": "smoking_sheep",
+      "path": "assets/monsters/enemies/smoking_sheep/mist_sheep.png",
+      "w": 160,
+      "h": 120
+    },
+    {
+      "id": "smoke_bomb_sheep",
+      "category": "enemies",
+      "theme": "smoking_sheep",
+      "path": "assets/monsters/enemies/smoking_sheep/smoke_bomb_sheep.png",
+      "w": 151,
+      "h": 136
+    },
+    {
+      "id": "smoke_rifle_sniper",
+      "category": "enemies",
+      "theme": "smoking_sheep",
+      "path": "assets/monsters/enemies/smoking_sheep/smoke_rifle_sniper.png",
+      "w": 170,
+      "h": 129
+    },
+    {
+      "id": "smoke_ring_mage_v2",
+      "category": "enemies",
+      "theme": "smoking_sheep",
+      "path": "assets/monsters/enemies/smoking_sheep/smoke_ring_mage_v2.png",
+      "w": 191,
+      "h": 134
+    },
+    {
+      "id": "tobacco_carrier",
+      "category": "enemies",
+      "theme": "smoking_sheep",
+      "path": "assets/monsters/enemies/smoking_sheep/tobacco_carrier.png",
+      "w": 145,
+      "h": 135
+    },
+    {
+      "id": "summon_agou",
+      "category": "summons",
+      "theme": "summons",
+      "path": "assets/monsters/summons/summon_agou.png",
+      "w": 512,
+      "h": 512
+    },
+    {
+      "id": "summon_chihuahua",
+      "category": "summons",
+      "theme": "summons",
+      "path": "assets/monsters/summons/summon_chihuahua.png",
+      "w": 512,
+      "h": 512
+    },
+    {
+      "id": "summon_my_knife",
+      "category": "summons",
+      "theme": "summons",
+      "path": "assets/monsters/summons/summon_my_knife.png",
+      "w": 512,
+      "h": 512
+    },
+    {
+      "id": "summon_my_shield",
+      "category": "summons",
+      "theme": "summons",
+      "path": "assets/monsters/summons/summon_my_shield.png",
+      "w": 512,
+      "h": 512
+    }
+  ]
+}

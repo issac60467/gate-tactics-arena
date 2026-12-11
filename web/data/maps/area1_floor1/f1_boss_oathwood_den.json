@@ -1,0 +1,29 @@
+{
+  "map_id": "f1_boss_oathwood_den",
+  "name": "誓木犬巢",
+  "area": 1,
+  "floor": 1,
+  "kind": "mini_boss",
+  "boss_id": "boss_oathwood_mad_dog",
+  "theme": "forest_outer",
+  "cols": 15,
+  "rows": 13,
+  "overrides": [
+    {"col": 5, "row": 3, "terrain": "wall"},
+    {"col": 9, "row": 3, "terrain": "wall"},
+    {"col": 4, "row": 6, "terrain": "wall"},
+    {"col": 10, "row": 6, "terrain": "wall"},
+    {"col": 5, "row": 9, "terrain": "wall"},
+    {"col": 9, "row": 9, "terrain": "wall"},
+
+    {"col": 7, "row": 2, "terrain": "fragile", "height": 1, "durability": 3},
+    {"col": 7, "row": 10, "terrain": "fragile", "height": 1, "durability": 3},
+
+    {"col": 4, "row": 2, "terrain": "bush"},
+    {"col": 10, "row": 2, "terrain": "bush"},
+    {"col": 4, "row": 10, "terrain": "bush"},
+    {"col": 10, "row": 10, "terrain": "bush"},
+    {"col": 7, "row": 1, "terrain": "bush"},
+    {"col": 7, "row": 11, "terrain": "bush"}
+  ]
+}

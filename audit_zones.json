@@ -1,0 +1,111 @@
+{
+  "version": "1.0",
+  "zones": {
+    "Zone_00": {
+      "name": "L0 契約層 + 400 通用規則",
+      "depends_on": [],
+      "files": [
+        "docs/skills/400_通用基礎指令與狀態位移規則.txt",
+        "engine/schemas.py",
+        "engine/constants.py"
+      ],
+      "status": "VERIFIED",
+      "hashes": {
+        "docs/skills/400_通用基礎指令與狀態位移規則.txt": "9be398e03bfb1a75",
+        "engine/schemas.py": "5fd0f025e1b90644",
+        "engine/constants.py": "2828561d3f83385f"
+      },
+      "verified_at": "2026-12-11T17:05:53"
+    },
+    "Zone_01": {
+      "name": "L1 空間數學層（Hex、彈道、視線、尋路）",
+      "depends_on": [
+        "Zone_00"
+      ],
+      "files": [
+        "engine/hex_math.py",
+        "engine/los_pathing.py"
+      ],
+      "status": "VERIFIED",
+      "hashes": {
+        "engine/hex_math.py": "47f2572a25fb1436",
+        "engine/los_pathing.py": "130feb75140ccebc"
+      },
+      "verified_at": "2026-12-11T17:05:54"
+    },
+    "Zone_02": {
+      "name": "L2 戰鬥引擎層（CTB、五圖層、事件匯流排）",
+      "depends_on": [
+        "Zone_00",
+        "Zone_01"
+      ],
+      "files": [
+        "engine/combat_engine.py",
+        "engine/status_layers.py",
+        "engine/event_bus.py"
+      ],
+      "status": "UNCHECKED",
+      "hashes": {},
+      "verified_at": null
+    },
+    "Zone_03_A": {
+      "name": "L3 原子效果引擎 + 純系技能（401–406）",
+      "depends_on": [
+        "Zone_00",
+        "Zone_02"
+      ],
+      "files": [
+        "engine/effect_atoms.py",
+        "data/skills/pure_skills.json"
+      ],
+      "status": "UNCHECKED",
+      "hashes": {},
+      "verified_at": null
+    },
+    "Zone_03_B": {
+      "name": "L3 雙系技能分批（407–421）",
+      "depends_on": [
+        "Zone_00",
+        "Zone_02",
+        "Zone_03_A"
+      ],
+      "files": [
+        "data/skills/dual_skills.json",
+        "engine/custom_handlers.py"
+      ],
+      "status": "UNCHECKED",
+      "hashes": {},
+      "verified_at": null
+    },
+    "Zone_03_C": {
+      "name": "L3 核心天賦盤（423）+ 純戰鬥個性",
+      "depends_on": [
+        "Zone_00",
+        "Zone_02",
+        "Zone_03_A"
+      ],
+      "files": [
+        "docs/skills/423_條件浮現核心天賦盤.txt",
+        "docs/01_純戰鬥個性與0Token戰術AI基準.txt"
+      ],
+      "status": "UNCHECKED",
+      "hashes": {},
+      "verified_at": null
+    },
+    "Zone_04": {
+      "name": "L4 城鎮三據點、爬塔結算、前後端 API 與六角 UI",
+      "depends_on": [
+        "Zone_00",
+        "Zone_02"
+      ],
+      "files": [
+        "engine/meta_tower.py",
+        "engine/api_server.py",
+        "web/ui_hex.html"
+      ],
+      "status": "UNCHECKED",
+      "hashes": {},
+      "verified_at": null
+    }
+  }
+}

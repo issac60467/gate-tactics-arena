@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>界門裂隙｜邊境公會</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- ================= SCENE 1: 3-PAGE COLD OPEN ================= -->
+  <section id="sceneIntro" class="scene active">
+    <div class="story-card">
+      <div class="story-header">
+        <span id="introChapter" class="story-chapter">序章 1 / 3</span>
+        <button id="btnSkipIntro" class="pixel-btn">略過開場 ⏭</button>
+      </div>
+      <div id="introComicSlot" class="comic-slot">
+        <div class="comic-placeholder">（漫畫插畫預留區）</div>
+      </div>
+      <div id="introText" class="story-body"></div>
+      <div class="story-footer" style="justify-content:flex-end;">
+        <button id="btnIntroNext" class="pixel-btn gold">下一頁 ▸</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SCENE 2: BORDER TAVERN ================= -->
+  <section id="sceneTavern" class="scene">
+    <div class="tavern-panel">
+      <div class="tavern-top">
+        <h2>🍺 邊境酒館</h2>
+        <div class="tavern-actions" style="display:flex; gap:8px;">
+          <button id="btnTavernBackTown" class="pixel-btn" style="display:none;">← 返回公會</button>
+          <button id="btnRefreshTavern" class="pixel-btn">🔄 重新物色冒險者（剩 2 次）</button>
+        </div>
+      </div>
+
+      <div id="tavernGrid" class="tavern-grid"></div>
+
+      <div class="tavern-bottom">
+        <div class="squad-bar">
+          <span class="squad-label">已招募隊員（<b id="squadCount">0</b> / 5）：</span>
+          <div id="squadSlots" class="squad-slots"></div>
+        </div>
+        <button id="btnDepart" class="pixel-btn gold" disabled>⚔️ 出發進入界門！</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SCENE 2.5: BORDER TOWN / GUILD HUB ================= -->
+  <section id="sceneTown" class="scene">
+    <div class="town-panel">
+      <div class="town-header">
+        <div>
+          <h2>🏰 邊境小鎮・冒險者公會</h2>
+          <div id="townBanner" class="town-banner">公會運作中——整補小隊、調配戰術，準備好就再次踏入界門裂隙！</div>
+        </div>
+        <div class="town-vault">
+          <span id="vaultMatBadge" class="status-pill">📦 公會倉庫：0 界門材料</span>
+          <span id="vaultFruitBadge" class="status-pill">🍎 庫存靈果：0</span>
+          <span id="vaultClearBadge" class="status-pill">👑 層主討伐：0 次</span>
+          <button class="pixel-btn btn-open-codex">📖 冒險者手冊</button>
+          <button id="btnResetSave" class="pixel-btn" title="清除目前存檔，重新開始開局劇情">🔄 新局</button>
+        </div>
+      </div>
+
+      <div class="town-actions-grid">
+        <button id="btnTownEnterGate" class="town-card primary">
+          <div class="town-card-icon">⚔️</div>
+          <div class="town-card-title">再次進入界門裂隙</div>
+          <div class="town-card-desc">第 1 區《幽暗森林》・第 1 層《密林外圍》<br/>全隊滿血滿魔出征 13 階爬塔</div>
+        </button>
+
+        <button id="btnTownRoster" class="town-card">
+          <div class="town-card-icon">👥</div>
+          <div id="townRosterTitle" class="town-card-title">公會成員與編隊（5 / 30）</div>
+          <div class="town-card-desc">查看全部公會成員、自由挑選 5 人組隊、自由改名與餵食靈果</div>
+        </button>
+
+        <button id="btnTownGambit" class="town-card">
+          <div class="town-card-icon">⚙️</div>
+          <div class="town-card-title">小隊戰術整備</div>
+          <div class="town-card-desc">調整出戰隊員的走位傾向、技能條件與目標優先順序</div>
+        </button>
+
+        <button id="btnTownTavern" class="town-card">
+          <div class="town-card-icon">🍺</div>
+          <div class="town-card-title">前往邊境酒館</div>
+          <div class="town-card-desc">物色新一批流浪冒險者加入公會名冊（最多收編 30 人）</div>
+        </button>
+      </div>
+
+      <div class="town-squad-section">
+        <div class="town-section-title">現行出戰 5 人小隊（已於公會休養恢復至最佳狀態）</div>
+        <div id="townSquadGrid" class="town-squad-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SCENE 3: HORIZONTAL 13-STAGE TOWER MAP ================= -->
+  <section id="sceneMap" class="scene">
+    <div class="map-shell">
+      <header class="map-topbar">
+        <div class="map-title">🌲 第 1 區《幽暗森林》・第 1 層《密林外圍》</div>
+        <div class="map-status">
+          <span id="mapStepBadge" class="status-pill">第 0 / 13 階</span>
+          <span id="bagMatBadge" class="status-pill">📦 界門材料：0</span>
+          <span id="bagFruitBadge" class="status-pill" style="display:none;">🍎 界門靈果：0</span>
+          <span id="bagBuffBadge" class="status-pill buff" style="display:none;"></span>
+          <button class="pixel-btn btn-open-codex">📖 手冊</button>
+          <button id="btnMapGambit" class="pixel-btn">⚙️ 調整小隊戰術</button>
+        </div>
+      </header>
+
+      <div class="map-viewport">
+        <div id="towerMapCanvas" class="tower-map-canvas">
+          <svg id="towerMapSvg" class="tower-map-svg"></svg>
+          <div id="towerMapNodes" class="tower-map-nodes"></div>
+        </div>
+      </div>
+
+      <footer class="map-footer">
+        <div id="mapSquadStrip" class="map-squad-strip"></div>
+        <div class="map-legend">
+          <span>⚔️ 普通魔物</span>
+          <span>💀 菁英強敵</span>
+          <span>❓ 未知遭遇</span>
+          <span>🔥 營火休整</span>
+          <span>👑 層主頭目</span>
+        </div>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ================= SCENE 4: LIVE 15×13 BATTLEFIELD ================= -->
+  <header id="battleTopbar" class="topbar" style="display:none;">
+    <div class="title" id="stageTitle">🌲 第 1 層《密林外圍》</div>
+    <div class="controls">
+      <span id="battleMatBadge" class="status-pill">📦 材料：0</span>
+      <button class="pixel-btn btn-open-codex">📖 手冊</button>
+      <button id="btnEditGambit" class="pixel-btn">⚙️ 戰術規則</button>
+      <button id="btnStartBattle" class="pixel-btn gold">▶ 開始戰鬥</button>
+      <button id="btnPauseBattle" class="pixel-btn" style="display:none;">⏸ 暫停</button>
+      <button id="btnSpeedBattle" class="pixel-btn">⏩ 速度 1×</button>
+    </div>
+  </header>
+
+  <main id="sceneBattle" class="layout" style="display:none;">
+    <aside class="sidebar">
+      <div class="card">
+        <h3>地形說明</h3>
+        <div class="legend-item"><span class="swatch" style="background:#557a46"></span>平地</div>
+        <div class="legend-item"><span class="swatch" style="background:#335935"></span>草叢（+10% 閃避）</div>
+        <div class="legend-item"><span class="swatch" style="background:#8a7352"></span>高台（+1 高度）</div>
+        <div class="legend-item"><span class="swatch" style="background:#b08448"></span>脆弱木台（可破壞）</div>
+        <div class="legend-item"><span class="swatch" style="background:#466978"></span>淺灘（緩步）</div>
+        <div class="legend-item"><span class="swatch" style="background:#4a3525"></span>古木巨柱（實心阻擋）</div>
+      </div>
+
+      <div class="card">
+        <h3>選中單位</h3>
+        <div id="unitDetail" style="font-size:12px; line-height:1.65; color:#d7dece;">
+          點選場上或右側單位查看詳情與調整站位。
+        </div>
+      </div>
+    </aside>
+
+    <section class="stage-wrap forest-stage-bg">
+      <!-- Top Horizontal Dynamic CTB Action Track -->
+      <div class="ctb-track-wrap">
+        <div class="ctb-track-line">
+          <span class="ctb-start-label">準備</span>
+          <div id="ctbTrackTokens" class="ctb-track-tokens"></div>
+          <span class="ctb-finish-label">⚔️ 行動</span>
+        </div>
+      </div>
+      <canvas id="hexCanvas"></canvas>
+      <div class="hint-bar" id="hintBar">開戰前可點選我方隊員更換出生格或設定戰術規則，準備就緒後按「開始戰鬥」。</div>
+    </section>
+
+    <aside class="rightbar">
+      <div class="card">
+        <h3>我方小隊</h3>
+        <div id="allyList"></div>
+      </div>
+      <div class="card">
+        <h3>敵方陣容</h3>
+        <div id="enemyList"></div>
+      </div>
+      <div class="card" style="flex:1; min-height:140px; display:flex; flex-direction:column;">
+        <h3>戰況紀錄</h3>
+        <div id="battleLog" class="battle-log"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- Pre-Battle Prep Prompt -->
+  <div id="prepModal" class="modal-backdrop">
+    <div class="event-book" style="width:min(460px, 90vw);">
+      <div class="event-header">
+        <div class="event-title">⚔️ 遭遇敵群</div>
+      </div>
+      <div class="event-story" style="margin-bottom:16px;">
+        前方林間傳來魔物騷動！開戰前你可以先微調小隊站位與詳細戰術規則，或是直接照預設陣型迎戰。
+      </div>
+      <div class="event-options">
+        <button id="btnPrepQuickStart" class="event-opt">
+          <div class="opt-title">▸ 直接以預設陣型開戰</div>
+          <div class="opt-desc">立即展開戰鬥。</div>
+        </button>
+        <button id="btnPrepAdjust" class="event-opt">
+          <div class="opt-title">▸ 先調整站位與戰術規則</div>
+          <div class="opt-desc">留在戰前整備畫面，點選隊員更換位置或編輯戰術後再開打。</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Detailed Gambit Editor Modal -->
+  <div id="gambitModal" class="modal-backdrop">
+    <div class="event-book" style="width:min(680px, 94vw);">
+      <div class="event-header">
+        <div class="event-title">⚙️ 小隊戰術規則（Gambit）</div>
+        <button id="btnCloseGambit" class="pixel-btn">✕ 完成</button>
+      </div>
+      <div id="gambitHeroTabs" class="gambit-tabs"></div>
+      <div id="gambitEditorBody" class="gambit-body"></div>
+    </div>
+  </div>
+
+  <!-- Campfire Rest Modal -->
+  <div id="campfireModal" class="modal-backdrop">
+    <div class="event-book" style="width:min(520px, 92vw);">
+      <div class="event-header">
+        <div id="campTitle" class="event-title">🔥 營火休整</div>
+      </div>
+      <div id="campDesc" class="event-story" style="margin-bottom:14px;">
+        溫暖的營火驅散了密林的寒意。你可以在這裡包紮傷口、調整小隊戰術規則，再繼續深入界門。
+      </div>
+      <div class="event-options">
+        <button id="btnCampRest" class="event-opt">
+          <div class="opt-title">▸ 紮營休整（回復全隊 40% HP / 50% MP）</div>
+          <div class="opt-desc">穩妥恢復體力與魔力，為接下來的戰鬥做準備。</div>
+        </button>
+        <button id="btnCampGambit" class="event-opt">
+          <div class="opt-title">▸ 調整小隊戰術規則</div>
+          <div class="opt-desc">檢查或重新安排各隊員的技能觸發條件與目標優先順序。</div>
+        </button>
+        <button id="btnCampFruit" class="event-opt" style="display:none;">
+          <div class="opt-title">▸ 現場服用【界門靈果】</div>
+          <div class="opt-desc">立即強化一名隊員的基礎素質（+3 點）。</div>
+        </button>
+      </div>
+      <div id="campResult" class="event-result"></div>
+      <div style="margin-top:12px; text-align:right;">
+        <button id="btnCampLeave" class="pixel-btn gold" style="display:none;">收拾行囊，繼續前行 ▸</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ghost Squad Campfire Encounter Modal (Prisoner's Dilemma) -->
+  <div id="ghostModal" class="modal-backdrop">
+    <div class="event-book" style="width:min(560px, 92vw);">
+      <div class="event-header">
+        <div id="ghostTitle" class="event-title">⚠️ 營火遭遇・陌生冒險小隊</div>
+      </div>
+      <div id="ghostStory" class="event-story" style="margin-bottom:14px;"></div>
+      <div id="ghostOptions" class="event-options"></div>
+      <div id="ghostResult" class="event-result"></div>
+      <div style="margin-top:12px; text-align:right;">
+        <button id="btnGhostProceed" class="pixel-btn gold" style="display:none;">繼續 ▸</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clean Event Modal -->
+  <div id="eventModal" class="modal-backdrop">
+    <div class="event-book">
+      <div class="event-header">
+        <div id="evTitle" class="event-title">❓ 事件</div>
+      </div>
+      <div class="event-body">
+        <div id="evSpriteBox" class="event-sprite" style="display:none;">
+          <img id="evSpriteImg" alt="event sprite" />
+        </div>
+        <div id="evStory" class="event-story"></div>
+      </div>
+      <div id="evOptions" class="event-options"></div>
+      <div id="evResult" class="event-result"></div>
+      <div style="margin-top:12px; text-align:right;">
+        <button id="btnCloseEvent" class="pixel-btn gold" style="display:none;">繼續前行 ▸</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post-Battle Summary Modal (Player-Facing Stats Only) -->
+  <div id="resultModal" class="modal-backdrop">
+    <div class="event-book" style="width:min(580px, 94vw);">
+      <div class="event-header">
+        <div id="resTitle" class="event-title">🏆 戰鬥勝利！</div>
+      </div>
+      <div id="resSubtitle" class="event-story" style="margin-bottom:12px;"></div>
+      <div id="resStatsBox" class="result-stats-box"></div>
+      <div id="resActions" style="margin-top:14px; display:flex; justify-content:flex-end; gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- Guild Roster & Squad Builder Modal (Max 30 Members + Free Rename) -->
+  <div id="rosterModal" class="modal-backdrop">
+    <div class="event-book" style="width:min(960px, 95vw);">
+      <div class="event-header">
+        <div id="rosterModalTitle" class="event-title">👥 公會成員與編隊（5 / 30 人）</div>
+        <button id="btnCloseRoster" class="pixel-btn">✕ 完成</button>
+      </div>
+      <div class="roster-active-bar">
+        <div class="roster-bar-label">現行出戰小隊（<b id="rosterActiveCount">5</b> / 5）：</div>
+        <div id="rosterActiveChips" class="squad-slots"></div>
+        <div id="rosterFruitInfo" style="margin-left:auto; font-size:12px; color:#5a452e;"></div>
+      </div>
+      <div id="rosterGrid" class="roster-grid"></div>
+    </div>
+  </div>
+
+  <!-- In-Game Adventurer Codex (Player-Facing Encyclopedia) -->
+  <div id="codexModal" class="modal-backdrop">
+    <div class="event-book" style="width:min(700px, 94vw);">
+      <div class="event-header">
+        <div class="event-title">📖 邊境冒險者手冊</div>
+        <button id="btnCloseCodex" class="pixel-btn">✕ 關閉</button>
+      </div>
+      <div id="codexTabs" class="gambit-tabs">
+        <button class="gambit-tab active" data-tab="stats">📊 六維與素質</button>
+        <button class="gambit-tab" data-tab="combat">⚔️ 戰場與地形</button>
+        <button class="gambit-tab" data-tab="status">🔥 異常與狀態</button>
+        <button class="gambit-tab" data-tab="tower">🌲 界門與營火</button>
+      </div>
+      <div id="codexBody" class="codex-body"></div>
+    </div>
+  </div>
+
+  <!-- Global Floating Skill Tooltip -->
+  <div id="skillTooltip" class="skill-tooltip"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

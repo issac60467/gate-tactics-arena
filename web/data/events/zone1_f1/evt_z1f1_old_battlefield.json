@@ -1,0 +1,44 @@
+{
+  "event_id": "evt_z1f1_old_battlefield",
+  "pool": "zone_1_f1",
+  "title": "林間舊戰場",
+  "weight": 10,
+  "max_per_run": 1,
+  "story": "你們經過一處早已被青苔覆蓋的林間舊戰場，散落的屍骨與生鏽鎧甲顯示這裡的激戰已過去好一陣子，角落還殘留著幾個未拆封的斥候包。",
+  "options": [
+    {
+      "id": "scavenge",
+      "label": "搜刮殘留裝備",
+      "desc": "翻找戰場殘骸，拿走還堪用的斥候誘餌與少量界門材料。",
+      "effects": [
+        {
+          "type": "gain_explore_item",
+          "item_id": "item_decoy_dummy",
+          "qty": 1
+        },
+        {
+          "type": "gain_materials",
+          "tier": "small"
+        }
+      ]
+    },
+    {
+      "id": "bury",
+      "label": "就地安葬先人遺骨",
+      "desc": "停下腳步替先人妥善安葬遺骨，願他們安息。",
+      "effects": [
+        {
+          "type": "set_flag",
+          "flag": "buried_fallen_f1",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "leave",
+      "label": "默哀離開",
+      "desc": "默哀片刻後繼續前行。",
+      "effects": []
+    }
+  ]
+}

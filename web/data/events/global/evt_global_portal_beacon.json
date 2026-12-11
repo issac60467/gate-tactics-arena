@@ -1,0 +1,32 @@
+{
+  "event_id": "evt_global_portal_beacon",
+  "pool": "global",
+  "title": "界門傳送信標",
+  "weight": 4,
+  "max_per_run": 1,
+  "story": "路旁半埋著一座仍有殘餘魔力的單向界門信標，晶核微微震動，足以支撐一次單向物資傳送回主城。",
+  "options": [
+    {
+      "id": "activate_beacon",
+      "label": "啟動信標，將 40% 材料安全寄回主城",
+      "desc": "將戰利品袋中 40% 的現有界門材料直接安全寄回主城，就算後續落敗也不會遺失。",
+      "effects": [
+        {
+          "type": "bank_materials_pct",
+          "pct": 0.4
+        }
+      ]
+    },
+    {
+      "id": "dismantle_core",
+      "label": "拆解信標核心",
+      "desc": "現場拆下信標核心，獲得少量界門材料。",
+      "effects": [
+        {
+          "type": "gain_materials",
+          "tier": "small"
+        }
+      ]
+    }
+  ]
+}

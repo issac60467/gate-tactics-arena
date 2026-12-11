@@ -1,0 +1,36 @@
+{
+  "map_id": "f1_03_creek_hill",
+  "name": "林溪淺灘",
+  "area": 1,
+  "floor": 1,
+  "kind": "normal",
+  "theme": "forest_outer",
+  "cols": 15,
+  "rows": 13,
+  "overrides": [
+    {"col": 8, "row": 1, "terrain": "basin", "height": -1},
+    {"col": 8, "row": 2, "terrain": "basin", "height": -1},
+    {"col": 7, "row": 3, "terrain": "basin", "height": -1},
+    {"col": 7, "row": 4, "terrain": "basin", "height": -1},
+    {"col": 7, "row": 5, "terrain": "basin", "height": -1},
+    {"col": 7, "row": 6, "terrain": "basin", "height": -1},
+    {"col": 7, "row": 7, "terrain": "basin", "height": -1},
+    {"col": 7, "row": 8, "terrain": "basin", "height": -1},
+    {"col": 7, "row": 9, "terrain": "basin", "height": -1},
+    {"col": 6, "row": 10, "terrain": "basin", "height": -1},
+    {"col": 6, "row": 11, "terrain": "basin", "height": -1},
+
+    {"col": 5, "row": 4, "terrain": "fragile", "height": 1, "durability": 3},
+    {"col": 5, "row": 5, "terrain": "fragile", "height": 1, "durability": 3},
+    {"col": 9, "row": 7, "terrain": "fragile", "height": 1, "durability": 3},
+    {"col": 9, "row": 8, "terrain": "fragile", "height": 1, "durability": 3},
+
+    {"col": 5, "row": 9, "terrain": "wall"},
+    {"col": 9, "row": 3, "terrain": "wall"},
+
+    {"col": 4, "row": 2, "terrain": "bush"},
+    {"col": 4, "row": 3, "terrain": "bush"},
+    {"col": 10, "row": 9, "terrain": "bush"},
+    {"col": 10, "row": 10, "terrain": "bush"}
+  ]
+}

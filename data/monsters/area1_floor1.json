@@ -1,0 +1,138 @@
+{
+  "area": 1,
+  "floor": 1,
+  "theme": "forest_outer",
+  "monsters": [
+    {
+      "id": "mon_boar",
+      "name": "狂野豬",
+      "tier": "normal_early",
+      "sprite": "assets/monsters/enemies/base/mon_boar.png",
+      "personalities": ["嗜血好戰"],
+      "behavior_mode": "vanguard",
+      "stats": {"STR": 22, "AGI": 12, "CON": 20, "PER": 10, "MAG": 8, "CHA": 12},
+      "skills": [
+        {"id": "m_boar_charge", "name": "蠻力衝撞", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 2, "range": 3, "line": true, "mult": 1.05, "knockback": 1, "dash_to_target": true, "desc": "直線衝撞並擊退 1 格，撞牆或撞人將造成碰撞傷與失衡。"}
+      ]
+    },
+    {
+      "id": "mon_cat",
+      "name": "林間野貓",
+      "tier": "normal_early",
+      "sprite": "assets/monsters/enemies/base/mon_cat.png",
+      "personalities": ["神出鬼沒"],
+      "behavior_mode": "flank",
+      "stats": {"STR": 15, "AGI": 26, "CON": 13, "PER": 18, "MAG": 8, "CHA": 8},
+      "skills": [
+        {"id": "m_cat_claw", "name": "側襲抓擊", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 1, "range": 1, "mult": 0.95, "flank_bleed_turns": 3, "desc": "抓擊目標；自側翼或背後命中時附加【流血】（3 輪）。"}
+      ]
+    },
+    {
+      "id": "enemy_oathwood_pup",
+      "name": "誓木幼犬",
+      "tier": "normal_early",
+      "sprite": "assets/monsters/enemies/base/enemy_oathwood_pup.png",
+      "personalities": ["嗜血好戰"],
+      "behavior_mode": "vanguard",
+      "stats": {"STR": 20, "AGI": 22, "CON": 15, "PER": 15, "MAG": 8, "CHA": 8},
+      "skills": [
+        {"id": "m_pup_bite", "name": "撕咬拖行", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 2, "range": 1, "mult": 1.00, "bleed_bonus_mult": 1.25, "bleed_turns": 3, "desc": "撕咬造成物理傷並掛【流血】；對已流血目標傷害提升。"}
+      ]
+    },
+    {
+      "id": "mon_axolotl",
+      "name": "迷霧蠑螈",
+      "tier": "normal_early",
+      "sprite": "assets/monsters/enemies/base/mon_axolotl.png",
+      "personalities": ["謹慎游擊"],
+      "behavior_mode": "support",
+      "stats": {"STR": 10, "AGI": 14, "CON": 16, "PER": 12, "MAG": 16, "CHA": 20},
+      "skills": [
+        {"id": "m_axo_heal", "name": "水霧療癒", "kind": "utility_spell", "ap": 2, "mp": 15, "cd": 2, "range": 3, "heal_max_hp_pct": 0.16, "desc": "為 3 格內單體友軍回復 16% 最大生命。"},
+        {"id": "m_axo_mud", "name": "泥漿彈", "kind": "offensive_spell", "ap": 1, "mp": 10, "cd": 1, "range": 3, "arc": true, "mult": 0.80, "slow_pct": 0.15, "slow_turns": 2, "desc": "曲射泥漿造成魔法傷並使目標減速 15%（2 輪）。"}
+      ]
+    },
+    {
+      "id": "v1_knight_boar",
+      "name": "見習豬騎士",
+      "tier": "normal_mid",
+      "sprite": "assets/monsters/enemies/base/v1_knight_boar.png",
+      "personalities": ["銅牆鐵壁"],
+      "behavior_mode": "hold_line",
+      "stats": {"STR": 30, "AGI": 14, "CON": 38, "PER": 16, "MAG": 10, "CHA": 22},
+      "skills": [
+        {"id": "m_kboar_bash", "name": "舉盾頂撞", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 2, "range": 1, "mult": 1.00, "knockback": 1},
+        {"id": "m_kboar_guard", "name": "重盾戒備", "kind": "tactical_skill", "ap": 1, "mp": 0, "cd": 2, "range": 0, "stance_phys_dr": 0.25}
+      ]
+    },
+    {
+      "id": "v1_mage_cat",
+      "name": "見習貓法師",
+      "tier": "normal_mid",
+      "sprite": "assets/monsters/enemies/base/v1_mage_cat.png",
+      "personalities": ["高地獵手"],
+      "behavior_mode": "snipe",
+      "stats": {"STR": 10, "AGI": 22, "CON": 20, "PER": 24, "MAG": 36, "CHA": 18},
+      "skills": [
+        {"id": "m_mcat_bolt", "name": "奧術飛彈", "kind": "offensive_spell", "ap": 2, "mp": 15, "cd": 1, "range": 4, "direct": true, "mult": 1.15},
+        {"id": "m_mcat_push", "name": "微風推力", "kind": "utility_spell", "ap": 2, "mp": 15, "cd": 3, "range": 3, "mult": 0.60, "knockback": 1}
+      ]
+    },
+    {
+      "id": "v1_rogue_cat_girl",
+      "name": "見習貓盜賊",
+      "tier": "normal_mid",
+      "sprite": "assets/monsters/enemies/base/v1_rogue_cat_girl.png",
+      "personalities": ["神出鬼沒"],
+      "behavior_mode": "flank",
+      "stats": {"STR": 22, "AGI": 36, "CON": 20, "PER": 28, "MAG": 10, "CHA": 14},
+      "skills": [
+        {"id": "m_rcat_stealth", "name": "林間潛影", "kind": "tactical_skill", "ap": 1, "mp": 0, "cd": 3, "range": 0, "stealth_turns": 1},
+        {"id": "m_rcat_backstab", "name": "背刺", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 2, "range": 1, "mult": 1.15, "guaranteed_crit_stealth_or_rear": true}
+      ]
+    },
+    {
+      "id": "scissor_hand",
+      "name": "林間剪刀手",
+      "tier": "elite",
+      "sprite": "assets/monsters/encounters/scissor_hand.png",
+      "personalities": ["嗜血好戰", "精明幹練"],
+      "behavior_mode": "flank",
+      "stats": {"STR": 42, "AGI": 45, "CON": 34, "PER": 26, "MAG": 10, "CHA": 13},
+      "skills": [
+        {"id": "m_sc_cross", "name": "雙刃交叉剪", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 2, "range": 1, "mult": 1.35, "bleed_turns": 3, "armor_break_turns": 2},
+        {"id": "m_sc_dash", "name": "修枝突進", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 3, "range": 3, "line": true, "pass_behind": true, "mult": 1.00, "stance_break": true},
+        {"id": "m_sc_parry", "name": "剪刃格架", "kind": "tactical_skill", "ap": 1, "mp": 0, "cd": 3, "range": 0, "stance_counter_dr": 0.30}
+      ]
+    },
+    {
+      "id": "elite_scissor_hand",
+      "name": "強化林間剪刀手",
+      "tier": "elite_late",
+      "sprite": "assets/monsters/encounters/elite_scissor_hand.png",
+      "personalities": ["嗜血好戰", "精明幹練"],
+      "behavior_mode": "flank",
+      "stats": {"STR": 46, "AGI": 48, "CON": 38, "PER": 28, "MAG": 10, "CHA": 15},
+      "skills": [
+        {"id": "m_esc_cross", "name": "雙刃交叉剪＋", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 2, "range": 1, "mult": 1.50, "bleed_turns": 3, "armor_break_turns": 2},
+        {"id": "m_esc_dash", "name": "修枝突進＋", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 3, "range": 3, "line": true, "pass_behind": true, "mult": 1.15, "stance_break": true},
+        {"id": "m_esc_parry", "name": "剪刃格架", "kind": "tactical_skill", "ap": 1, "mp": 0, "cd": 3, "range": 0, "stance_counter_dr": 0.30}
+      ]
+    },
+    {
+      "id": "boss_oathwood_mad_dog",
+      "name": "誓木狂犬",
+      "tier": "mini_boss",
+      "is_boss": true,
+      "sprite": "assets/monsters/bosses/boss_oathwood_mad_dog.png",
+      "personalities": ["嗜血好戰", "地形破壞狂"],
+      "behavior_mode": "vanguard",
+      "stats": {"STR": 52, "AGI": 44, "CON": 60, "PER": 24, "MAG": 12, "CHA": 18},
+      "skills": [
+        {"id": "b_dog_bite", "name": "狂犬撲咬", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 1, "range": 1, "mult": 1.25, "bleed_turns": 3, "bleed_stagger": 100},
+        {"id": "b_dog_charge", "name": "誓木衝鋒", "kind": "attack_skill", "ap": 3, "mp": 0, "cd": 3, "range": 4, "line": true, "charge_track": 750, "mult": 1.50, "knockback": 2, "wall_self_stun_turns": 1},
+        {"id": "b_dog_howl", "name": "嗜血咆哮", "kind": "tactical_skill", "ap": 1, "mp": 0, "cd": 3, "range": 0, "radius": 2, "pull_pup_ctb": -150, "vulnerable_turns": 2}
+      ]
+    }
+  ]
+}

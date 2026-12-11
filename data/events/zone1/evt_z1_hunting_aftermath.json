@@ -1,0 +1,33 @@
+{
+  "event_id": "evt_z1_hunting_aftermath",
+  "pool": "zone_1",
+  "title": "林間狩獵殘局",
+  "weight": 8,
+  "max_per_run": null,
+  "story": "前方空地上，兩群魔物正為了爭奪一大堆裸露的界門結晶彼此撕咬。若直接衝進去搶，牠們肯定會立刻停手聯手圍毆你們。",
+  "options": [
+    {
+      "id": "rush_in",
+      "label": "硬衝搶奪全數結晶",
+      "desc": "強行衝入搶奪裸露的結晶堆，勢必會引來兩群魔物聯手圍攻，但戰利品極為豐厚。",
+      "effects": [
+        {
+          "type": "start_battle",
+          "encounter_kind": "double_pack",
+          "reward_tier": "huge_materials"
+        }
+      ]
+    },
+    {
+      "id": "scavenge_edge",
+      "label": "只撿外圍散落碎晶",
+      "desc": "只撿走外圍散落的碎晶，安全離開。",
+      "effects": [
+        {
+          "type": "gain_materials",
+          "tier": "small"
+        }
+      ]
+    }
+  ]
+}

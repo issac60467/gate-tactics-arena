@@ -1,0 +1,77 @@
+{
+  "count": 12,
+  "events": [
+    {
+      "event_id": "evt_global_crystal_frog",
+      "pool": "global",
+      "title": "結晶蛙",
+      "path": "data/events/global/evt_global_crystal_frog.json"
+    },
+    {
+      "event_id": "evt_global_highground_camp",
+      "pool": "global",
+      "title": "高台營地",
+      "path": "data/events/global/evt_global_highground_camp.json"
+    },
+    {
+      "event_id": "evt_global_portal_beacon",
+      "pool": "global",
+      "title": "界門傳送信標",
+      "path": "data/events/global/evt_global_portal_beacon.json"
+    },
+    {
+      "event_id": "evt_global_lost_adventurer",
+      "pool": "global",
+      "title": "落單的受傷冒險者",
+      "path": "data/events/global/evt_global_lost_adventurer.json"
+    },
+    {
+      "event_id": "evt_global_crystal_vein",
+      "pool": "global",
+      "title": "不穩定的結晶礦脈",
+      "path": "data/events/global/evt_global_crystal_vein.json"
+    },
+    {
+      "event_id": "evt_global_arcane_box",
+      "pool": "global",
+      "title": "古代魔導封印箱",
+      "path": "data/events/global/evt_global_arcane_box.json"
+    },
+    {
+      "event_id": "evt_z1_twin_spring",
+      "pool": "zone_1",
+      "title": "林間雙色古泉",
+      "path": "data/events/zone1/evt_z1_twin_spring.json"
+    },
+    {
+      "event_id": "evt_z1_hollow_tree",
+      "pool": "zone_1",
+      "title": "纏根的古樹空洞",
+      "path": "data/events/zone1/evt_z1_hollow_tree.json"
+    },
+    {
+      "event_id": "evt_z1_toxic_vine",
+      "pool": "zone_1",
+      "title": "腐化毒藤採集",
+      "path": "data/events/zone1/evt_z1_toxic_vine.json"
+    },
+    {
+      "event_id": "evt_z1_hunting_aftermath",
+      "pool": "zone_1",
+      "title": "林間狩獵殘局",
+      "path": "data/events/zone1/evt_z1_hunting_aftermath.json"
+    },
+    {
+      "event_id": "evt_z1f1_scissor_tracks",
+      "pool": "zone_1_f1",
+      "title": "草叢裡的整齊切口",
+      "path": "data/events/zone1_f1/evt_z1f1_scissor_tracks.json"
+    },
+    {
+      "event_id": "evt_z1f1_old_battlefield",
+      "pool": "zone_1_f1",
+      "title": "林間舊戰場",
+      "path": "data/events/zone1_f1/evt_z1f1_old_battlefield.json"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "event_id": "evt_global_highground_camp",
+  "pool": "global",
+  "title": "高台營地",
+  "weight": 10,
+  "max_per_run": null,
+  "story": "你們在一處視野開闊的岩台上發現了前人遺留的臨時營地，石塊下壓著一張用木炭畫出的藏寶記號，營火餘燼尚溫，四周暫無魔物蹤跡。",
+  "options": [
+    {
+      "id": "follow_clue",
+      "label": "循線索前往藏寶點",
+      "desc": "循著木炭記號摸往藏寶處——可能滿載而歸，也可能撞見不速之客。",
+      "effects": [
+        {
+          "type": "weighted_branch",
+          "branches": [
+            {
+              "prob": 0.3,
+              "result_text": "藏寶點早有另一支冒險小隊蹲守！",
+              "action": {
+                "type": "start_ghost_battle",
+                "reward_tier": "medium_materials"
+              }
+            },
+            {
+              "prob": 0.4,
+              "result_text": "一群被結晶微光吸引的魔物盤踞在寶箱旁！",
+              "action": {
+                "type": "start_battle",
+                "encounter_kind": "normal",
+                "reward_tier": "medium_materials"
+              }
+            },
+            {
+              "prob": 0.3,
+              "result_text": "四下無人，你們順利搬空了石縫裡的界門材料！",
+              "action": {
+                "type": "gain_materials",
+                "tier": "medium"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rest_safe",
+      "label": "放棄線索，留在高台休整",
+      "desc": "留在視野良好的高台安靜休整，全隊回復 25% 生命與 30% 魔力。",
+      "effects": [
+        {
+          "type": "heal_party",
+          "hp_pct": 0.25,
+          "mp_pct": 0.3
+        }
+      ]
+    }
+  ]
+}

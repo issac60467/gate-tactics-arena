@@ -1,0 +1,8 @@
+# Local playtest logs & Python caches
+logs/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+Thumbs.db
+KissTower-怪獸圖-20261210-094601/

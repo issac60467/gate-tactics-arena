@@ -1,0 +1,45 @@
+{
+  "version": "1.0",
+  "tier": "area1_floor1",
+  "squads": [
+    {
+      "id": "npc_ghost_shield_cooperate",
+      "archetype": "鐵壁護衛組",
+      "doctrine": "cooperate",
+      "intro_hint": "遠遠看見營火旁坐著兩名全副重裝的前排護衛與幾名法系同伴，正安靜地擦拭裝備，看起來並無敵意。",
+      "members": [
+        { "name": "陌生冒險家", "sprite": "assets/monsters/enemies/base/v2_guardian_boar.png", "behaviorMode": "hold_line", "stats": {"STR": 24, "AGI": 14, "CON": 28, "PER": 14, "MAG": 14, "CHA": 16}, "skillIds": ["s_cleave", "s_stomp"] },
+        { "name": "陌生冒險家", "sprite": "assets/monsters/enemies/base/v2_guardian_boar.png", "behaviorMode": "hold_line", "stats": {"STR": 22, "AGI": 14, "CON": 26, "PER": 14, "MAG": 14, "CHA": 16}, "skillIds": ["s_cleave", "s_stomp"] },
+        { "name": "陌生冒險家", "sprite": "assets/monsters/enemies/base/v1_caster_pink_girl.png", "behaviorMode": "kite", "stats": {"STR": 12, "AGI": 16, "CON": 16, "PER": 20, "MAG": 26, "CHA": 16}, "skillIds": ["s_bolt"] },
+        { "name": "陌生冒險家", "sprite": "assets/monsters/enemies/base/v2_oracle_axolotl.png", "behaviorMode": "snipe", "stats": {"STR": 12, "AGI": 18, "CON": 16, "PER": 24, "MAG": 22, "CHA": 16}, "skillIds": ["s_bolt", "s_snipe"] },
+        { "name": "陌生冒險家", "sprite": "assets/monsters/enemies/base/v2_priestess_pink_girl.png", "behaviorMode": "support", "stats": {"STR": 12, "AGI": 16, "CON": 18, "PER": 14, "MAG": 20, "CHA": 26}, "skillIds": ["s_heal", "s_bolt"] }
+      ]
+    },
+    {
+      "id": "npc_ghost_shadow_ambush",
+      "archetype": "暗林影刃組",
+      "doctrine": "ambush",
+      "intro_hint": "營火旁的幾道身影把斗篷壓得很低，有人手一直按在短刃與弓弦上，眼神不懷好意地打量著你們的背包。",
+      "members": [
+        { "name": "陌生冒險家", "sprite": "assets/monsters/enemies/base/v2_fencer_gray_girl.png", "behaviorMode": "flank", "stats": {"STR": 20, "AGI": 28, "CON": 18, "PER": 20, "MAG": 12, "CHA": 12}, "skillIds": ["s_venom", "s_cleave"] },
+        { "name": "陌生冒險家", "sprite": "assets/monsters/enemies/base/v1_duelist_gray_girl.png", "behaviorMode": "flank", "stats": {"STR": 22, "AGI": 26, "CON": 18, "PER": 20, "MAG": 12, "CHA": 12}, "skillIds": ["s_venom", "s_cleave"] },
+        { "name": "陌生冒險家", "sprite": "assets/monsters/enemies/base/v2_scout_cat_girl.png", "behaviorMode": "snipe", "stats": {"STR": 16, "AGI": 24, "CON": 16, "PER": 26, "MAG": 12, "CHA": 12}, "skillIds": ["s_snipe", "s_venom"] },
+        { "name": "陌生冒險家", "sprite": "assets/monsters/enemies/base/v2_storm_cat.png", "behaviorMode": "snipe", "stats": {"STR": 16, "AGI": 22, "CON": 16, "PER": 26, "MAG": 14, "CHA": 12}, "skillIds": ["s_snipe", "s_bolt"] },
+        { "name": "陌生冒險家", "sprite": "assets/monsters/enemies/base/v2_priestess_pink_girl.png", "behaviorMode": "support", "stats": {"STR": 12, "AGI": 18, "CON": 18, "PER": 16, "MAG": 18, "CHA": 24}, "skillIds": ["s_heal"] }
+      ]
+    },
+    {
+      "id": "npc_ghost_frontier_scout",
+      "archetype": "邊境傭兵組",
+      "doctrine": "scout",
+      "intro_hint": "一支編制工整的五人冒險小隊正在火堆旁盤點物資，為首之人迅速掃視了你們的隊伍狀態，似乎正在盤算著什麼。",
+      "members": [
+        { "name": "陌生冒險家", "sprite": "assets/monsters/enemies/base/v2_guardian_boar.png", "behaviorMode": "hold_line", "stats": {"STR": 24, "AGI": 16, "CON": 26, "PER": 14, "MAG": 12, "CHA": 16}, "skillIds": ["s_cleave", "s_stomp"] },
+        { "name": "陌生冒險家", "sprite": "assets/monsters/enemies/base/v2_fencer_gray_girl.png", "behaviorMode": "vanguard", "stats": {"STR": 24, "AGI": 22, "CON": 20, "PER": 16, "MAG": 12, "CHA": 14}, "skillIds": ["s_cleave", "s_venom"] },
+        { "name": "陌生冒險家", "sprite": "assets/monsters/enemies/base/v2_scout_cat_girl.png", "behaviorMode": "snipe", "stats": {"STR": 16, "AGI": 22, "CON": 16, "PER": 26, "MAG": 14, "CHA": 12}, "skillIds": ["s_snipe"] },
+        { "name": "陌生冒險家", "sprite": "assets/monsters/enemies/base/v1_caster_pink_girl.png", "behaviorMode": "kite", "stats": {"STR": 12, "AGI": 16, "CON": 16, "PER": 20, "MAG": 26, "CHA": 16}, "skillIds": ["s_bolt"] },
+        { "name": "陌生冒險家", "sprite": "assets/monsters/enemies/base/v2_priestess_pink_girl.png", "behaviorMode": "support", "stats": {"STR": 12, "AGI": 16, "CON": 18, "PER": 16, "MAG": 18, "CHA": 26}, "skillIds": ["s_heal", "s_bolt"] }
+      ]
+    }
+  ]
+}

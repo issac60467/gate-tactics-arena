@@ -1,0 +1,124 @@
+{
+  "event_id": "evt_global_arcane_box",
+  "pool": "global",
+  "title": "古代魔導封印箱",
+  "weight": 8,
+  "max_per_run": null,
+  "story": "一座布滿符文的古舊魔導箱靜靜躺在路側，箱蓋上刻著兩道截然不同的共鳴鎖印——只要隊伍中有人能與其素質共鳴，就能無傷取出裡頭珍藏的【界門靈果】。",
+  "dynamic_lock_pool": [
+    {
+      "stat": "STR",
+      "min": 55
+    },
+    {
+      "stat": "AGI",
+      "min": 55
+    },
+    {
+      "stat": "CON",
+      "min": 55
+    },
+    {
+      "stat": "PER",
+      "min": 55
+    },
+    {
+      "stat": "MAG",
+      "min": 55
+    },
+    {
+      "stat": "CHA",
+      "min": 55
+    },
+    {
+      "stats": [
+        "STR",
+        "CON"
+      ],
+      "min_sum": 95
+    },
+    {
+      "stats": [
+        "AGI",
+        "PER"
+      ],
+      "min_sum": 95
+    },
+    {
+      "stats": [
+        "MAG",
+        "CHA"
+      ],
+      "min_sum": 95
+    },
+    {
+      "stats": [
+        "STR",
+        "MAG"
+      ],
+      "min_sum": 95
+    },
+    {
+      "stats": [
+        "CON",
+        "PER"
+      ],
+      "min_sum": 95
+    },
+    {
+      "stats": [
+        "AGI",
+        "CHA"
+      ],
+      "min_sum": 95
+    }
+  ],
+  "options": [
+    {
+      "id": "lock_a",
+      "label": "動態共鳴鎖 A（隊伍任 1 人達標）",
+      "desc": "以共鳴之力無傷解開機關鎖，取出箱中的【界門靈果】。",
+      "effects": [
+        {
+          "type": "gain_loot_item",
+          "item_id": "item_gate_fruit",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "lock_b",
+      "label": "動態共鳴鎖 B（隊伍任 1 人達標）",
+      "desc": "以共鳴之力無傷解開機關鎖，取出箱中的【界門靈果】。",
+      "effects": [
+        {
+          "type": "gain_loot_item",
+          "item_id": "item_gate_fruit",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "force_open",
+      "label": "暴力硬撬",
+      "desc": "硬生生撬開箱蓋（全隊承受 15% 當前生命傷害），強行取出【界門靈果】。",
+      "effects": [
+        {
+          "type": "damage_party_current_hp",
+          "pct": 0.15
+        },
+        {
+          "type": "gain_loot_item",
+          "item_id": "item_gate_fruit",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "leave",
+      "label": "放棄離開",
+      "desc": "不去冒險，轉身離開。",
+      "effects": []
+    }
+  ]
+}

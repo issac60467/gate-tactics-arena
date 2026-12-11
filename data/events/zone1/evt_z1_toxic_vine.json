@@ -1,0 +1,40 @@
+{
+  "event_id": "evt_z1_toxic_vine",
+  "pool": "zone_1",
+  "title": "腐化毒藤採集",
+  "weight": 10,
+  "max_per_run": null,
+  "story": "林道兩旁垂掛著滲出紫霧的腐化毒藤，若忍痛割下製成陷阱，足以在下一場遭遇魔物時給牠們一個措手不及。",
+  "options": [
+    {
+      "id": "harvest",
+      "label": "忍痛採集腐化毒藤",
+      "desc": "忍痛割取毒藤製成伏擊陷阱（全隊承受 10% 當前生命傷害），讓下一場遭遇的魔物開局寸步難行。",
+      "effects": [
+        {
+          "type": "damage_party_current_hp",
+          "pct": 0.1
+        },
+        {
+          "type": "set_next_pve_enemy_debuff",
+          "statuses": [
+            {
+              "id": "physical_root",
+              "turns": 1
+            },
+            {
+              "id": "poison",
+              "stacks": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leave",
+      "label": "繞道離開",
+      "desc": "避開毒藤，繞道而行。",
+      "effects": []
+    }
+  ]
+}

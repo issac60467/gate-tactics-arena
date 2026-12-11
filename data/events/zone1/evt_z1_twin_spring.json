@@ -1,0 +1,43 @@
+{
+  "event_id": "evt_z1_twin_spring",
+  "pool": "zone_1",
+  "title": "林間雙色古泉",
+  "weight": 10,
+  "max_per_run": null,
+  "story": "林蔭深處湧出一池奇異泉水：外圈清澈見底、散發微弱淨化氣息；內圈深處卻泛著濃稠的紫黑光澤，魔力充沛得令人不安。",
+  "options": [
+    {
+      "id": "clear_water",
+      "label": "掬飲外圈清泉",
+      "desc": "全隊回復 10% 生命與魔力，並滌去身上殘留的旅途不適。",
+      "effects": [
+        {
+          "type": "heal_party",
+          "hp_pct": 0.1,
+          "mp_pct": 0.1
+        },
+        {
+          "type": "clear_pve_event_debuffs"
+        }
+      ]
+    },
+    {
+      "id": "purple_water",
+      "label": "汲取深處紫水",
+      "desc": "全隊大幅回復 50% 生命與魔力，但濃郁的紫霧恐怕會留下後遺症。",
+      "effects": [
+        {
+          "type": "heal_party",
+          "hp_pct": 0.5,
+          "mp_pct": 0.5
+        },
+        {
+          "type": "add_pve_event_debuff",
+          "status": "poison",
+          "stacks": 2,
+          "battles": 2
+        }
+      ]
+    }
+  ]
+}

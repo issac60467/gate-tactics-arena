@@ -1,0 +1,42 @@
+{
+  "event_id": "evt_z1_hollow_tree",
+  "pool": "zone_1",
+  "title": "纏根的古樹空洞",
+  "weight": 10,
+  "max_per_run": null,
+  "story": "一株巨大枯木的樹幹底部裂開了窄小空洞，佈滿尖銳倒刺的樹根深處隱約閃爍著能淬鍊體魄的靈光。",
+  "options": [
+    {
+      "id": "crawl_in",
+      "label": "指定 1 名隊員鑽入取光",
+      "desc": "指派 1 名隊員忍痛鑽入尖刺樹洞淬鍊體魄（自損 20% 當前生命，並可能留下傷勢）。",
+      "effects": [
+        {
+          "type": "pick_unit_growth",
+          "points": 2
+        },
+        {
+          "type": "damage_picked_unit_current_hp",
+          "pct": 0.2
+        },
+        {
+          "type": "add_pve_event_debuff_unit",
+          "status": "bleed",
+          "turns": 3,
+          "battles": 2
+        }
+      ]
+    },
+    {
+      "id": "chop_branch",
+      "label": "只斬下外層枯枝",
+      "desc": "只砍下外圍枯枝，安全取得少量界門材料。",
+      "effects": [
+        {
+          "type": "gain_materials",
+          "tier": "small"
+        }
+      ]
+    }
+  ]
+}

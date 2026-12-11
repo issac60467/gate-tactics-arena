@@ -1,0 +1,773 @@
+/**
+ * Gate Tactics Arena — Pure JS CTB 5v5 Auto-Battle Engine
+ * Supports persistent HP/MP across stages, editable Gambit rules,
+ * step-by-step hex movement animation events, physical lunge/recoil/knockback,
+ * and per-unit battle telemetry.
+ */
+import {
+  HEX_DIRS,
+  coordKey,
+  effectiveRange,
+  facingMultiplier,
+  findReachableTiles,
+  hasDirectLoS,
+  hexDirectionIndex,
+  hexDistance,
+} from './hex_engine.js';
+
+const CTB_TRACK = 1000;
+const PASSIVE_PULL = 80;
+
+export class BattleSession {
+  constructor(hmap, units, options = {}) {
+    this.map = hmap;
+    this.options = options;
+    this.units = units.map(u => {
+      const startHp = typeof u.hp === 'number' ? Math.min(u.derived.max_hp, Math.max(1, u.hp)) : u.derived.max_hp;
+      const startMp = typeof u.curMp === 'number' ? Math.min(u.derived.max_mp, Math.max(0, u.curMp)) : u.derived.max_mp;
+      return {
+        ...u,
+        alive: startHp > 0,
+        hp: startHp,
+        maxHp: u.derived.max_hp,
+        ctb: CTB_TRACK,
+        ap: 3,
+        curMp: startMp,
+        maxMp: u.derived.max_mp,
+        cds: {},
+        bleed: 0,
+        bleedPower: 0,
+        poison: 0,
+        poisonUnitDmg: 10,
+        root: 0,
+        fleeTurnsLeft: u.behaviorMode === 'flee' ? 4 : 0,
+        stun: 0,
+        armorBreak: 0,
+        vulnerable: 0,
+        slowTurns: 0,
+        slowPct: 0,
+        stealth: 0,
+        stance: null,
+        charging: null,
+        stats: {
+          dmgDealt: 0,
+          dmgTaken: 0,
+          healDone: 0,
+          kills: 0,
+          turnsActed: 0,
+          skillsUsed: {},
+        },
+      };
+    });
+
+    // Apply opening event modifiers if any
+    for (const u of this.units) {
+      if (u.faction === 'ally') {
+        if (options.allyFirstStrike) u.ctb = Math.max(0, u.ctb - 200);
+        if (options.allyAmbushPenalty) u.ctb += 250;
+        if (options.allyBleed > 0) u.bleed = Math.max(u.bleed, options.allyBleed);
+        if (options.allyPoison > 0) u.poison += options.allyPoison;
+      } else {
+        if (options.enemyRootPoison) {
+          u.root = 1;
+          u.poison += 2;
+        }
+      }
+    }
+
+    this.turnCount = 0;
+    this.logs = [];
+    this.popups = [];
+    this.animQueue = []; // Consumed by app.js for physical movement & lunge playback
+    this.winner = null;
+    this.activeUnitId = null;
+  }
+
+  getUnit(id) {
+    return this.units.find(u => u.id === id);
+  }
+
+  getUnitAt(key) {
+    return this.units.find(u => u.alive && coordKey(u.coord) === key) || null;
+  }
+
+  getOccupiedKeys(excludeId = null) {
+    const s = new Set();
+    for (const u of this.units) {
+      if (u.alive && u.id !== excludeId) s.add(coordKey(u.coord));
+    }
+    return s;
+  }
+
+  effectiveSpeed(u) {
+    const base = u.derived.ctb_speed;
+    const minSpd = Math.max(30, Math.round(base * 0.25));
+    let mult = 1.0;
+    if (u.slowTurns > 0) mult *= (1 - u.slowPct);
+    return Math.max(minSpd, Math.round(base * mult));
+  }
+
+  addPopup(u, text, color = '#ffe58f') {
+    this.popups.push({ col: u.col, row: u.row, text, color, ttl: 34 });
+  }
+
+  log(msg) {
+    this.logs.unshift(msg);
+    if (this.logs.length > 50) this.logs.pop();
+  }
+
+  checkWinner() {
+    const allies = this.units.some(u => u.alive && u.faction === 'ally');
+    const enemies = this.units.some(u => u.alive && u.faction === 'enemy');
+    if (!enemies) { this.winner = 'ally'; return true; }
+    if (!allies) { this.winner = 'enemy'; return true; }
+    if (this.turnCount >= 160) { this.winner = 'draw'; return true; }
+    return false;
+  }
+
+  stepTurn() {
+    if (this.winner || this.checkWinner()) return null;
+
+    const alive = this.units.filter(u => u.alive);
+    let minDt = Infinity;
+    for (const u of alive) {
+      const spd = this.effectiveSpeed(u);
+      const dt = Math.max(0, u.ctb / spd);
+      if (dt < minDt) minDt = dt;
+    }
+    for (const u of alive) {
+      const adv = minDt * this.effectiveSpeed(u);
+      u.ctb = Math.max(0, u.ctb - adv);
+      if (u.charging) u.charging.traveled += adv;
+    }
+
+    alive.sort((a, b) => a.ctb - b.ctb || this.effectiveSpeed(b) - this.effectiveSpeed(a));
+    const actor = alive[0];
+    this.activeUnitId = actor.id;
+    this.turnCount++;
+    actor.stats.turnsActed++;
+
+    for (const k of Object.keys(actor.cds)) {
+      if (actor.cds[k] > 0) actor.cds[k]--;
+    }
+    actor.curMp = Math.min(actor.maxMp, actor.curMp + Math.round(actor.derived.mp_regen));
+    actor.stance = null;
+
+    if (actor.bleed > 0) {
+      const baseBleed = Math.max(8, Math.round((actor.bleedPower || 60) * 0.25));
+      const dmg = Math.max(4, Math.round(baseBleed * (1 - actor.derived.status_res / 100)));
+      this.applyRawDamage(actor, dmg, `流血 -${dmg}`, '#e05a5a', null);
+      actor.bleed--;
+      if (actor.bleed === 0) actor.bleedPower = 0;
+      if (!actor.alive) { this.finishTurn(actor, 0); return actor; }
+    }
+    if (actor.poison > 0) {
+      const perStack = actor.poisonUnitDmg || 10;
+      const dmg = Math.max(4, Math.round(actor.poison * perStack * (1 - actor.derived.status_res / 100)));
+      this.applyRawDamage(actor, dmg, `中毒 -${dmg}`, '#a66be0', null);
+      actor.poison = Math.max(0, actor.poison - 1);
+      if (actor.poison === 0) actor.poisonUnitDmg = 10;
+      if (!actor.alive) { this.finishTurn(actor, 0); return actor; }
+    }
+
+    if (actor.charging) {
+      if (actor.charging.traveled >= 900) actor.stun = 0;
+      const ch = actor.charging;
+      actor.charging = null;
+      this.executeBossChargeRelease(actor, ch);
+      this.finishTurn(actor, 0);
+      return actor;
+    }
+
+    if (actor.stun > 0) {
+      actor.stun--;
+      this.addPopup(actor, '暈眩跳過', '#ffd666');
+      this.log(`💫 ${actor.name} 陷入暈眩，跳過本輪！`);
+      this.finishTurn(actor, 0);
+      return actor;
+    }
+
+    actor.ap = Math.min(6, actor.ap + 3);
+    const startAp = actor.ap;
+
+    this.runUnitAI(actor);
+
+    const foes = this.units.filter(u => u.alive && u.faction !== actor.faction);
+    if (foes.length > 0) {
+      foes.sort((a, b) => hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord));
+      actor.facing = hexDirectionIndex(actor.coord, foes[0].coord);
+    }
+
+    if (actor.armorBreak > 0) actor.armorBreak--;
+    if (actor.vulnerable > 0) actor.vulnerable--;
+    if (actor.slowTurns > 0) actor.slowTurns--;
+    if (actor.stealth > 0) actor.stealth--;
+    if (actor.root > 0) actor.root--;
+
+    const spentAp = Math.max(0, startAp - actor.ap);
+    this.finishTurn(actor, spentAp);
+    return actor;
+  }
+
+  finishTurn(actor, spentAp) {
+    if (actor.alive && !actor.charging) {
+      actor.ctb = CTB_TRACK + spentAp * 120;
+    }
+    for (const u of this.units) {
+      if (u.alive && u.id !== actor.id) {
+        u.ctb = Math.max(0, u.ctb - PASSIVE_PULL);
+        if (u.charging) u.charging.traveled += PASSIVE_PULL;
+      }
+    }
+    this.checkWinner();
+  }
+
+  checkGambitCondition(cond, actor, target, foes, allies) {
+    if (cond === 'always') return true;
+    if (cond === 'ally_hp_lt_65') return allies.some(a => a.hp / a.maxHp < 0.65);
+    if (cond === 'ally_hp_lt_40') return allies.some(a => a.hp / a.maxHp < 0.40);
+    if (cond === 'enemy_hp_lt_50') return target && target.hp / target.maxHp < 0.50;
+    if (cond === 'enemy_charging') return foes.some(f => !!f.charging);
+    if (cond === 'enemy_in_range') return target && hexDistance(actor.coord, target.coord) <= 2;
+    if (cond === 'self_hp_gt_40') return actor.hp / actor.maxHp > 0.40;
+    return true;
+  }
+
+  pickGambitTarget(targetRule, actor, foes, allies) {
+    if (targetRule === 'self') return actor;
+    if (targetRule === 'lowest_hp_ally') {
+      return [...allies].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] || null;
+    }
+    if (targetRule === 'lowest_hp_enemy') {
+      return [...foes].sort((a, b) => a.hp - b.hp)[0] || null;
+    }
+    if (targetRule === 'highest_threat') {
+      return [...foes].sort((a, b) => (b.boss ? 2 : 0) - (a.boss ? 2 : 0) || b.maxHp - a.maxHp)[0] || null;
+    }
+    return [...foes].sort((a, b) => hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord))[0] || null;
+  }
+
+  runUnitAI(actor) {
+    const foes = this.units.filter(u => u.alive && u.faction !== actor.faction && u.stealth === 0);
+    const allies = this.units.filter(u => u.alive && u.faction === actor.faction);
+    if (foes.length === 0) return;
+
+    const occ = this.getOccupiedKeys(actor.id);
+    const mp = actor.root > 0 ? 0 : (actor.movePoints || 6);
+    const reach = findReachableTiles(this.map, actor.coord, mp, occ, false);
+
+    // Special Fleeing AI (Crystal Frog Intercept)
+    if (actor.behaviorMode === 'flee') {
+      let bestTile = actor.coord;
+      let bestScore = actor.col * 20;
+      for (const [k] of reach.entries()) {
+        const t = this.map.tiles.get(k);
+        if (!t) continue;
+        const minFoeDist = Math.min(...foes.map(f => hexDistance(t.coord, f.coord)));
+        const score = t.col * 22 + minFoeDist * 6;
+        if (score > bestScore) {
+          bestScore = score;
+          bestTile = t.coord;
+        }
+      }
+      this.moveUnit(actor, bestTile, occ);
+      actor.fleeTurnsLeft--;
+      if (actor.alive && (actor.col >= 13 || actor.fleeTurnsLeft <= 0)) {
+        this.addPopup(actor, '溜走啦!', '#ffd666');
+        this.log(`🐸 ${actor.name} 縱身一躍鑽進界門裂隙逃走了！`);
+        this.winner = 'escaped';
+      } else if (actor.alive) {
+        this.addPopup(actor, `剩 ${actor.fleeTurnsLeft} 輪逃脫`, '#ffe58f');
+        this.log(`🐸 ${actor.name} 死命往裂隙深處竄逃！（剩餘 ${actor.fleeTurnsLeft} 次行動即逃脫）`);
+      }
+      return;
+    }
+
+    // 0. Player Gambit rules (evaluated in strict priority order)
+    if (actor.faction === 'ally' && Array.isArray(actor.gambits) && actor.gambits.length > 0) {
+      for (const rule of actor.gambits) {
+        if (!rule.enabled) continue;
+        const sk = (actor.skills || []).find(s => s.id === rule.skillId);
+        if (!sk) continue;
+        if (actor.curMp < (sk.mp || 0) || actor.cds[sk.id] > 0) continue;
+        if (actor.ap < sk.ap) {
+          // If reserveApWhenReady is enabled and skill is off CD, stop spending AP on basic attacks
+          if (actor.reserveApWhenReady) return;
+          continue;
+        }
+        const tgt = this.pickGambitTarget(rule.target, actor, foes, allies);
+        if (!tgt) continue;
+        if (!this.checkGambitCondition(rule.condition, actor, tgt, foes, allies)) continue;
+
+        const isHeal = sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult);
+        const range = Math.max(1, sk.range || 1);
+        const dest = this.pickBestTileInRange(actor, tgt, reach, range, isHeal || !!sk.arc);
+        if (dest) {
+          this.moveUnit(actor, dest, occ);
+          if (isHeal) {
+            this.castHeal(actor, tgt, sk);
+          } else {
+            this.executeAttack(actor, tgt, sk);
+          }
+          // Optional follow-up basic attack if AP remains & not reserving AP
+          if (actor.alive && !actor.reserveApWhenReady && !isHeal && tgt.alive && actor.ap >= 1 && hexDistance(actor.coord, tgt.coord) <= 1) {
+            this.executeAttack(actor, tgt, { id: 'basic_attack', name: '普攻', kind: 'basic_attack', ap: 1, mp: 0, cd: 0, range: 1, mult: 0.9 });
+          }
+          return;
+        }
+      }
+    }
+
+    // 1. Default Healing fallback for non-gambit units (e.g. monsters)
+    const injuredAlly = [...allies].filter(a => a.hp / a.maxHp < 0.75).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+    if (injuredAlly) {
+      const healSk = (actor.skills || []).find(
+        sk => sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult) && actor.ap >= sk.ap && actor.curMp >= (sk.mp || 0) && !(actor.cds[sk.id] > 0)
+      );
+      if (healSk) {
+        const dest = this.pickBestTileInRange(actor, injuredAlly, reach, healSk.range, true);
+        if (dest) {
+          this.moveUnit(actor, dest, occ);
+          this.castHeal(actor, injuredAlly, healSk);
+          return;
+        }
+      }
+    }
+
+    // 2. Boss special: Oathwood Mad Dog
+    if (actor.boss) {
+      const howl = (actor.skills || []).find(s => s.id === 'b_dog_howl' && actor.ap >= s.ap && !(actor.cds[s.id] > 0));
+      if (howl && allies.some(a => a.id.includes('oathwood_pup'))) {
+        actor.ap -= howl.ap;
+        actor.cds[howl.id] = howl.cd;
+        actor.stats.skillsUsed[howl.name] = (actor.stats.skillsUsed[howl.name] || 0) + 1;
+        for (const pup of allies.filter(a => a.id.includes('oathwood_pup'))) {
+          pup.ctb = Math.max(0, pup.ctb - 150);
+          this.addPopup(pup, '拉條!', '#ffd666');
+        }
+        for (const f of foes) {
+          if (hexDistance(actor.coord, f.coord) <= 2) f.vulnerable = 2;
+        }
+        this.log(`🐺 ${actor.name} 發出【嗜血咆哮】，幼犬加速衝鋒！`);
+        this.animQueue.push({ type: 'vfx', shape: 'shockwave', fromCol: actor.col, fromRow: actor.row, toCol: actor.col, toRow: actor.row, color: '#ff7875', size: 1.5 });
+      }
+      const chSk = (actor.skills || []).find(s => s.id === 'b_dog_charge' && actor.ap >= s.ap && !(actor.cds[s.id] > 0));
+      if (chSk) {
+        const target = foes.sort((a, b) => hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord))[0];
+        if (hexDistance(actor.coord, target.coord) <= 4) {
+          const dirIdx = hexDirectionIndex(actor.coord, target.coord);
+          const dir = HEX_DIRS[dirIdx];
+          const lineCoords = [];
+          let cur = actor.coord;
+          for (let step = 1; step <= 4; step++) {
+            cur = { q: cur.q + dir.q, r: cur.r + dir.r, s: cur.s + dir.s };
+            if (!this.map.tiles.has(coordKey(cur))) break;
+            lineCoords.push(cur);
+            if (this.map.tiles.get(coordKey(cur)).terrain === 'wall') break;
+          }
+          actor.ap -= chSk.ap;
+          actor.cds[chSk.id] = chSk.cd;
+          actor.facing = dirIdx;
+          actor.charging = { skill: chSk, dirIdx, lineCoords, traveled: 0 };
+          actor.ctb = 750;
+          actor.stats.skillsUsed[chSk.name] = (actor.stats.skillsUsed[chSk.name] || 0) + 1;
+          this.addPopup(actor, '蓄力衝鋒!', '#ff7875');
+          this.log(`⚠️ ${actor.name} 進入【誓木衝鋒】蓄力，前方直線亮起危險紅區！`);
+          return;
+        }
+      }
+    }
+
+    // 3. Standard Attack / Advance
+    const sortedFoes = [...foes].sort((a, b) => {
+      if (actor.behaviorMode === 'flank' || actor.behaviorMode === 'snipe') return a.hp - b.hp;
+      return hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord);
+    });
+    const target = sortedFoes[0];
+
+    const readyAtkSkills = (actor.skills || []).filter(
+      sk => (sk.kind === 'attack_skill' || sk.kind === 'offensive_spell') && actor.ap >= sk.ap && actor.curMp >= (sk.mp || 0) && !(actor.cds[sk.id] > 0)
+    );
+    const chosenSkill = readyAtkSkills[0] || {
+      id: 'basic_attack',
+      name: '普攻',
+      kind: 'basic_attack',
+      ap: 1,
+      mp: 0,
+      cd: 0,
+      range: actor.behaviorMode === 'snipe' || actor.behaviorMode === 'kite' ? 4 : 1,
+      mult: 1.0,
+    };
+
+    const dest = this.pickBestTileInRange(actor, target, reach, Math.max(1, chosenSkill.range || 1), !!chosenSkill.arc);
+    if (dest) {
+      this.moveUnit(actor, dest, occ);
+      this.executeAttack(actor, target, chosenSkill);
+      if (actor.alive && !actor.reserveApWhenReady && target.alive && actor.ap >= 1 && hexDistance(actor.coord, target.coord) <= 1) {
+        this.executeAttack(actor, target, { id: 'basic_attack', name: '普攻', kind: 'basic_attack', ap: 1, mp: 0, cd: 0, range: 1, mult: 0.9 });
+      }
+    } else if (mp > 0) {
+      let bestTile = actor.coord;
+      let bestDist = hexDistance(actor.coord, target.coord);
+      for (const [k] of reach.entries()) {
+        const t = this.map.tiles.get(k);
+        if (!t) continue;
+        const d = hexDistance(t.coord, target.coord);
+        if (d < bestDist) {
+          bestDist = d;
+          bestTile = t.coord;
+        }
+      }
+      this.moveUnit(actor, bestTile, occ);
+      if (actor.ap >= 1 && bestDist <= 2) {
+        actor.ap -= 1;
+        actor.stance = 'guard';
+        this.animQueue.push({ type: 'vfx', shape: 'shield_dome', fromCol: actor.col, fromRow: actor.row, toCol: actor.col, toRow: actor.row, color: '#91d5ff', size: 1.0 });
+        this.addPopup(actor, '堅守', '#91d5ff');
+        this.log(`🛡️ ${actor.name} 推進就位並進入【堅守】。`);
+      }
+    }
+  }
+
+  pickBestTileInRange(actor, target, reach, baseRange, ignoreLoS) {
+    const tTile = this.map.tiles.get(coordKey(target.coord));
+    const occ = this.getOccupiedKeys(actor.id);
+    occ.delete(coordKey(target.coord));
+
+    let bestCoord = null;
+    let bestScore = -1e9;
+    for (const [k] of reach.entries()) {
+      const tile = this.map.tiles.get(k);
+      if (!tile) continue;
+      const effR = baseRange > 1 ? effectiveRange(baseRange, tile.height, tTile.height) : baseRange;
+      const dist = hexDistance(tile.coord, target.coord);
+      if (dist > effR) continue;
+      if (baseRange > 1 && !ignoreLoS && !hasDirectLoS(this.map, tile.coord, target.coord, occ, false)) continue;
+
+      let score = 0;
+      if (baseRange === 1) {
+        const fm = facingMultiplier(tile.coord, target.coord, target.facing);
+        if (fm >= 1.5) score += 40;
+        else if (fm >= 1.3) score += 22;
+      }
+      score += tile.height * 18;
+      if (tile.terrain === 'bush') score += 10;
+      if (actor.behaviorMode === 'snipe' || actor.behaviorMode === 'kite') score += dist * 5;
+      if (score > bestScore) {
+        bestScore = score;
+        bestCoord = tile.coord;
+      }
+    }
+    return bestCoord;
+  }
+
+  /** Reconstruct shortest walkable hex path for smooth step-by-step walking animation. */
+  findPath(startCoord, endCoord, occ) {
+    const startKey = coordKey(startCoord);
+    const endKey = coordKey(endCoord);
+    if (startKey === endKey) return [];
+    const queue = [startCoord];
+    const parent = new Map([[startKey, null]]);
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      const ck = coordKey(cur);
+      if (ck === endKey) break;
+      for (const d of HEX_DIRS) {
+        const nxt = { q: cur.q + d.q, r: cur.r + d.r, s: cur.s + d.s };
+        const nk = coordKey(nxt);
+        if (parent.has(nk)) continue;
+        const tile = this.map.tiles.get(nk);
+        if (!tile || tile.terrain === 'wall') continue;
+        if (nk !== endKey && occ && occ.has(nk)) continue;
+        parent.set(nk, cur);
+        queue.push(nxt);
+      }
+    }
+    if (!parent.has(endKey)) {
+      const st = this.map.tiles.get(startKey);
+      const et = this.map.tiles.get(endKey);
+      return st && et ? [{ col: st.col, row: st.row }, { col: et.col, row: et.row }] : [];
+    }
+    const path = [];
+    let cur = endCoord;
+    while (cur) {
+      const t = this.map.tiles.get(coordKey(cur));
+      if (t) path.unshift({ col: t.col, row: t.row });
+      cur = parent.get(coordKey(cur));
+    }
+    return path;
+  }
+
+  moveUnit(u, newCoord, occ = null) {
+    if (coordKey(u.coord) === coordKey(newCoord)) return;
+    const t = this.map.tiles.get(coordKey(newCoord));
+    if (!t) return;
+    const path = this.findPath(u.coord, newCoord, occ);
+    if (path.length >= 2) {
+      this.animQueue.push({ type: 'move', unitId: u.id, path });
+    }
+    u.coord = newCoord;
+    u.col = t.col;
+    u.row = t.row;
+    if (u.bleed > 0) {
+      const baseBleed = Math.max(8, Math.round((u.bleedPower || 60) * 0.25));
+      const dmg = Math.max(4, Math.round(baseBleed * (1 - u.derived.status_res / 100)));
+      this.applyRawDamage(u, dmg, `流血位移 -${dmg}`, '#ff7875', null);
+    }
+  }
+
+  castHeal(actor, target, skill) {
+    actor.ap -= skill.ap;
+    actor.curMp -= (skill.mp || 0);
+    if (skill.cd > 0) actor.cds[skill.id] = skill.cd;
+    actor.stats.skillsUsed[skill.name] = (actor.stats.skillsUsed[skill.name] || 0) + 1;
+    const basePct = skill.heal_max_hp_pct || skill.heal_base_mult || 0.20;
+    const amt = Math.round(target.maxHp * basePct * (actor.derived.heal_shield_pct / 100));
+    const actual = Math.min(target.maxHp - target.hp, amt);
+    target.hp += actual;
+    actor.stats.healDone += actual;
+    this.animQueue.push({
+      type: 'lunge',
+      unitId: actor.id,
+      targetId: target.id,
+      targetCol: target.col,
+      targetRow: target.row,
+      isHeal: true,
+      isRanged: true,
+    });
+    this.animQueue.push({
+      type: 'vfx',
+      shape: 'heal_pillar',
+      fromCol: actor.col,
+      fromRow: actor.row,
+      toCol: target.col,
+      toRow: target.row,
+      color: '#73d13d',
+      size: 1.1,
+    });
+    this.addPopup(target, `+${amt}`, '#73d13d');
+    this.log(`✨ ${actor.name} 施放【${skill.name}】為 ${target.name} 回復 ${amt} HP！`);
+  }
+
+  executeAttack(actor, target, skill) {
+    actor.ap -= skill.ap;
+    actor.curMp -= (skill.mp || 0);
+    if (skill.cd > 0) actor.cds[skill.id] = skill.cd;
+    actor.facing = hexDirectionIndex(actor.coord, target.coord);
+    actor.stats.skillsUsed[skill.name] = (actor.stats.skillsUsed[skill.name] || 0) + 1;
+
+    const isSpell = skill.kind === 'offensive_spell' || skill.kind === 'utility_spell';
+    const isRanged = isSpell || (skill.range || 1) > 1;
+    this.animQueue.push({
+      type: 'lunge',
+      unitId: actor.id,
+      targetId: target.id,
+      targetCol: target.col,
+      targetRow: target.row,
+      isHeal: false,
+      isRanged,
+    });
+
+    // Pick VFX template from the 10 foundational shapes
+    let vfxShape = 'slash';
+    let vfxColor = '#fff3c4';
+    if (skill.arc) { vfxShape = 'arrow_arc'; vfxColor = isSpell ? '#95de64' : '#ffd666'; }
+    else if (isSpell) { vfxShape = 'orb_bolt'; vfxColor = '#91d5ff'; }
+    else if (skill.stagger || skill.radius) { vfxShape = 'shockwave'; vfxColor = '#ffa940'; }
+    else if (skill.poison_stacks) { vfxShape = 'thrust'; vfxColor = '#b37feb'; }
+    else if (skill.id === 'e_scissor_cross') { vfxShape = 'cross_slash'; vfxColor = '#ff7875'; }
+    this.animQueue.push({
+      type: 'vfx',
+      shape: vfxShape,
+      fromCol: actor.col,
+      fromRow: actor.row,
+      toCol: target.col,
+      toRow: target.row,
+      color: vfxColor,
+      size: 1.0,
+    });
+
+    const tTile = this.map.tiles.get(coordKey(target.coord));
+    const aTile = this.map.tiles.get(coordKey(actor.coord));
+
+    const bushBonus = tTile && tTile.terrain === 'bush' ? 10 : 0;
+    const effDodge = Math.max(0, target.derived.dodge_pct + bushBonus - actor.derived.accuracy_pct * 0.5);
+    if (Math.random() * 100 < effDodge) {
+      this.addPopup(target, '閃避!', '#91d5ff');
+      this.log(`💨 ${actor.name} 的【${skill.name}】被 ${target.name} 靈巧閃避！`);
+      return;
+    }
+
+    let mult = skill.mult || 1.0;
+    if (skill.bleed_bonus_mult && target.bleed > 0) mult = skill.bleed_bonus_mult;
+
+    const rawAtk = isSpell ? actor.derived.mag_atk : actor.derived.phys_atk;
+    let def = isSpell ? target.derived.mag_def : target.derived.phys_def;
+    if (!isSpell && target.armorBreak > 0) def = Math.round(def * 0.75);
+
+    const fMult = facingMultiplier(actor.coord, target.coord, target.facing);
+    const hDiff = (aTile ? aTile.height : 0) - (tTile ? tTile.height : 0);
+    const hMult = 1 + Math.max(-0.15, Math.min(0.20, hDiff * 0.08));
+
+    const crit = (skill.guaranteed_crit_stealth_or_rear && (actor.stealth > 0 || fMult >= 1.5)) || (Math.random() * 100 < actor.derived.crit_rate);
+    const critMult = crit ? ((isSpell ? actor.derived.mag_crit_dmg : actor.derived.phys_crit_dmg) / 100) : 1.0;
+
+    let drMult = 1 - target.derived.toughness_pct / 100;
+    if (!isSpell && target.stance === 'guard') drMult *= 0.75;
+    if (!isSpell && target.stance === 'shield_brace') drMult *= 0.75;
+    if (target.vulnerable > 0) drMult *= 1.15;
+
+    const mitigated = Math.max(12, rawAtk * mult - def * 0.45);
+    const finalDmg = Math.max(10, Math.round(mitigated * fMult * hMult * critMult * drMult));
+
+    this.animQueue.push({
+      type: 'hit',
+      unitId: target.id,
+      fromCol: actor.col,
+      fromRow: actor.row,
+      shake: crit,
+    });
+
+    this.applyRawDamage(target, finalDmg, crit ? `暴擊 ${finalDmg}!` : `-${finalDmg}`, crit ? '#ffcf52' : '#ff7875', actor);
+    this.log(`${isSpell ? '🔮' : '⚔️'} ${actor.name} 以【${skill.name}】命中 ${target.name}（${fMult.toFixed(1)}×）造成 ${finalDmg} 傷害${crit ? '（暴擊！）' : ''}！`);
+
+    if (target.alive) {
+      if (skill.bleed_turns || (skill.flank_bleed_turns && fMult >= 1.3)) {
+        target.bleed = Math.max(target.bleed, skill.bleed_turns || skill.flank_bleed_turns);
+        target.bleedPower = Math.max(target.bleedPower || 0, actor.derived.phys_atk);
+      }
+      if (skill.poison_stacks) {
+        const unitDmg = 6 + Math.round(Math.max(actor.baseStats.AGI || 0, actor.baseStats.MAG || 0) * 0.15);
+        target.poison = Math.min(10, target.poison + skill.poison_stacks);
+        target.poisonUnitDmg = Math.max(target.poisonUnitDmg || 0, unitDmg);
+        this.animQueue.push({ type: 'vfx', shape: 'curse_sigil', fromCol: target.col, fromRow: target.row, toCol: target.col, toRow: target.row, color: '#b37feb', size: 1.0 });
+      }
+      if (skill.armor_break_turns) target.armorBreak = Math.max(target.armorBreak, skill.armor_break_turns);
+      if (skill.slow_pct) { target.slowPct = skill.slow_pct; target.slowTurns = skill.slow_turns || 2; }
+      if (skill.stagger || (skill.bleed_stagger && target.bleed > 0)) {
+        target.ctb += (skill.stagger || skill.bleed_stagger);
+        this.addPopup(target, '失衡!', '#ffa940');
+      }
+      if (skill.knockback) {
+        this.applyKnockback(target, hexDirectionIndex(actor.coord, target.coord), skill.knockback, actor);
+      }
+    }
+  }
+
+  executeBossChargeRelease(boss, ch) {
+    const dir = HEX_DIRS[ch.dirIdx];
+    let hitWall = false;
+    let cur = boss.coord;
+    const path = [{ col: boss.col, row: boss.row }];
+    for (let step = 1; step <= 4; step++) {
+      const nxt = { q: cur.q + dir.q, r: cur.r + dir.r, s: cur.s + dir.s };
+      const nt = this.map.tiles.get(coordKey(nxt));
+      if (!nt || nt.terrain === 'wall') {
+        hitWall = true;
+        break;
+      }
+      const victim = this.getUnitAt(coordKey(nxt));
+      if (victim && victim.faction !== boss.faction) {
+        const dmg = Math.max(30, Math.round(boss.derived.phys_atk * 1.5 - victim.derived.phys_def * 0.4));
+        this.applyRawDamage(victim, dmg, `重撞 -${dmg}`, '#ff4d4f', boss);
+        this.applyKnockback(victim, ch.dirIdx, 2, boss);
+      }
+      if (!this.getUnitAt(coordKey(nxt))) {
+        cur = nxt;
+        path.push({ col: nt.col, row: nt.row });
+      }
+    }
+    const endTile = this.map.tiles.get(coordKey(cur));
+    if (path.length >= 2) this.animQueue.push({ type: 'move', unitId: boss.id, path });
+    if (endTile) {
+      boss.coord = cur;
+      boss.col = endTile.col;
+      boss.row = endTile.row;
+    }
+    if (hitWall) {
+      const selfDmg = Math.round(boss.maxHp * 0.08);
+      this.animQueue.push({ type: 'hit', unitId: boss.id, fromCol: boss.col, fromRow: boss.row, shake: true });
+      this.applyRawDamage(boss, selfDmg, `撞柱自暈! -${selfDmg}`, '#ffd666', null);
+      boss.stun = 1;
+      this.log(`💥 ${boss.name}【誓木衝鋒】一頭撞上古木巨柱，自損 ${selfDmg} HP 並陷入【暈眩】！`);
+    } else {
+      this.log(`🐺 ${boss.name} 完成【誓木衝鋒】橫掃路徑！`);
+    }
+  }
+
+  applyKnockback(target, dirIdx, dist, source) {
+    const dir = HEX_DIRS[dirIdx];
+    const startCol = target.col;
+    const startRow = target.row;
+    let collided = false;
+    for (let i = 0; i < dist; i++) {
+      const nxt = { q: target.coord.q + dir.q, r: target.coord.r + dir.r, s: target.coord.s + dir.s };
+      const nt = this.map.tiles.get(coordKey(nxt));
+      const blocker = this.getUnitAt(coordKey(nxt));
+      if (!nt || nt.terrain === 'wall' || blocker) {
+        collided = true;
+        const colDmg = Math.round(20 + source.baseStats.STR * 0.8);
+        this.applyRawDamage(target, colDmg, `撞牆 -${colDmg}`, '#ffa940', source);
+        target.ctb += 100;
+        this.log(`💥 ${target.name} 遭擊退撞擊，承受 ${colDmg} 碰撞傷並【失衡】！`);
+        break;
+      }
+      target.coord = nxt;
+      target.col = nt.col;
+      target.row = nt.row;
+    }
+    if (target.col !== startCol || target.row !== startRow || collided) {
+      this.animQueue.push({
+        type: 'knockback',
+        unitId: target.id,
+        fromCol: startCol,
+        fromRow: startRow,
+        toCol: target.col,
+        toRow: target.row,
+        collided,
+      });
+    }
+  }
+
+  applyRawDamage(target, dmg, label, color, source = null) {
+    const actual = Math.min(target.hp, dmg);
+    target.hp = Math.max(0, target.hp - dmg);
+    target.stats.dmgTaken += actual;
+    if (source) source.stats.dmgDealt += actual;
+    this.addPopup(target, label, color);
+    if (target.hp <= 0 && target.alive) {
+      target.alive = false;
+      target.charging = null;
+      if (source) source.stats.kills++;
+      this.log(`☠️ ${target.name} 倒下了！`);
+    }
+  }
+
+  getBattleReport() {
+    return {
+      stage: this.options.stageLabel || '',
+      nodeType: this.options.nodeType || 'battle',
+      winner: this.winner,
+      turns: this.turnCount,
+      allies: this.units.filter(u => u.faction === 'ally').map(u => ({
+        name: u.name,
+        potentialGrade: u.potentialGrade?.grade || '',
+        hpEnd: u.hp,
+        maxHp: u.maxHp,
+        mpEnd: u.curMp,
+        maxMp: u.maxMp,
+        alive: u.alive,
+        behaviorMode: u.behaviorMode,
+        ...u.stats,
+      })),
+      enemies: this.units.filter(u => u.faction === 'enemy').map(u => ({
+        name: u.name,
+        boss: !!u.boss,
+        hpEnd: u.hp,
+        maxHp: u.maxHp,
+        alive: u.alive,
+        ...u.stats,
+      })),
+    };
+  }
+}

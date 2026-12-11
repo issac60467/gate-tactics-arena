@@ -1,0 +1,48 @@
+{
+  "event_id": "evt_global_crystal_vein",
+  "pool": "global",
+  "title": "不穩定的結晶礦脈",
+  "weight": 10,
+  "max_per_run": null,
+  "story": "岩壁裂縫裡嵌滿了成簇發光的界門結晶，但頂部鬆動的岩層正不斷往下掉著碎石。每多敲一鎬，整片岩頂崩塌的風險都在急劇攀升。",
+  "options": [
+    {
+      "id": "mine_step",
+      "label": "繼續開採（最多 4 次）",
+      "desc": "揮鎬敲下發光結晶；越往深處挖收穫越豐厚，但頂部岩層崩塌的危險也越來越高。",
+      "effects": [
+        {
+          "type": "push_your_luck_mine",
+          "steps": [
+            {
+              "fail_prob": 0.0,
+              "reward_tier": "small"
+            },
+            {
+              "fail_prob": 0.25,
+              "reward_tier": "small"
+            },
+            {
+              "fail_prob": 0.5,
+              "reward_tier": "medium"
+            },
+            {
+              "fail_prob": 0.75,
+              "reward_tier": "large"
+            }
+          ],
+          "fail_effect": {
+            "type": "damage_party_current_hp",
+            "pct": 0.2
+          }
+        }
+      ]
+    },
+    {
+      "id": "stop",
+      "label": "見好就收，離開礦脈",
+      "desc": "見好就收，安全離開礦脈。",
+      "effects": []
+    }
+  ]
+}

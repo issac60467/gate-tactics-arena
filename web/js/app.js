@@ -1,0 +1,2380 @@
+/**
+ * Gate Tactics Arena — Pure Player-Facing Web Prototype
+ * Scene 1: 3-Page Cold Open (Comic Slot)
+ * Scene 2: Border Tavern (5-Candidate Batch, No Auto-Refill, Starter Rarity Curve)
+ * Scene 3: Horizontal 13-Stage Branching Tower Map (Explore -> Safe Campfire -> Mini-Boss)
+ * Scene 4: Live 15x13 Hex Auto-Battle (Physical Motion, Gambit Editor, Persistent HP/MP, Telemetry)
+ */
+import { BattleSession } from './combat_engine.js';
+import {
+  ALLY_GAMBIT_CONDITIONS,
+  ALLY_GAMBIT_TARGETS,
+  BEHAVIOR_DESCS,
+  BEHAVIOR_LABELS,
+  ENEMY_GAMBIT_CONDITIONS,
+  ENEMY_GAMBIT_TARGETS,
+  HERO_STARTER_SKILLS,
+  PERSONALITIES,
+  STAT_KEYS,
+  allocateEvPoint,
+  applyGrowthPoints,
+  computeCombatStats,
+  formatSkillTooltip,
+  generateTavernBatch,
+  gradeStat,
+  isAllySupportSkill,
+  respecEvPoints,
+} from './formulas.js';
+import {
+  buildHexMap,
+  coordKey,
+  mutateHexMap,
+  offsetToCube,
+} from './hex_engine.js';
+import { generateHumanAppearance, renderPaperDollDataUrl } from './paperdoll.js';
+import { VfxManager } from './vfx_engine.js';
+
+// ================= STORY PAGES =================
+const INTRO_PAGES = [
+  {
+    chapter: '序章 1 / 3｜離家出走的富二代',
+    img: 'assets/intro/intro_01_runaway.webp',
+    text: '受夠了家裡安排好的繼承人課程，你趁著深夜打包了最後一箱私房金幣翻牆逃家——一路逃到界門裂隙最偏遠的邊境小鎮，花光半箱私房錢盤下了一間搖搖欲墜、連招牌都快掉下來的冒險者公會。',
+  },
+  {
+    chapter: '序章 2 / 3｜空蕩蕩的公會大廳',
+    img: 'assets/intro/intro_02_guild.webp',
+    text: '推開吱呀作響的木門，大廳裡只有幾張積灰的長桌與一張泛黃的《幽暗森林・界門委託書》。箱子裡剩餘的私房錢只夠撐過這個月——在公會倒閉前，你必須立刻前往邊境酒館，招募願意跟著你闖界門的創始隊員！',
+  },
+  {
+    chapter: '序章 3 / 3｜踏入邊境酒館',
+    img: 'assets/intro/intro_03_tavern.webp',
+    text: '推開喧鬧的酒館大門，裡頭坐著來自各地、性格迥異的流浪冒險者。先挑出 5 名合得來的夥伴組成創始小隊，馬上動身前往《幽暗森林》第 1 層打響公會的第一炮！',
+  },
+];
+
+// ================= ENCOUNTER POOLS (AREA 1 FLOOR 1) =================
+const NORMAL_ENCOUNTERS_EARLY = [
+  { mapId: 'f1_01_forest_clearing', enemies: [['mon_boar', 10, 4], ['mon_boar', 10, 8], ['mon_cat', 11, 3], ['mon_axolotl', 11, 9]] },
+  { mapId: 'f1_02_twin_trails', enemies: [['mon_boar', 10, 3], ['enemy_oathwood_pup', 10, 6], ['mon_cat', 11, 9], ['mon_axolotl', 11, 5]] },
+];
+const NORMAL_ENCOUNTERS_MID = [
+  { mapId: 'f1_02_twin_trails', enemies: [['v1_knight_boar', 10, 5], ['mon_boar', 10, 8], ['v1_mage_cat', 11, 3], ['v1_rogue_cat_girl', 11, 9], ['mon_axolotl', 12, 6]] },
+  { mapId: 'f1_03_creek_hill', enemies: [['v1_knight_boar', 10, 4], ['enemy_oathwood_pup', 10, 7], ['v1_mage_cat', 11, 2], ['v1_rogue_cat_girl', 11, 10], ['mon_cat', 11, 6]] },
+];
+const ELITE_ENCOUNTER = {
+  mapId: 'f1_03_creek_hill',
+  enemies: [['scissor_hand', 10, 6], ['v1_knight_boar', 10, 3], ['v1_mage_cat', 11, 9], ['v1_rogue_cat_girl', 11, 4]],
+};
+const BOSS_ENCOUNTER = {
+  mapId: 'f1_boss_oathwood_den',
+  enemies: [['boss_oathwood_mad_dog', 11, 6], ['enemy_oathwood_pup', 10, 3], ['enemy_oathwood_pup', 10, 9], ['mon_axolotl', 12, 6]],
+};
+
+const TERRAIN_PALETTE = {
+  plain: { fill: '#557a46', stroke: '#3c5930', side: '#3d5a31' },
+  bush: { fill: '#335935', stroke: '#223e24', side: '#233e25' },
+  hill: { fill: '#8a7352', stroke: '#625036', side: '#59472e' },
+  fragile: { fill: '#b08448', stroke: '#7a592d', side: '#735327' },
+  basin: { fill: '#466978', stroke: '#2f4954', side: '#2c4652' },
+  wall: { fill: '#4a3525', stroke: '#2b1e14', side: '#2e1f14' },
+};
+
+// ================= CANVAS GEOMETRY =================
+const LOGICAL_W = 1040;
+const LOGICAL_H = 740;
+const HEX_R = 30;
+const HEX_W = Math.sqrt(3) * HEX_R;
+const ORIGIN_X = 115;
+const ORIGIN_Y = 74;
+
+// ================= STATE =================
+const MAX_GUILD_ROSTER = 30;
+const SAVE_KEY = 'gate_tactics_arena_save_v1';
+let introPage = 0;
+let tavernCandidates = [];
+let tavernRefreshesLeft = 2;
+let tavernFromTown = false;
+let guildRoster = []; // Up to 30 recruited guild members
+let playerSquad = []; // Active 5-member squad (references into guildRoster)
+
+let guildVault = {
+  materials: 0,
+  fruits: 0,
+  bossClears: 0,
+};
+
+let monsterDb = {};
+let eventManifest = [];
+let npcGhostSquads = [];
+let usedEventIds = new Set();
+let pendingGhostEncounter = null;
+let currentCampfireIsSafe = false;
+
+// Ambient forest fireflies for Floor 1 atmosphere (#4)
+const forestFireflies = Array.from({ length: 28 }, (_, i) => ({
+  x: (i * 173) % LOGICAL_W,
+  y: (i * 97) % LOGICAL_H,
+  r: 1.5 + (i % 3) * 0.7,
+  phase: i * 0.9,
+  vx: ((i % 5) - 2) * 0.14,
+  vy: -0.12 - (i % 4) * 0.05,
+}));
+
+// Run State (13-Stage Tower Climb)
+let towerGraph = []; // array of 13 columns, each column is array of nodes
+let currentNodeId = null;
+let visitedNodeIds = new Set();
+let runBag = {
+  materials: 0,
+  fruits: 0,
+  nextBattleFirstStrike: false,
+  nextBattleEnemyRootPoison: false,
+  nextBattleBleedTurns: 0,
+  nextBattlePoisonStacks: 0,
+  nextCampfireSafe: false,
+};
+
+// Active Battle State
+let currentMap = null;
+let battle = null;
+let activeNode = null;
+let selectedUnitId = null;
+let hoverKey = null;
+let isRunning = false;
+let speedMult = 1;
+let showedFirstPrepPrompt = false;
+let gambitActiveHeroIdx = 0;
+let pendingAfterEventBattle = null;
+
+// Visual Animation State (60 FPS Physical Motion + 10-Template VFX)
+const spriteCache = new Map();
+const visualState = new Map(); // unitId -> { x, y, faceRight, hopY, tilt, lungeX, lungeY, hitFlash, phase }
+const vfx = new VfxManager();
+let currentAnim = null;
+let screenShakeFrames = 0;
+let turnWaitFrames = 0;
+let rafId = null;
+
+// ================= DOM REFS =================
+const sceneIntro = document.getElementById('sceneIntro');
+const sceneTavern = document.getElementById('sceneTavern');
+const sceneTown = document.getElementById('sceneTown');
+const sceneMap = document.getElementById('sceneMap');
+const sceneBattle = document.getElementById('sceneBattle');
+const battleTopbar = document.getElementById('battleTopbar');
+
+const canvas = document.getElementById('hexCanvas');
+const ctx = canvas.getContext('2d');
+const hintBarEl = document.getElementById('hintBar');
+const stageTitleEl = document.getElementById('stageTitle');
+const unitDetailEl = document.getElementById('unitDetail');
+const allyListEl = document.getElementById('allyList');
+const enemyListEl = document.getElementById('enemyList');
+const ctbTrackTokensEl = document.getElementById('ctbTrackTokens');
+const battleLogEl = document.getElementById('battleLog');
+const skillTooltipEl = document.getElementById('skillTooltip');
+
+function bindSkillTooltips(container) {
+  container.querySelectorAll('[data-skill-tip]').forEach(el => {
+    el.addEventListener('mouseenter', e => {
+      skillTooltipEl.textContent = el.dataset.skillTip;
+      skillTooltipEl.style.display = 'block';
+      positionTooltip(e);
+    });
+    el.addEventListener('mousemove', positionTooltip);
+    el.addEventListener('mouseleave', () => {
+      skillTooltipEl.style.display = 'none';
+    });
+  });
+}
+
+function positionTooltip(e) {
+  const pad = 14;
+  let x = e.clientX + pad;
+  let y = e.clientY + pad;
+  const rect = skillTooltipEl.getBoundingClientRect();
+  if (x + rect.width > window.innerWidth - 10) x = e.clientX - rect.width - pad;
+  if (y + rect.height > window.innerHeight - 10) y = e.clientY - rect.height - pad;
+  skillTooltipEl.style.left = `${Math.max(8, x)}px`;
+  skillTooltipEl.style.top = `${Math.max(8, y)}px`;
+}
+
+function setupHiDPICanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(LOGICAL_W * dpr);
+  canvas.height = Math.round(LOGICAL_H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+}
+setupHiDPICanvas();
+
+function preloadSprite(path) {
+  if (!path || spriteCache.has(path)) return;
+  const img = new Image();
+  img.src = path;
+  spriteCache.set(path, img);
+}
+
+function showScene(name) {
+  sceneIntro.classList.toggle('active', name === 'intro');
+  sceneTavern.classList.toggle('active', name === 'tavern');
+  sceneTown.classList.toggle('active', name === 'town');
+  sceneMap.classList.toggle('active', name === 'map');
+  sceneBattle.style.display = name === 'battle' ? 'flex' : 'none';
+  battleTopbar.style.display = name === 'battle' ? 'flex' : 'none';
+}
+
+// ================= SCENE 1: COLD OPEN =================
+function renderIntro() {
+  const p = INTRO_PAGES[introPage];
+  document.getElementById('introChapter').textContent = p.chapter;
+  document.getElementById('introComicSlot').innerHTML = `<img src="${p.img}" alt="${p.chapter}" />`;
+  document.getElementById('introText').textContent = p.text;
+  document.getElementById('btnIntroNext').textContent =
+    introPage === INTRO_PAGES.length - 1 ? '前往邊境酒館 ▸' : '下一頁 ▸';
+}
+
+document.getElementById('btnIntroNext').addEventListener('click', () => {
+  if (introPage < INTRO_PAGES.length - 1) {
+    introPage++;
+    renderIntro();
+  } else {
+    openTavern(false);
+  }
+});
+document.getElementById('btnSkipIntro').addEventListener('click', () => openTavern(false));
+
+// ================= SCENE 2: BORDER TAVERN (NO AUTO-REFILL, 2 REFRESHES) =================
+function openTavern(fromTown = false) {
+  tavernFromTown = fromTown;
+  showScene('tavern');
+  document.getElementById('btnTavernBackTown').style.display = fromTown ? 'inline-block' : 'none';
+  if (fromTown) {
+    tavernRefreshesLeft = 2;
+    const usedNames = new Set(guildRoster.map(h => h.name));
+    tavernCandidates = generateTavernBatch(5, usedNames);
+  } else if (tavernCandidates.length === 0) {
+    tavernRefreshesLeft = 2;
+    guildRoster = [];
+    playerSquad = [];
+    tavernCandidates = generateTavernBatch(5);
+  }
+  renderTavern();
+}
+
+function renderTavern() {
+  const grid = document.getElementById('tavernGrid');
+  const full = tavernFromTown ? guildRoster.length >= MAX_GUILD_ROSTER : playerSquad.length >= 5;
+  grid.innerHTML = tavernCandidates.map((h, idx) => {
+    preloadSprite(h.sprite);
+    const statRows = STAT_KEYS.map(k => {
+      const g = gradeStat(h.autoStatCap[k]);
+      return `<div class="stat-cell"><span>${k} ${h.baseStats[k]}</span><span class="${g.cls}">${g.grade}</span></div>`;
+    }).join('');
+    const persTags = h.personalities
+      .map(p => `<span class="pers-tag ${p.rare ? 'rare' : ''}" style="cursor:help;" data-skill-tip="${(`【${p.name}】\n${p.desc || ''}`).replace(/"/g, '&quot;')}">${p.name}</span>`)
+      .join('');
+    const skillTags = h.skills
+      .map(s => `<span class="skill-tag" data-skill-tip="${formatSkillTooltip(s).replace(/"/g, '&quot;')}">${s.name}</span>`)
+      .join('');
+
+    const btnLabel = h.recruited
+      ? '✓ 已招募入會'
+      : full
+        ? (tavernFromTown ? '公會名冊已滿' : '創始小隊已滿')
+        : (tavernFromTown ? '招募加入公會' : '招募入隊');
+    const disabled = h.recruited || full ? 'disabled' : '';
+
+    return `
+      <div class="hero-card ${h.recruited ? 'recruited' : ''}">
+        <div class="hero-head">
+          <img src="${h.sprite}" alt="${h.name}" />
+          <div>
+            <div class="hero-name">${h.name}</div>
+            <div class="hero-sub"><span class="${h.potentialGrade.cls}">${h.potentialGrade.label}</span> ｜ HP ${h.derived.max_hp}</div>
+          </div>
+        </div>
+        <div class="stat-grid">${statRows}</div>
+        <div class="sec-label">個性特性</div>
+        <div class="tag-row">${persTags}</div>
+        <div class="sec-label">已會技能</div>
+        <div class="tag-row">${skillTags}</div>
+        <button class="pixel-btn ${h.recruited || full ? '' : 'gold'} btn-recruit" data-idx="${idx}" ${disabled} style="margin-top:auto;">
+          ${btnLabel}
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('.btn-recruit').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (tavernFromTown) {
+        if (guildRoster.length >= MAX_GUILD_ROSTER) return;
+      } else {
+        if (playerSquad.length >= 5) return;
+      }
+      const idx = Number(btn.dataset.idx);
+      const picked = tavernCandidates[idx];
+      if (!picked || picked.recruited) return;
+      picked.recruited = true;
+      guildRoster.push(picked);
+      if (playerSquad.length < 5) playerSquad.push(picked);
+      renderTavern();
+    });
+  });
+  bindSkillTooltips(grid);
+
+  const labelEl = document.querySelector('.squad-label');
+  if (tavernFromTown) {
+    labelEl.innerHTML = `公會名冊（<b id="squadCount">${guildRoster.length}</b> / ${MAX_GUILD_ROSTER}）｜出戰小隊 ${playerSquad.length}/5：`;
+    document.getElementById('squadSlots').innerHTML = guildRoster.slice(-6).map(h => `
+      <div class="squad-chip">
+        <img src="${h.sprite}" alt="${h.name}" />
+        <span>${h.name}</span>
+      </div>
+    `).join('');
+  } else {
+    labelEl.innerHTML = `已招募創始隊員（<b id="squadCount">${playerSquad.length}</b> / 5）：`;
+    document.getElementById('squadSlots').innerHTML = playerSquad.map(h => `
+      <div class="squad-chip">
+        <img src="${h.sprite}" alt="${h.name}" />
+        <span>${h.name}</span>
+      </div>
+    `).join('');
+  }
+
+  const btnRefresh = document.getElementById('btnRefreshTavern');
+  btnRefresh.textContent = `🔄 重新物色冒險者（剩 ${tavernRefreshesLeft} 次）`;
+  btnRefresh.disabled = tavernRefreshesLeft <= 0 || full;
+  const btnDepart = document.getElementById('btnDepart');
+  btnDepart.textContent = tavernFromTown ? '🏰 返回公會編隊' : '⚔️ 出發進入界門！';
+  btnDepart.disabled = tavernFromTown ? false : playerSquad.length !== 5;
+}
+
+document.getElementById('btnTavernBackTown').addEventListener('click', () => {
+  openTown('已回到公會大廳，可至「公會成員與編隊」自由挑選 5 人出戰！');
+});
+
+document.getElementById('btnRefreshTavern').addEventListener('click', () => {
+  const full = tavernFromTown ? guildRoster.length >= MAX_GUILD_ROSTER : playerSquad.length >= 5;
+  if (tavernRefreshesLeft <= 0 || full) return;
+  tavernRefreshesLeft--;
+  const usedNames = new Set(guildRoster.map(h => h.name));
+  tavernCandidates = generateTavernBatch(5, usedNames);
+  renderTavern();
+});
+
+document.getElementById('btnDepart').addEventListener('click', () => {
+  if (tavernFromTown) {
+    openTown(`公會目前共有 ${guildRoster.length} 名成員，可隨時在「公會成員與編隊」調整出戰陣容！`);
+  } else {
+    if (playerSquad.length !== 5) return;
+    saveGameProgress();
+    startNewFloorRun();
+  }
+});
+
+// ================= SCENE 2.5: BORDER TOWN / GUILD HUB (#6 + 30-MEMBER ROSTER) =================
+function saveGameProgress() {
+  try {
+    const payload = {
+      v: 1,
+      vault: guildVault,
+      roster: guildRoster.map(h => {
+        const { sprite, ...rest } = h; // Re-rendered from appearance on load to keep save tiny
+        return rest;
+      }),
+      squadIds: playerSquad.map(h => h.id),
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore quota/private-mode storage errors cleanly
+  }
+}
+
+function loadGameProgress() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!data || !Array.isArray(data.roster) || data.roster.length < 5) return false;
+    guildVault = {
+      materials: data.vault?.materials || 0,
+      fruits: data.vault?.fruits || 0,
+      bossClears: data.vault?.bossClears || 0,
+    };
+    guildRoster = data.roster.map(h => {
+      const app = h.appearance || generateHumanAppearance(h.baseStats || {});
+      return {
+        ...h,
+        appearance: app,
+        sprite: renderPaperDollDataUrl(app),
+      };
+    });
+    const byId = new Map(guildRoster.map(h => [h.id, h]));
+    playerSquad = (data.squadIds || []).map(id => byId.get(id)).filter(Boolean);
+    if (playerSquad.length < 5) playerSquad = guildRoster.slice(0, 5);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function openTown(bannerText = '公會運作中——整補小隊、調配戰術，準備好就再次踏入界門裂隙！') {
+  stopBattleLoop();
+  for (const h of guildRoster) {
+    h.hp = h.derived.max_hp;
+    h.curMp = h.derived.max_mp;
+  }
+  saveGameProgress();
+  showScene('town');
+  document.getElementById('townBanner').textContent = bannerText;
+  renderTown();
+}
+
+function renderTown() {
+  document.getElementById('vaultMatBadge').textContent = `📦 公會倉庫：${guildVault.materials} 界門材料`;
+  document.getElementById('vaultFruitBadge').textContent = `🍎 庫存靈果：${guildVault.fruits}`;
+  document.getElementById('vaultClearBadge').textContent = `👑 層主討伐：${guildVault.bossClears} 次`;
+  document.getElementById('townRosterTitle').textContent = `公會成員與編隊（${guildRoster.length} / ${MAX_GUILD_ROSTER}）`;
+
+  const enterBtn = document.getElementById('btnTownEnterGate');
+  enterBtn.disabled = playerSquad.length !== 5;
+  enterBtn.querySelector('.town-card-desc').innerHTML = playerSquad.length === 5
+    ? '第 1 區《幽暗森林》・第 1 層《密林外圍》<br/>全隊滿血滿魔出征 13 階爬塔'
+    : `出戰小隊未滿 5 人（目前 ${playerSquad.length} / 5），請先於「公會成員與編隊」挑選成員`;
+
+  const grid = document.getElementById('townSquadGrid');
+  grid.innerHTML = playerSquad.map(h => {
+    const sks = h.skills
+      .map(s => `<span class="skill-tag" data-skill-tip="${formatSkillTooltip(s).replace(/"/g, '&quot;')}">${s.name}</span>`)
+      .join('');
+    return `
+      <div class="town-hero-mini">
+        <div class="town-hero-mini-top">
+          <img src="${h.sprite}" alt="${h.name}" />
+          <div>
+            <div style="font-weight:bold;">${h.name}</div>
+            <div style="font-size:11px; color:#9eb09b;"><span class="${h.potentialGrade.cls}">${h.potentialGrade.label}</span> ｜ HP ${h.derived.max_hp}</div>
+          </div>
+        </div>
+        <div style="font-size:11px; color:#cfe0cc;">戰術：${BEHAVIOR_LABELS[h.behaviorMode] || h.behaviorMode}</div>
+        <div class="tag-row">${sks}</div>
+      </div>
+    `;
+  }).join('');
+  bindSkillTooltips(grid);
+}
+
+// ================= GUILD ROSTER & SQUAD BUILDER MODAL (MAX 30 + RENAME) =================
+function openRosterModal() {
+  renderRosterModal();
+  document.getElementById('rosterModal').classList.add('open');
+}
+
+function renderRosterModal() {
+  document.getElementById('rosterModalTitle').textContent = `👥 公會成員與編隊（${guildRoster.length} / ${MAX_GUILD_ROSTER} 人）`;
+  document.getElementById('rosterActiveCount').textContent = String(playerSquad.length);
+  document.getElementById('rosterFruitInfo').textContent = guildVault.fruits > 0
+    ? `🍎 倉庫靈果：${guildVault.fruits} 顆（可直接點選成員餵食）`
+    : '🍎 倉庫靈果：0 顆';
+
+  const activeIds = new Set(playerSquad.map(h => h.id));
+  document.getElementById('rosterActiveChips').innerHTML = playerSquad.map(h => `
+    <div class="squad-chip" style="background:#3a4f38; color:#fff;">
+      <img src="${h.sprite}" alt="${h.name}" />
+      <span>${h.name}</span>
+      <button class="pixel-btn sm btn-roster-remove" data-hid="${h.id}" style="padding:1px 5px;margin-left:2px;">✕</button>
+    </div>
+  `).join('') || '<span style="font-size:12px; color:#6b5539;">尚未指派任何出戰隊員</span>';
+
+  document.querySelectorAll('.btn-roster-remove').forEach(b => {
+    b.addEventListener('click', () => {
+      playerSquad = playerSquad.filter(h => h.id !== b.dataset.hid);
+      renderRosterModal();
+      renderTown();
+    });
+  });
+
+  const grid = document.getElementById('rosterGrid');
+  grid.innerHTML = guildRoster.map(h => {
+    const inSquad = activeIds.has(h.id);
+    const evAllocated = STAT_KEYS.reduce((s, k) => s + (h.evStats?.[k] || 0), 0);
+    const statLine = STAT_KEYS.map(k => {
+      const tot = (h.baseStats[k] || 0) + (h.evStats?.[k] || 0);
+      const ev = h.evStats?.[k] || 0;
+      const canPlus = (h.evUnspent || 0) > 0 && ev < 25 && tot < 100;
+      return `<span>${k}:${tot}${ev > 0 ? `<b style="color:#2d6a2e;">(+${ev})</b>` : ''}${canPlus ? `<button class="roster-rename-btn btn-ev-plus" data-hid="${h.id}" data-stat="${k}" style="margin-left:2px;padding:0 4px;">+</button>` : ''}</span>`;
+    }).join(' ');
+    const persTags = h.personalities
+      .map(p => `<span class="pers-tag ${p.rare ? 'rare' : ''}" style="cursor:help;" data-skill-tip="${(`【${p.name}】\n${p.desc || ''}`).replace(/"/g, '&quot;')}">${p.name}</span>`)
+      .join('');
+    const skTags = h.skills
+      .map(s => `<span class="skill-tag" data-skill-tip="${formatSkillTooltip(s).replace(/"/g, '&quot;')}">${s.name}</span>`)
+      .join('');
+
+    return `
+      <div class="roster-card ${inSquad ? 'in-squad' : ''}">
+        <div class="roster-card-head">
+          <img src="${h.sprite}" alt="${h.name}" />
+          <div style="flex:1;">
+            <div class="roster-name-row">
+              <span>${h.name}</span>
+              <button class="roster-rename-btn" data-hid="${h.id}" title="自由修改名字">✏️ 改名</button>
+            </div>
+            <div style="font-size:11px; color:#5a452e;">
+              <span class="${h.potentialGrade.cls}" style="background:#242d25;padding:1px 5px;border-radius:3px;">${h.potentialGrade.label}</span>
+              ｜ HP ${h.derived.max_hp} ｜ 速 ${h.derived.ctb_speed}
+              ${(h.evUnspent || 0) > 0 ? `<b style="color:#8a4b08;"> ｜ ✨可配點 ${h.evUnspent}</b>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="roster-stat-line">${statLine}</div>
+        <div class="tag-row">${persTags}</div>
+        <div class="tag-row">${skTags}</div>
+        <div class="roster-actions">
+          <button class="pixel-btn sm ${inSquad ? '' : 'gold'} btn-roster-toggle" data-hid="${h.id}" ${!inSquad && playerSquad.length >= 5 ? 'disabled' : ''}>
+            ${inSquad ? '移出出戰小隊' : '編入出戰小隊'}
+          </button>
+          ${evAllocated > 0 ? `<button class="pixel-btn sm btn-ev-respec" data-hid="${h.id}">↺ 免費洗點</button>` : ''}
+          ${guildVault.fruits > 0 ? `<button class="pixel-btn sm btn-roster-fruit" data-hid="${h.id}">🍎 靈果 (+3)</button>` : ''}
+          ${!inSquad && guildRoster.length > 5 ? `<button class="pixel-btn sm btn-roster-fire" data-hid="${h.id}" style="margin-left:auto;">解雇</button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  grid.querySelectorAll('.btn-ev-plus').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const h = guildRoster.find(x => x.id === btn.dataset.hid);
+      if (h && allocateEvPoint(h, btn.dataset.stat)) {
+        renderRosterModal();
+        renderTown();
+      }
+    });
+  });
+
+  grid.querySelectorAll('.btn-ev-respec').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const h = guildRoster.find(x => x.id === btn.dataset.hid);
+      if (h && respecEvPoints(h)) {
+        renderRosterModal();
+        renderTown();
+      }
+    });
+  });
+
+  grid.querySelectorAll('.roster-rename-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const h = guildRoster.find(x => x.id === btn.dataset.hid);
+      if (!h) return;
+      const next = window.prompt('請輸入新的角色名稱（最多 10 字，登錄幽靈小隊時將自動匿名顯示為「陌生冒險家」）：', h.name);
+      if (next && next.trim()) {
+        h.name = next.trim().slice(0, 10);
+        renderRosterModal();
+        renderTown();
+      }
+    });
+  });
+
+  grid.querySelectorAll('.btn-roster-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const h = guildRoster.find(x => x.id === btn.dataset.hid);
+      if (!h) return;
+      if (playerSquad.some(x => x.id === h.id)) {
+        playerSquad = playerSquad.filter(x => x.id !== h.id);
+      } else if (playerSquad.length < 5) {
+        playerSquad.push(h);
+      }
+      renderRosterModal();
+      renderTown();
+    });
+  });
+
+  grid.querySelectorAll('.btn-roster-fruit').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (guildVault.fruits <= 0) return;
+      const h = guildRoster.find(x => x.id === btn.dataset.hid);
+      if (!h) return;
+      guildVault.fruits--;
+      const topStat = STAT_KEYS.reduce((a, b) => (h.baseStats[a] >= h.baseStats[b] ? a : b));
+      h.baseStats[topStat] = Math.min(100, h.baseStats[topStat] + 3);
+      h.derived = computeCombatStats(h.baseStats);
+      h.hp = h.derived.max_hp;
+      h.curMp = h.derived.max_mp;
+      document.getElementById('townBanner').textContent = `🍎 ${h.name} 服下了【界門靈果】，${topStat} 永久 +3！`;
+      renderRosterModal();
+      renderTown();
+    });
+  });
+
+  grid.querySelectorAll('.btn-roster-fire').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const h = guildRoster.find(x => x.id === btn.dataset.hid);
+      if (!h || playerSquad.some(x => x.id === h.id)) return;
+      if (window.confirm(`確定要讓 ${h.name} 離開公會名冊嗎？`)) {
+        guildRoster = guildRoster.filter(x => x.id !== h.id);
+        renderRosterModal();
+        renderTown();
+      }
+    });
+  });
+
+  bindSkillTooltips(grid);
+}
+
+/** Serialize active 5-hero squad for offline PvP Ghost Registry (strictly anonymized). */
+export function buildAnonymizedGhostBlueprint(squad) {
+  return {
+    squad_stat_sum: squad.reduce((acc, h) => acc + STAT_KEYS.reduce((s, k) => s + h.baseStats[k], 0), 0),
+    members: squad.map(h => ({
+      name: '陌生冒險家',
+      sprite: h.sprite,
+      baseStats: { ...h.baseStats },
+      behaviorMode: h.behaviorMode,
+      gambits: h.gambits,
+      reserveApWhenReady: !!h.reserveApWhenReady,
+      skills: h.skills,
+    })),
+  };
+}
+
+document.getElementById('btnTownEnterGate').addEventListener('click', () => {
+  if (playerSquad.length === 5) {
+    saveGameProgress();
+    startNewFloorRun();
+  }
+});
+document.getElementById('btnResetSave').addEventListener('click', () => {
+  if (window.confirm('確定要清除目前公會存檔，從富二代逃家序章重新開始嗎？')) {
+    localStorage.removeItem(SAVE_KEY);
+    window.location.reload();
+  }
+});
+document.getElementById('btnTownRoster').addEventListener('click', openRosterModal);
+  document.getElementById('btnCloseRoster').addEventListener('click', () => {
+    document.getElementById('rosterModal').classList.remove('open');
+    saveGameProgress();
+    renderTown();
+  });
+document.getElementById('btnTownGambit').addEventListener('click', openGambitEditor);
+document.getElementById('btnTownTavern').addEventListener('click', () => openTavern(true));
+
+// ================= SCENE 3: HORIZONTAL 13-STAGE TOWER MAP =================
+function buildFloor1Graph() {
+  // 13 columns (index 0..12 => stage 1..13)
+  const cols = [];
+  const laneYs = [110, 225, 340];
+  const colSpacing = 102;
+  const startX = 68;
+
+  for (let c = 0; c < 13; c++) {
+    const x = startX + c * colSpacing;
+    if (c === 11) {
+      // Stage 12: Fixed Safe Campfire
+      cols.push([{ id: 'n_11_1', col: 11, lane: 1, x, y: laneYs[1], type: 'safe_camp', label: '安全營火', icon: '🔥', next: ['n_12_1'] }]);
+      continue;
+    }
+    if (c === 12) {
+      // Stage 13: Floor 1 Mini-Boss
+      cols.push([{ id: 'n_12_1', col: 12, lane: 1, x, y: laneYs[1], type: 'boss', label: '誓木狂犬', icon: '👑', next: [] }]);
+      continue;
+    }
+
+    const colNodes = [];
+    for (let lane = 0; lane < 3; lane++) {
+      let type = 'battle';
+      if (c === 0) {
+        type = 'battle';
+      } else {
+        const r = Math.random();
+        if (c >= 4) {
+          if (r < 0.34) type = 'battle';
+          else if (r < 0.62) type = 'event';
+          else if (r < 0.82) type = 'elite';
+          else type = 'campfire';
+        } else {
+          type = r < 0.58 ? 'battle' : 'event';
+        }
+      }
+      // Guarantee at least 1 event or campfire on col 10 (stage 11)
+      const meta = {
+        battle: { icon: '⚔️', label: '魔物' },
+        elite: { icon: '💀', label: '菁英' },
+        event: { icon: '❓', label: '事件' },
+        campfire: { icon: '🔥', label: '營火' },
+      }[type];
+      colNodes.push({
+        id: `n_${c}_${lane}`,
+        col: c,
+        lane,
+        x,
+        y: laneYs[lane] + (Math.random() * 14 - 7),
+        type,
+        icon: meta.icon,
+        label: meta.label,
+        next: [],
+      });
+    }
+    cols.push(colNodes);
+  }
+
+  // Wire branching paths cleanly from col c -> col c+1
+  for (let c = 0; c < 11; c++) {
+    const cur = cols[c];
+    const nxt = cols[c + 1];
+    if (c === 10) {
+      for (const n of cur) n.next = ['n_11_1'];
+      continue;
+    }
+    for (const n of cur) {
+      // Always connect straight ahead
+      n.next.push(nxt[n.lane].id);
+      // Optionally branch to adjacent lane
+      if (n.lane > 0 && Math.random() < 0.45) n.next.push(nxt[n.lane - 1].id);
+      if (n.lane < 2 && Math.random() < 0.45) n.next.push(nxt[n.lane + 1].id);
+    }
+  }
+
+  return cols;
+}
+
+function startNewFloorRun() {
+  towerGraph = buildFloor1Graph();
+  currentNodeId = null;
+  visitedNodeIds = new Set();
+  usedEventIds = new Set();
+  showedFirstPrepPrompt = false;
+  runBag = {
+    materials: 0,
+    fruits: 0,
+    materialBonusPct: 0,
+    nextBattleFirstStrike: false,
+    nextBattleAmbushPenalty: false,
+    nextBattleEnemyRootPoison: false,
+    nextBattleBleedTurns: 0,
+    nextBattlePoisonStacks: 0,
+    nextCampfireSafe: false,
+  };
+  for (const h of playerSquad) {
+    h.hp = h.derived.max_hp;
+    h.curMp = h.derived.max_mp;
+  }
+  showScene('map');
+  renderTowerMap();
+}
+
+function getAvailableNodeIds() {
+  if (!currentNodeId) {
+    return new Set(towerGraph[0].map(n => n.id));
+  }
+  for (const col of towerGraph) {
+    const found = col.find(n => n.id === currentNodeId);
+    if (found) return new Set(found.next);
+  }
+  return new Set();
+}
+
+function getNodeById(id) {
+  for (const col of towerGraph) {
+    const f = col.find(n => n.id === id);
+    if (f) return f;
+  }
+  return null;
+}
+
+function renderTowerMap() {
+  const avail = getAvailableNodeIds();
+  const curNode = currentNodeId ? getNodeById(currentNodeId) : null;
+  const stepNum = curNode ? curNode.col + 1 : 0;
+
+  document.getElementById('mapStepBadge').textContent = `第 ${stepNum} / 13 階`;
+  document.getElementById('bagMatBadge').textContent = `📦 界門材料：${runBag.materials}`;
+  const fruitEl = document.getElementById('bagFruitBadge');
+  fruitEl.style.display = runBag.fruits > 0 ? 'inline-block' : 'none';
+  fruitEl.textContent = `🍎 界門靈果：${runBag.fruits}`;
+
+  const buffs = [];
+  if (runBag.nextBattleFirstStrike) buffs.push('⚡ 下戰先手');
+  if (runBag.nextBattleEnemyRootPoison) buffs.push('🌿 毒藤埋伏');
+  if (runBag.nextBattleBleedTurns > 0) buffs.push('🩸 流血負傷');
+  if (runBag.nextBattlePoisonStacks > 0) buffs.push('☠️ 餘毒未清');
+  const buffEl = document.getElementById('bagBuffBadge');
+  buffEl.style.display = buffs.length > 0 ? 'inline-block' : 'none';
+  buffEl.textContent = buffs.join(' ｜ ');
+
+  // Draw SVG edges
+  const svg = document.getElementById('towerMapSvg');
+  let linesHtml = '';
+  for (const col of towerGraph) {
+    for (const n of col) {
+      for (const tid of n.next) {
+        const tn = getNodeById(tid);
+        if (!tn) continue;
+        const isActiveEdge = n.id === currentNodeId && avail.has(tid);
+        const isDoneEdge = visitedNodeIds.has(n.id) && visitedNodeIds.has(tid);
+        const stroke = isActiveEdge ? '#e6b85c' : isDoneEdge ? '#62b36a' : '#3a4a3c';
+        const width = isActiveEdge ? 3.5 : isDoneEdge ? 2.5 : 2;
+        const dash = isActiveEdge ? '6,4' : 'none';
+        linesHtml += `<line x1="${n.x}" y1="${n.y}" x2="${tn.x}" y2="${tn.y}" stroke="${stroke}" stroke-width="${width}" stroke-dasharray="${dash}" />`;
+      }
+    }
+  }
+  svg.innerHTML = linesHtml;
+
+  // Draw column headers + node buttons
+  const nodesWrap = document.getElementById('towerMapNodes');
+  let html = '';
+  for (let c = 0; c < towerGraph.length; c++) {
+    const col = towerGraph[c];
+    html += `<div class="stage-col-label" style="left:${col[0].x}px;">第 ${c + 1} 階</div>`;
+    for (const n of col) {
+      const isAvail = avail.has(n.id);
+      const isVisited = visitedNodeIds.has(n.id);
+      const isCurrent = n.id === currentNodeId;
+      const cls = [
+        'map-node',
+        n.type === 'boss' ? 'boss' : '',
+        n.type === 'safe_camp' ? 'safe' : '',
+        isCurrent ? 'current' : isVisited ? 'visited' : isAvail ? 'available' : 'locked',
+      ].filter(Boolean).join(' ');
+      html += `
+        <button class="${cls}" data-nid="${n.id}" style="left:${n.x}px; top:${n.y}px;" ${isAvail ? '' : 'disabled'}>
+          <span>${isVisited && !isCurrent ? '✓' : n.icon}</span>
+          <span class="node-sub">${n.label}</span>
+        </button>
+      `;
+    }
+  }
+  nodesWrap.innerHTML = html;
+
+  nodesWrap.querySelectorAll('.map-node.available').forEach(btn => {
+    btn.addEventListener('click', () => enterTowerNode(btn.dataset.nid));
+  });
+
+  // Squad HP/MP strip
+  document.getElementById('mapSquadStrip').innerHTML = playerSquad.map(h => {
+    const hpPct = Math.round((h.hp / h.derived.max_hp) * 100);
+    const mpPct = Math.round((h.curMp / h.derived.max_mp) * 100);
+    return `
+      <div class="strip-hero">
+        <img src="${h.sprite}" alt="${h.name}" />
+        <div>
+          <div style="font-weight:bold;">${h.name} <span style="color:#9eb09b;font-weight:normal;">${h.hp}/${h.derived.max_hp}</span></div>
+          <div class="strip-bars">
+            <div class="mini-bar"><div class="mini-bar-fill hp" style="width:${hpPct}%"></div></div>
+            <div class="mini-bar"><div class="mini-bar-fill mp" style="width:${mpPct}%"></div></div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function enterTowerNode(nid) {
+  const node = getNodeById(nid);
+  if (!node) return;
+  activeNode = node;
+  currentNodeId = node.id;
+  visitedNodeIds.add(node.id);
+
+  if (node.type === 'battle' || node.type === 'elite' || node.type === 'boss') {
+    startNodeBattle(node);
+  } else if (node.type === 'campfire' || node.type === 'safe_camp') {
+    const isSafe = node.type === 'safe_camp' || runBag.nextCampfireSafe;
+    if (runBag.nextCampfireSafe && node.type === 'campfire') runBag.nextCampfireSafe = false;
+    currentCampfireIsSafe = isSafe;
+    // Stage 1 Campfire Arrival Check (12% Ghost Squad encounter, 0% on Safe Campfire)
+    if (!isSafe && npcGhostSquads.length > 0 && Math.random() < 0.12) {
+      openGhostEncounterModal('before_rest');
+    } else {
+      openCampfireModal(isSafe);
+    }
+  } else if (node.type === 'event') {
+    openRandomEventModal();
+  }
+}
+
+// ================= CAMPFIRE MODAL =================
+function openCampfireModal(isSafe) {
+  document.getElementById('campTitle').textContent = isSafe ? '🔥 第 12 階・安全休息處' : '🔥 營火休整';
+  document.getElementById('campDesc').textContent = isSafe
+    ? '這裡是層主領域前的安全營地，不會遭到任何突襲。好好休整並調整戰術，迎接第 13 階的【誓木狂犬】！'
+    : '溫暖的營火驅散了密林的寒意。你可以在這裡包紮傷口或調整小隊戰術規則，再繼續深入。';
+  const restBtn = document.getElementById('btnCampRest');
+  restBtn.disabled = false;
+  const fruitBtn = document.getElementById('btnCampFruit');
+  fruitBtn.style.display = runBag.fruits > 0 ? 'block' : 'none';
+  fruitBtn.disabled = false;
+  document.getElementById('campResult').style.display = 'none';
+  document.getElementById('btnCampLeave').style.display = 'inline-block';
+  document.getElementById('campfireModal').classList.add('open');
+}
+
+document.getElementById('btnCampRest').addEventListener('click', () => {
+  for (const h of playerSquad) {
+    h.hp = Math.min(h.derived.max_hp, h.hp + Math.round(h.derived.max_hp * 0.40));
+    h.curMp = Math.min(h.derived.max_mp, h.curMp + Math.round(h.derived.max_mp * 0.50));
+  }
+  document.getElementById('btnCampRest').disabled = true;
+  const res = document.getElementById('campResult');
+  res.style.display = 'block';
+  res.textContent = '✨ 全隊在營火旁休整完畢，回復了 40% 生命與 50% 魔力！';
+  renderTowerMap();
+});
+
+document.getElementById('btnCampGambit').addEventListener('click', () => {
+  openGambitEditor();
+});
+
+document.getElementById('btnCampFruit').addEventListener('click', () => {
+  if (runBag.fruits <= 0) return;
+  runBag.fruits--;
+  const h = playerSquad[0];
+  const topStat = STAT_KEYS.reduce((a, b) => (h.baseStats[a] >= h.baseStats[b] ? a : b));
+  h.baseStats[topStat] = Math.min(100, h.baseStats[topStat] + 3);
+  h.derived = computeCombatStats(h.baseStats);
+  h.hp = Math.min(h.derived.max_hp, h.hp + 30);
+  document.getElementById('btnCampFruit').style.display = runBag.fruits > 0 ? 'block' : 'none';
+  const res = document.getElementById('campResult');
+  res.style.display = 'block';
+  res.textContent = `🍎 ${h.name} 服下了【界門靈果】，${topStat} 永久 +3！`;
+  renderTowerMap();
+});
+
+document.getElementById('btnCampLeave').addEventListener('click', () => {
+  document.getElementById('campfireModal').classList.remove('open');
+  // Stage 2 Campfire Departure Check (12% Ghost Squad encounter, 0% on Safe Campfire)
+  if (!currentCampfireIsSafe && npcGhostSquads.length > 0 && Math.random() < 0.12) {
+    openGhostEncounterModal('after_rest');
+    return;
+  }
+  renderTowerMap();
+});
+
+// ================= GHOST SQUAD PRISONER'S DILEMMA MODAL =================
+function openGhostEncounterModal(phase) {
+  const ghost = npcGhostSquads[Math.floor(Math.random() * npcGhostSquads.length)];
+  pendingGhostEncounter = { ghost, startBattle: false };
+  const titleEl = document.getElementById('ghostTitle');
+  const storyEl = document.getElementById('ghostStory');
+  const optsEl = document.getElementById('ghostOptions');
+  const resEl = document.getElementById('ghostResult');
+  const procBtn = document.getElementById('btnGhostProceed');
+
+  resEl.style.display = 'none';
+  procBtn.style.display = 'none';
+
+  if (phase === 'before_rest') {
+    titleEl.textContent = '🔥 營火異動・發現其他冒險小隊';
+    storyEl.textContent = `剛靠近營火，你們便遠遠察覺火堆旁已有五道陌生身影——${ghost.intro_hint}`;
+    optsEl.innerHTML = `
+      <button class="event-opt" id="btnGhostTurnAway">
+        <div class="opt-title">▸ 趁還沒被發現，悄悄轉身離開</div>
+        <div class="opt-desc">放棄本次營火休整，但零風險、不損失任何材料。</div>
+      </button>
+      <button class="event-opt" id="btnGhostApproach">
+        <div class="opt-title">▸ 靠近營火接觸對方</div>
+        <div class="opt-desc">上前試探對方意圖（進入偷襲／合作／抽身抉擇）。</div>
+      </button>
+    `;
+    document.getElementById('btnGhostTurnAway').addEventListener('click', () => {
+      document.getElementById('ghostModal').classList.remove('open');
+      renderTowerMap();
+    });
+    document.getElementById('btnGhostApproach').addEventListener('click', () => {
+      renderGhostDilemmaChoices(ghost);
+    });
+  } else {
+    titleEl.textContent = '⚠️ 休整結束・陌生冒險小隊逼近';
+    storyEl.textContent = `你們剛收拾好行囊準備起身，林間突然步出另一支五人小隊！${ghost.intro_hint}`;
+    renderGhostDilemmaChoices(ghost);
+  }
+
+  document.getElementById('ghostModal').classList.add('open');
+}
+
+function resolveGhostDoctrine(ghost) {
+  if (ghost.doctrine === 'ambush') return 'ambush';
+  if (ghost.doctrine === 'cooperate') return 'cooperate';
+  // Scout doctrine: ambush if player squad average HP < 70%, otherwise cooperate
+  const avgHpPct = playerSquad.reduce((s, h) => s + h.hp / h.derived.max_hp, 0) / Math.max(1, playerSquad.length);
+  return avgHpPct < 0.70 ? 'ambush' : 'cooperate';
+}
+
+function renderGhostDilemmaChoices(ghost) {
+  const optsEl = document.getElementById('ghostOptions');
+  const resEl = document.getElementById('ghostResult');
+  const procBtn = document.getElementById('btnGhostProceed');
+  optsEl.innerHTML = `
+    <button class="event-opt" data-act="ambush">
+      <div class="opt-title">▸ 先發制人發動偷襲</div>
+      <div class="opt-desc">若對方打算和平相處，我方將奪得先手奇襲優勢；若對方同樣懷有殺意，則正面開戰。</div>
+    </button>
+    <button class="event-opt" data-act="cooperate">
+      <div class="opt-title">▸ 舉手示意，提議和平合作</div>
+      <div class="opt-desc">若雙方互信，和平共享物資並獲得本趟材料收益 +5%；若遭對方暗算，則會陷入被動。</div>
+    </button>
+    <button class="event-opt" data-act="leave">
+      <div class="opt-title">▸ 丟下一成材料，趁機抽身離開</div>
+      <div class="opt-desc">放棄現有 10% 界門材料換取安全脫身，不發生戰鬥。</div>
+    </button>
+  `;
+
+  optsEl.querySelectorAll('.event-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const playerAct = btn.dataset.act;
+      optsEl.querySelectorAll('.event-opt').forEach(b => (b.disabled = true));
+      resEl.style.display = 'block';
+      procBtn.style.display = 'inline-block';
+
+      if (playerAct === 'leave') {
+        const lost = Math.round(runBag.materials * 0.10);
+        runBag.materials = Math.max(0, runBag.materials - lost);
+        resEl.textContent = `你們丟下 ${lost} 份界門材料作為過路費，在對方戒備的目光中順利抽身離開。`;
+        pendingGhostEncounter.startBattle = false;
+        procBtn.textContent = '返回路線圖 ▸';
+        return;
+      }
+
+      const foeAct = resolveGhostDoctrine(ghost);
+      if (playerAct === 'cooperate' && foeAct === 'cooperate') {
+        runBag.materialBonusPct += 5;
+        resEl.textContent = '✨ 雙方放下武器、和平共享了情報與物資！本趟爬塔界門材料收益永久 +5%。';
+        pendingGhostEncounter.startBattle = false;
+        procBtn.textContent = '道別並繼續前行 ▸';
+      } else if (playerAct === 'ambush' && foeAct === 'cooperate') {
+        runBag.nextBattleFirstStrike = true;
+        resEl.textContent = '⚡ 對方毫無防備，你們的奇襲大獲成功！我方全員開戰獲得先手拉條優勢！';
+        pendingGhostEncounter.startBattle = true;
+        procBtn.textContent = '發動奇襲戰 ⚔️';
+      } else if (playerAct === 'cooperate' && foeAct === 'ambush') {
+        runBag.nextBattleAmbushPenalty = true;
+        resEl.textContent = '💥 對方假意靠近竟突然暴起偷襲！我方措手不及，開戰陷入先手劣勢！';
+        pendingGhostEncounter.startBattle = true;
+        procBtn.textContent = '倉促迎戰 ⚔️';
+      } else {
+        resEl.textContent = '⚔️ 雙方同時識破彼此殺意，劍拔弩張，立刻展開 5v5 正面對決！';
+        pendingGhostEncounter.startBattle = true;
+        procBtn.textContent = '正面開戰 ⚔️';
+      }
+    });
+  });
+}
+
+document.getElementById('btnGhostProceed').addEventListener('click', () => {
+  document.getElementById('ghostModal').classList.remove('open');
+  if (pendingGhostEncounter && pendingGhostEncounter.startBattle) {
+    const ghost = pendingGhostEncounter.ghost;
+    pendingGhostEncounter = null;
+    startNodeBattle({ ...activeNode, type: 'ghost', label: '陌生冒險小隊遭遇戰', ghostSquad: ghost });
+  } else {
+    pendingGhostEncounter = null;
+    renderTowerMap();
+  }
+});
+
+// ================= RANDOM EVENT MODAL =================
+async function openRandomEventModal() {
+  const pool = eventManifest.filter(e => !usedEventIds.has(e.event_id));
+  const pick = (pool.length > 0 ? pool : eventManifest)[Math.floor(Math.random() * (pool.length || eventManifest.length))];
+  if (!pick) { renderTowerMap(); return; }
+  usedEventIds.add(pick.event_id);
+
+  const res = await fetch(pick.path);
+  const ev = await res.json();
+
+  document.getElementById('evTitle').textContent = `❓ ${ev.title}`;
+  document.getElementById('evStory').textContent = ev.story;
+  const spBox = document.getElementById('evSpriteBox');
+  if (ev.sprite) {
+    spBox.style.display = 'flex';
+    document.getElementById('evSpriteImg').src = ev.sprite;
+  } else {
+    spBox.style.display = 'none';
+  }
+
+  const resEl = document.getElementById('evResult');
+  resEl.style.display = 'none';
+  const closeBtn = document.getElementById('btnCloseEvent');
+  closeBtn.style.display = 'none';
+  pendingAfterEventBattle = null;
+
+  // Roll 2 distinct dynamic stat locks if event defines dynamic_lock_pool (e.g. Arcane Box)
+  let rolledLocks = [];
+  if (Array.isArray(ev.dynamic_lock_pool) && ev.dynamic_lock_pool.length >= 2) {
+    const shuffled = [...ev.dynamic_lock_pool].sort(() => Math.random() - 0.5);
+    rolledLocks = shuffled.slice(0, 2);
+  }
+  const STAT_ZH = { STR: '力量 STR', AGI: '敏捷 AGI', CON: '體質 CON', PER: '感知 PER', MAG: '魔力 MAG', CHA: '魅力 CHA' };
+
+  const optsEl = document.getElementById('evOptions');
+  let lockIdx = 0;
+  optsEl.innerHTML = ev.options.map((o, i) => {
+    let label = o.label;
+    let desc = o.desc || '';
+    let disabledAttr = '';
+
+    if ((o.dynamic_lock || o.id === 'lock_a' || o.id === 'lock_b') && rolledLocks[lockIdx]) {
+      const lock = rolledLocks[lockIdx++];
+      const lockTitle = o.id === 'lock_a' ? '解除共鳴鎖 A' : o.id === 'lock_b' ? '解除共鳴鎖 B' : o.label;
+      // Scale threshold gently for Floor 1 starter squads (Floor 1 = 0.65x of endgame 55/95)
+      if (lock.stat) {
+        const req = Math.round(lock.min * 0.65);
+        const bestHero = [...playerSquad].sort((a, b) => (b.baseStats[lock.stat] || 0) - (a.baseStats[lock.stat] || 0))[0];
+        const bestVal = bestHero ? (bestHero.baseStats[lock.stat] || 0) : 0;
+        const pass = bestVal >= req;
+        label = `${lockTitle}【要求：${STAT_ZH[lock.stat] || lock.stat} ≥ ${req}】`;
+        desc = pass
+          ? `✅ 達標（${bestHero.name} ${bestVal} ≥ ${req}）— 可無傷開啟封印箱取得【界門靈果 × 1】。`
+          : `❌ 未達標（全隊最高 ${bestHero ? bestHero.name : ''} ${bestVal} / ${req}）— 無法與此鎖共鳴。`;
+        if (!pass) disabledAttr = 'disabled';
+      } else if (Array.isArray(lock.stats)) {
+        const req = Math.round(lock.min_sum * 0.65);
+        const [s1, s2] = lock.stats;
+        const bestHero = [...playerSquad].sort(
+          (a, b) => ((b.baseStats[s1] || 0) + (b.baseStats[s2] || 0)) - ((a.baseStats[s1] || 0) + (a.baseStats[s2] || 0))
+        )[0];
+        const bestVal = bestHero ? ((bestHero.baseStats[s1] || 0) + (bestHero.baseStats[s2] || 0)) : 0;
+        const pass = bestVal >= req;
+        label = `${lockTitle}【要求：${s1} + ${s2} ≥ ${req}】`;
+        desc = pass
+          ? `✅ 達標（${bestHero.name} ${bestVal} ≥ ${req}）— 可無傷開啟封印箱取得【界門靈果 × 1】。`
+          : `❌ 未達標（全隊最高 ${bestHero ? bestHero.name : ''} ${bestVal} / ${req}）— 無法與此鎖共鳴。`;
+        if (!pass) disabledAttr = 'disabled';
+      }
+    }
+
+    return `
+      <button class="event-opt" data-idx="${i}" ${disabledAttr}>
+        <div class="opt-title">▸ ${label}</div>
+        <div class="opt-desc">${desc}</div>
+      </button>
+    `;
+  }).join('');
+
+  optsEl.querySelectorAll('.event-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const opt = ev.options[Number(btn.dataset.idx)];
+      optsEl.querySelectorAll('.event-opt').forEach(b => (b.disabled = true));
+      const outcomeText = applyEventEffects(opt);
+      resEl.style.display = 'block';
+      resEl.textContent = outcomeText;
+      closeBtn.style.display = 'inline-block';
+      closeBtn.textContent = pendingAfterEventBattle ? '迎戰強敵 ⚔️' : '繼續前行 ▸';
+      renderTowerMap();
+    });
+  });
+
+  document.getElementById('eventModal').classList.add('open');
+}
+
+function applyEventEffects(opt) {
+  const msgs = [];
+  for (const ef of opt.effects || []) {
+    if (ef.type === 'heal_team') {
+      for (const h of playerSquad) {
+        h.hp = Math.min(h.derived.max_hp, h.hp + Math.round(h.derived.max_hp * (ef.hp_pct || 0.2)));
+        h.curMp = Math.min(h.derived.max_mp, h.curMp + Math.round(h.derived.max_mp * (ef.mp_pct || 0.2)));
+      }
+      msgs.push('全隊恢復了不少體力與魔力。');
+    } else if (ef.type === 'team_hp_cost' || ef.type === 'damage_party_current_hp') {
+      for (const h of playerSquad) {
+        h.hp = Math.max(1, h.hp - Math.round(h.hp * (ef.pct || 0.15)));
+      }
+      msgs.push('小隊在過程中受了點輕傷。');
+    } else if (ef.type === 'gain_materials') {
+      const gain = ef.tier === 'large' ? 18 : ef.tier === 'medium' ? 10 : 5;
+      runBag.materials += gain;
+      msgs.push(`獲得了 ${gain} 份界門材料。`);
+    } else if (ef.type === 'gain_item' || ef.type === 'gain_loot_item') {
+      if (ef.item_id === 'gate_spirit_fruit' || ef.item_id === 'item_gate_fruit') {
+        runBag.fruits += (ef.qty || 1);
+        msgs.push('獲得了【界門靈果 × 1】（可在營火處服用或帶回公會）。');
+      } else {
+        runBag.materials += 8;
+        msgs.push('將發現的特殊戰利品妥善收入行囊。');
+      }
+    } else if (ef.type === 'team_buff_next_battle') {
+      runBag.nextBattleEnemyRootPoison = true;
+      msgs.push('已備妥毒藤陷阱，下一場魔物戰開局將直接纏住敵群！');
+    } else if (ef.type === 'team_debuff_pve') {
+      runBag.nextBattlePoisonStacks += (ef.stacks || 2);
+      msgs.push('泉水隱含毒性，下一場戰鬥開局會承受中毒。');
+    } else if (ef.type === 'start_battle') {
+      if (ef.encounter_id === 'enc_crystal_frog') {
+        pendingAfterEventBattle = 'crystal_frog';
+        msgs.push('結晶蛙正要溜走，快展開包圍攔截！');
+      } else {
+        pendingAfterEventBattle = ef.encounter_id === 'enc_scissor_hand' ? 'elite' : 'battle';
+        if (ef.ally_ctb_bonus) runBag.nextBattleFirstStrike = true;
+        msgs.push('林間殺氣逼近，立刻擺開陣型迎戰！');
+      }
+    }
+  }
+  return opt.result_text || (msgs.length > 0 ? msgs.join(' ') : '你們整理好裝備，平靜地繼續深入密林。');
+}
+
+document.getElementById('btnCloseEvent').addEventListener('click', () => {
+  document.getElementById('eventModal').classList.remove('open');
+  if (pendingAfterEventBattle) {
+    const type = pendingAfterEventBattle;
+    pendingAfterEventBattle = null;
+    const lbl = type === 'crystal_frog' ? '結晶蛙攔截戰' : type === 'elite' ? '事件突襲・菁英' : '事件遭遇戰';
+    startNodeBattle({ ...activeNode, type, label: lbl });
+  } else {
+    renderTowerMap();
+  }
+});
+
+// ================= GAMBIT EDITOR MODAL (#4) =================
+function openGambitEditor() {
+  if (playerSquad.length === 0) return;
+  if (gambitActiveHeroIdx >= playerSquad.length) gambitActiveHeroIdx = 0;
+  renderGambitEditor();
+  document.getElementById('gambitModal').classList.add('open');
+}
+
+function renderGambitEditor() {
+  const tabsEl = document.getElementById('gambitHeroTabs');
+  tabsEl.innerHTML = playerSquad.map((h, i) => `
+    <button class="gambit-tab ${i === gambitActiveHeroIdx ? 'active' : ''}" data-idx="${i}">${h.name}</button>
+  `).join('');
+  tabsEl.querySelectorAll('.gambit-tab').forEach(b => {
+    b.addEventListener('click', () => {
+      gambitActiveHeroIdx = Number(b.dataset.idx);
+      renderGambitEditor();
+    });
+  });
+
+  const h = playerSquad[gambitActiveHeroIdx];
+  const bodyEl = document.getElementById('gambitEditorBody');
+
+  const modeOpts = Object.entries(BEHAVIOR_LABELS)
+    .map(([k, v]) => `<option value="${k}" ${h.behaviorMode === k ? 'selected' : ''}>${v}</option>`)
+    .join('');
+
+  const rulesHtml = (h.gambits || []).map((r, ri) => {
+    const curSk = h.skills.find(s => s.id === r.skillId) || h.skills[0];
+    const allySk = isAllySupportSkill(curSk);
+    const condPool = allySk ? ALLY_GAMBIT_CONDITIONS : ENEMY_GAMBIT_CONDITIONS;
+    const tgtPool = allySk ? ALLY_GAMBIT_TARGETS : ENEMY_GAMBIT_TARGETS;
+    if (!condPool.some(c => c.id === r.condition)) r.condition = condPool[0].id;
+    if (!tgtPool.some(t => t.id === r.target)) r.target = tgtPool[0].id;
+
+    const skOpts = h.skills.map(s => `<option value="${s.id}" ${r.skillId === s.id ? 'selected' : ''}>${s.name}</option>`).join('');
+    const condOpts = condPool.map(c => `<option value="${c.id}" ${r.condition === c.id ? 'selected' : ''}>${c.label}</option>`).join('');
+    const tgtOpts = tgtPool.map(t => `<option value="${t.id}" ${r.target === t.id ? 'selected' : ''}>${t.label}</option>`).join('');
+    const tipAttr = formatSkillTooltip(curSk).replace(/"/g, '&quot;');
+    const shortInfo = curSk ? `${curSk.ap || 1} AP${curSk.mp ? ` / ${curSk.mp} MP` : ''}${curSk.cd ? ` / CD ${curSk.cd}` : ''}｜射程 ${curSk.range || 1}：${curSk.desc || ''}` : '';
+    return `
+      <div class="gambit-row" data-ri="${ri}">
+        <input type="checkbox" class="g-enable" ${r.enabled ? 'checked' : ''} title="啟用規則" />
+        <select class="g-skill" data-skill-tip="${tipAttr}">${skOpts}</select>
+        <select class="g-cond">${condOpts}</select>
+        <select class="g-tgt">${tgtOpts}</select>
+        <div style="display:flex;gap:3px;">
+          <button class="pixel-btn sm g-up" ${ri === 0 ? 'disabled' : ''}>▲</button>
+          <button class="pixel-btn sm g-down" ${ri === h.gambits.length - 1 ? 'disabled' : ''}>▼</button>
+        </div>
+        <div class="gambit-skill-note">${shortInfo}</div>
+      </div>
+    `;
+  }).join('');
+
+  bodyEl.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div>
+        <b>走位傾向：</b>
+        <select id="gambitModeSel" class="pixel-select" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;">${modeOpts}</select>
+      </div>
+      <label style="cursor:pointer;">
+        <input type="checkbox" id="gambitReserveAp" ${h.reserveApWhenReady ? 'checked' : ''} />
+        技能冷卻就緒時保留 AP（不隨意普攻）
+      </label>
+    </div>
+    <div id="gambitBehaviorDesc" class="behavior-desc-box">${BEHAVIOR_DESCS[h.behaviorMode] || ''}</div>
+    <div style="font-size:12px; color:#5a452e;">由上而下依序判斷（先選技能 ➔ 觸發條件 ➔ 對應目標）：</div>
+    ${rulesHtml}
+  `;
+
+  document.getElementById('gambitModeSel').addEventListener('change', e => {
+    h.behaviorMode = e.target.value;
+    document.getElementById('gambitBehaviorDesc').textContent = BEHAVIOR_DESCS[h.behaviorMode] || '';
+    syncLiveBattleGambits(h);
+  });
+  document.getElementById('gambitReserveAp').addEventListener('change', e => {
+    h.reserveApWhenReady = e.target.checked;
+    syncLiveBattleGambits(h);
+  });
+  bodyEl.querySelectorAll('.gambit-row').forEach(row => {
+    const ri = Number(row.dataset.ri);
+    row.querySelector('.g-enable').addEventListener('change', e => { h.gambits[ri].enabled = e.target.checked; syncLiveBattleGambits(h); });
+    row.querySelector('.g-cond').addEventListener('change', e => { h.gambits[ri].condition = e.target.value; syncLiveBattleGambits(h); });
+    row.querySelector('.g-tgt').addEventListener('change', e => { h.gambits[ri].target = e.target.value; syncLiveBattleGambits(h); });
+    row.querySelector('.g-skill').addEventListener('change', e => {
+      const nextSk = h.skills.find(s => s.id === e.target.value);
+      h.gambits[ri].skillId = e.target.value;
+      const allySk = isAllySupportSkill(nextSk);
+      const condPool = allySk ? ALLY_GAMBIT_CONDITIONS : ENEMY_GAMBIT_CONDITIONS;
+      const tgtPool = allySk ? ALLY_GAMBIT_TARGETS : ENEMY_GAMBIT_TARGETS;
+      if (!condPool.some(c => c.id === h.gambits[ri].condition)) h.gambits[ri].condition = condPool[0].id;
+      if (!tgtPool.some(t => t.id === h.gambits[ri].target)) h.gambits[ri].target = tgtPool[0].id;
+      syncLiveBattleGambits(h);
+      renderGambitEditor();
+    });
+    row.querySelector('.g-up').addEventListener('click', () => {
+      if (ri > 0) {
+        [h.gambits[ri - 1], h.gambits[ri]] = [h.gambits[ri], h.gambits[ri - 1]];
+        syncLiveBattleGambits(h);
+        renderGambitEditor();
+      }
+    });
+    row.querySelector('.g-down').addEventListener('click', () => {
+      if (ri < h.gambits.length - 1) {
+        [h.gambits[ri + 1], h.gambits[ri]] = [h.gambits[ri], h.gambits[ri + 1]];
+        syncLiveBattleGambits(h);
+        renderGambitEditor();
+      }
+    });
+  });
+  bindSkillTooltips(bodyEl);
+}
+
+function syncLiveBattleGambits(hero) {
+  if (!battle) return;
+  const u = battle.getUnit(hero.id);
+  if (u) {
+    u.behaviorMode = hero.behaviorMode;
+    u.gambits = hero.gambits;
+    u.reserveApWhenReady = hero.reserveApWhenReady;
+  }
+}
+
+document.getElementById('btnMapGambit').addEventListener('click', openGambitEditor);
+document.getElementById('btnEditGambit').addEventListener('click', openGambitEditor);
+document.getElementById('btnCloseGambit').addEventListener('click', () => {
+  document.getElementById('gambitModal').classList.remove('open');
+  if (battle) syncPanels();
+});
+
+// ================= SCENE 4: LIVE BATTLEFIELD + PHYSICAL MOTION =================
+function hexToPixel(col, row, height = 0) {
+  const x = ORIGIN_X + col * HEX_W + (row & 1 ? HEX_W / 2 : 0);
+  const y = ORIGIN_Y + row * (HEX_R * 1.5);
+  const lift = height >= 999 ? 16 : height * 7;
+  return { x, y: y - lift, baseY: y };
+}
+
+function pixelToTile(mx, my) {
+  if (!currentMap) return null;
+  let best = null;
+  let bestDist = Infinity;
+  for (const t of currentMap.tiles.values()) {
+    const p = hexToPixel(t.col, t.row, t.height);
+    const d = Math.hypot(mx - p.x, my - p.y);
+    if (d < HEX_R * 0.92 && d < bestDist) {
+      bestDist = d;
+      best = t;
+    }
+  }
+  return best;
+}
+
+function traceHex(cx, cy, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const ang = (Math.PI / 180) * (60 * i - 30);
+    const px = cx + r * Math.cos(ang);
+    const py = cy + r * Math.sin(ang);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+function makeEnemyFromDb(mid, col, row, idx) {
+  const m = monsterDb[mid];
+  const derived = computeCombatStats(m.stats);
+  return {
+    id: `e_${idx}_${mid}`,
+    name: m.name,
+    faction: 'enemy',
+    col,
+    row,
+    coord: offsetToCube(col, row),
+    facing: 3,
+    hp: derived.max_hp,
+    maxHp: derived.max_hp,
+    curMp: derived.max_mp,
+    movePoints: derived.move_points,
+    boss: !!m.is_boss,
+    sprite: m.sprite,
+    baseStats: m.stats,
+    derived,
+    personalities: (m.personalities || []).map(n => ({ name: n })),
+    behaviorMode: m.behavior_mode || 'vanguard',
+    skills: m.skills || [],
+  };
+}
+
+async function startNodeBattle(node) {
+  stopBattleLoop();
+  vfx.clear();
+  showScene('battle');
+  document.getElementById('battleMatBadge').textContent = `📦 材料：${runBag.materials}`;
+
+  let enc;
+  let customEnemies = null;
+  if (node.type === 'ghost' && node.ghostSquad) {
+    enc = { mapId: 'f1_01_forest_clearing', enemies: [] };
+    const ghostCoords = [
+      { col: 10, row: 4 },
+      { col: 10, row: 8 },
+      { col: 11, row: 2 },
+      { col: 11, row: 6 },
+      { col: 11, row: 10 },
+    ];
+    customEnemies = node.ghostSquad.members.map((m, i) => {
+      const derived = computeCombatStats(m.stats);
+      const skills = (m.skillIds || [])
+        .map(sid => HERO_STARTER_SKILLS.find(s => s.id === sid))
+        .filter(Boolean)
+        .map(s => ({ ...s }));
+      const ghostSprite = renderPaperDollDataUrl(generateHumanAppearance(m.stats));
+      return {
+        id: `g_${i}_${node.ghostSquad.id}`,
+        name: '陌生冒險家',
+        faction: 'enemy',
+        col: ghostCoords[i].col,
+        row: ghostCoords[i].row,
+        coord: offsetToCube(ghostCoords[i].col, ghostCoords[i].row),
+        facing: 3,
+        hp: derived.max_hp,
+        maxHp: derived.max_hp,
+        curMp: derived.max_mp,
+        movePoints: derived.move_points,
+        boss: false,
+        sprite: ghostSprite,
+        baseStats: m.stats,
+        derived,
+        personalities: [{ name: '陌生冒險家', desc: '來自其他公會的界門探索小隊成員' }],
+        behaviorMode: m.behaviorMode || 'vanguard',
+        skills,
+      };
+    });
+  } else if (node.type === 'crystal_frog') {
+    enc = { mapId: 'f1_01_forest_clearing', enemies: [] };
+    const frogStats = { STR: 10, AGI: 36, CON: 28, PER: 18, MAG: 10, CHA: 12 };
+    const frogDerived = computeCombatStats(frogStats);
+    frogDerived.move_points = 6;
+    customEnemies = [{
+      id: 'e_crystal_frog',
+      name: '結晶蛙',
+      faction: 'enemy',
+      col: 7,
+      row: 6,
+      coord: offsetToCube(7, 6),
+      facing: 0,
+      hp: frogDerived.max_hp,
+      maxHp: frogDerived.max_hp,
+      curMp: frogDerived.max_mp,
+      movePoints: 6,
+      boss: false,
+      sprite: 'assets/monsters/enemies/forest_intruders/gift_frog.png',
+      baseStats: frogStats,
+      derived: frogDerived,
+      personalities: [{ name: '謹慎游擊', desc: '只顧著往裂隙深處逃竄，不主動攻擊' }],
+      behaviorMode: 'flee',
+      skills: [],
+    }];
+  } else if (node.type === 'boss') {
+    enc = BOSS_ENCOUNTER;
+  } else if (node.type === 'elite') {
+    enc = ELITE_ENCOUNTER;
+  } else {
+    const pool = node.col < 4 ? NORMAL_ENCOUNTERS_EARLY : NORMAL_ENCOUNTERS_MID;
+    enc = pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  stageTitleEl.textContent = `🌲 第 1 層・第 ${node.col + 1} 階｜${node.label}`;
+  document.getElementById('btnStartBattle').style.display = 'inline-block';
+  document.getElementById('btnStartBattle').textContent = '▶ 開始戰鬥';
+  document.getElementById('btnEditGambit').disabled = false;
+
+  const res = await fetch(`data/maps/area1_floor1/${enc.mapId}.json`);
+  const baseData = await res.json();
+  const baseMap = buildHexMap(baseData);
+  currentMap = node.type === 'boss' || node.type === 'crystal_frog' ? baseMap : mutateHexMap(baseMap, Date.now() & 65535);
+
+  const allyCoords = [
+    { col: 3, row: 4 },
+    { col: 3, row: 8 },
+    { col: 2, row: 2 },
+    { col: 2, row: 6 },
+    { col: 2, row: 10 },
+  ];
+  const allies = playerSquad.map((h, i) => ({
+    ...h,
+    col: allyCoords[i].col,
+    row: allyCoords[i].row,
+    coord: offsetToCube(allyCoords[i].col, allyCoords[i].row),
+    facing: 0,
+    hp: h.hp,
+    curMp: h.curMp,
+  }));
+  const enemies = customEnemies || enc.enemies.map(([mid, col, row], i) => makeEnemyFromDb(mid, col, row, i));
+  for (const u of [...allies, ...enemies]) preloadSprite(u.sprite);
+
+  const opts = {
+    stageLabel: `第 1 層・第 ${node.col + 1} 階（${node.label}）`,
+    nodeType: node.type,
+    allyFirstStrike: runBag.nextBattleFirstStrike,
+    allyAmbushPenalty: runBag.nextBattleAmbushPenalty,
+    enemyRootPoison: runBag.nextBattleEnemyRootPoison,
+    allyBleed: runBag.nextBattleBleedTurns,
+    allyPoison: runBag.nextBattlePoisonStacks,
+  };
+  // Consume one-shot battle modifiers
+  runBag.nextBattleFirstStrike = false;
+  runBag.nextBattleAmbushPenalty = false;
+  runBag.nextBattleEnemyRootPoison = false;
+  runBag.nextBattleBleedTurns = 0;
+  runBag.nextBattlePoisonStacks = 0;
+
+  battle = new BattleSession(currentMap, [...allies, ...enemies], opts);
+  selectedUnitId = allies[0]?.id || null;
+  initVisualStates();
+  syncPanels();
+  startRenderLoop();
+
+  if (!showedFirstPrepPrompt) {
+    showedFirstPrepPrompt = true;
+    document.getElementById('prepModal').classList.add('open');
+  } else {
+    hintBarEl.textContent = '戰前整備中：可點選我方隊員調整出生格或「戰術規則」，完成後按「開始戰鬥」。';
+  }
+}
+
+function initVisualStates() {
+  visualState.clear();
+  currentAnim = null;
+  for (const u of battle.units) {
+    const t = currentMap.tiles.get(coordKey(u.coord));
+    const p = hexToPixel(u.col, u.row, t ? t.height : 0);
+    visualState.set(u.id, {
+      x: p.x,
+      y: p.y,
+      faceRight: u.faction === 'ally',
+      hopY: 0,
+      tilt: 0,
+      lungeX: 0,
+      lungeY: 0,
+      hitFlash: 0,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+}
+
+document.getElementById('btnPrepQuickStart').addEventListener('click', () => {
+  document.getElementById('prepModal').classList.remove('open');
+  startBattleLoop();
+});
+document.getElementById('btnPrepAdjust').addEventListener('click', () => {
+  document.getElementById('prepModal').classList.remove('open');
+  hintBarEl.textContent = '戰前整備中：點選我方角色可更換出生格，或按上方「戰術規則」微調，準備好後按「開始戰鬥」。';
+});
+
+function startBattleLoop() {
+  if (!battle || battle.winner) return;
+  isRunning = true;
+  document.getElementById('btnStartBattle').style.display = 'none';
+  document.getElementById('btnPauseBattle').style.display = 'inline-block';
+  document.getElementById('btnPauseBattle').textContent = '⏸ 暫停';
+  document.getElementById('btnEditGambit').disabled = true;
+  hintBarEl.textContent = '戰鬥進行中…';
+}
+
+function stopBattleLoop() {
+  isRunning = false;
+  document.getElementById('btnPauseBattle').style.display = 'none';
+}
+
+function startRenderLoop() {
+  if (rafId) cancelAnimationFrame(rafId);
+  const tick = now => {
+    updateBattleAndAnimations();
+    draw(now);
+    rafId = requestAnimationFrame(tick);
+  };
+  rafId = requestAnimationFrame(tick);
+}
+
+function updateBattleAndAnimations() {
+  if (!battle) return;
+
+  // Decay hit flashes & screen shake
+  if (screenShakeFrames > 0) screenShakeFrames--;
+  for (const vs of visualState.values()) {
+    if (vs.hitFlash > 0) vs.hitFlash--;
+  }
+
+  // Advance active animation if any
+  if (currentAnim) {
+    currentAnim.progress += (currentAnim.speed * speedMult);
+    const vs = visualState.get(currentAnim.unitId);
+
+    if (currentAnim.type === 'move' && vs) {
+      const segs = currentAnim.points.length - 1;
+      const clamped = Math.min(1, currentAnim.progress);
+      const exact = clamped * segs;
+      const idx = Math.min(segs - 1, Math.floor(exact));
+      const localT = exact - idx;
+      const a = currentAnim.points[idx];
+      const b = currentAnim.points[idx + 1];
+      vs.x = a.x + (b.x - a.x) * localT;
+      vs.y = a.y + (b.y - a.y) * localT;
+      if (Math.abs(b.x - a.x) > 1) vs.faceRight = b.x > a.x;
+      // Physical walk/hop arc + gentle body sway
+      vs.hopY = -Math.sin(localT * Math.PI) * 11;
+      vs.tilt = Math.sin(localT * Math.PI * 2) * 0.11;
+      if (currentAnim.progress >= 1) {
+        const end = currentAnim.points[segs];
+        vs.x = end.x;
+        vs.y = end.y;
+        vs.hopY = 0;
+        vs.tilt = 0;
+        currentAnim = null;
+      }
+      return;
+    }
+
+    if (currentAnim.type === 'lunge' && vs) {
+      const t = Math.min(1, currentAnim.progress);
+      const pulse = Math.sin(t * Math.PI); // 0 -> 1 -> 0
+      vs.lungeX = currentAnim.dx * pulse;
+      vs.lungeY = currentAnim.dy * pulse;
+      vs.hopY = -pulse * (currentAnim.isRanged ? 8 : 5);
+      if (Math.abs(currentAnim.dx) > 1) vs.faceRight = currentAnim.dx > 0;
+      if (currentAnim.progress >= 1) {
+        vs.lungeX = 0;
+        vs.lungeY = 0;
+        vs.hopY = 0;
+        currentAnim = null;
+      }
+      return;
+    }
+
+    if (currentAnim.type === 'hit' && vs) {
+      const t = Math.min(1, currentAnim.progress);
+      const recoil = Math.sin(t * Math.PI);
+      vs.lungeX = currentAnim.rx * recoil;
+      vs.lungeY = currentAnim.ry * recoil;
+      if (currentAnim.progress >= 1) {
+        vs.lungeX = 0;
+        vs.lungeY = 0;
+        currentAnim = null;
+      }
+      return;
+    }
+
+    if (currentAnim.type === 'knockback' && vs) {
+      const t = Math.min(1, currentAnim.progress);
+      vs.x = currentAnim.from.x + (currentAnim.to.x - currentAnim.from.x) * t;
+      vs.y = currentAnim.from.y + (currentAnim.to.y - currentAnim.from.y) * t;
+      vs.hopY = -Math.sin(t * Math.PI) * 9;
+      if (currentAnim.progress >= 1) {
+        vs.x = currentAnim.to.x;
+        vs.y = currentAnim.to.y;
+        vs.hopY = 0;
+        currentAnim = null;
+      }
+      return;
+    }
+    currentAnim = null;
+  }
+
+  // Pull next animation from battle.animQueue (VFX events spawn non-blocking immediately)
+  while (battle.animQueue.length > 0 && battle.animQueue[0].type === 'vfx') {
+    const ev = battle.animQueue.shift();
+    const ft = currentMap.tiles.get(coordKey(offsetToCube(ev.fromCol, ev.fromRow)));
+    const tt = currentMap.tiles.get(coordKey(offsetToCube(ev.toCol, ev.toRow)));
+    const p1 = hexToPixel(ev.fromCol, ev.fromRow, ft ? ft.height : 0);
+    const p2 = hexToPixel(ev.toCol, ev.toRow, tt ? tt.height : 0);
+    vfx.spawn({ shape: ev.shape, x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, color: ev.color, size: ev.size });
+  }
+  if (battle.animQueue.length > 0) {
+    const ev = battle.animQueue.shift();
+    if (ev.type === 'move') {
+      const points = ev.path.map(step => {
+        const t = currentMap.tiles.get(coordKey(offsetToCube(step.col, step.row)));
+        return hexToPixel(step.col, step.row, t ? t.height : 0);
+      });
+      currentAnim = { type: 'move', unitId: ev.unitId, points, progress: 0, speed: 0.14 / Math.max(1, points.length - 1) };
+      return;
+    }
+    if (ev.type === 'lunge') {
+      const vs = visualState.get(ev.unitId);
+      const tt = currentMap.tiles.get(coordKey(offsetToCube(ev.targetCol, ev.targetRow)));
+      const tp = hexToPixel(ev.targetCol, ev.targetRow, tt ? tt.height : 0);
+      const ang = vs ? Math.atan2(tp.y - vs.y, tp.x - vs.x) : 0;
+      const dist = ev.isRanged ? 10 : 28;
+      currentAnim = { type: 'lunge', unitId: ev.unitId, dx: Math.cos(ang) * dist, dy: Math.sin(ang) * dist, isRanged: ev.isRanged, progress: 0, speed: 0.14 };
+      return;
+    }
+    if (ev.type === 'hit') {
+      const vs = visualState.get(ev.unitId);
+      const ft = currentMap.tiles.get(coordKey(offsetToCube(ev.fromCol, ev.fromRow)));
+      const fp = hexToPixel(ev.fromCol, ev.fromRow, ft ? ft.height : 0);
+      const ang = vs ? Math.atan2(vs.y - fp.y, vs.x - fp.x) : 0;
+      if (vs) vs.hitFlash = 8;
+      if (ev.shake) screenShakeFrames = 8;
+      currentAnim = { type: 'hit', unitId: ev.unitId, rx: Math.cos(ang) * 12, ry: Math.sin(ang) * 12, progress: 0, speed: 0.22 };
+      return;
+    }
+    if (ev.type === 'knockback') {
+      const ft = currentMap.tiles.get(coordKey(offsetToCube(ev.fromCol, ev.fromRow)));
+      const tt = currentMap.tiles.get(coordKey(offsetToCube(ev.toCol, ev.toRow)));
+      if (ev.collided) screenShakeFrames = 10;
+      currentAnim = {
+        type: 'knockback',
+        unitId: ev.unitId,
+        from: hexToPixel(ev.fromCol, ev.fromRow, ft ? ft.height : 0),
+        to: hexToPixel(ev.toCol, ev.toRow, tt ? tt.height : 0),
+        progress: 0,
+        speed: 0.16,
+      };
+      return;
+    }
+  }
+
+  // If no animation running & battle is active, step next turn after a brief natural beat
+  if (isRunning && !battle.winner) {
+    if (turnWaitFrames > 0) {
+      turnWaitFrames -= speedMult;
+      return;
+    }
+    battle.stepTurn();
+    syncPanels();
+    turnWaitFrames = 12;
+    if (battle.winner) {
+      onBattleFinished();
+    }
+  }
+}
+
+function onBattleFinished() {
+  stopBattleLoop();
+  // Persist surviving HP & MP back to playerSquad (#7)
+  for (const h of playerSquad) {
+    const bu = battle.getUnit(h.id);
+    if (!bu) continue;
+    if (battle.winner === 'ally') {
+      h.hp = bu.alive ? bu.hp : Math.max(1, Math.round(h.derived.max_hp * 0.15));
+      h.curMp = bu.curMp;
+    } else {
+      h.hp = bu.hp;
+      h.curMp = bu.curMp;
+    }
+  }
+
+  // Silently send telemetry to local dev_server.py (#8)
+  const report = battle.getBattleReport();
+  fetch('/api/telemetry', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(report),
+  }).catch(() => {});
+
+  // Reward & per-battle 8:2 growth calculation
+  let matGain = 0;
+  let growthGain = 0;
+  const growthSummary = [];
+  if (battle.winner === 'ally') {
+    const baseGain = activeNode.type === 'boss' ? 35 : activeNode.type === 'crystal_frog' ? 25 : activeNode.type === 'ghost' ? 22 : activeNode.type === 'elite' ? 16 : 8;
+    matGain = Math.round(baseGain * (1 + (runBag.materialBonusPct || 0) / 100));
+    runBag.materials += matGain;
+    document.getElementById('battleMatBadge').textContent = `📦 材料：${runBag.materials}`;
+
+    growthGain = activeNode.type === 'boss' ? 4 : (activeNode.type === 'elite' || activeNode.type === 'ghost') ? 2 : 1;
+    for (const h of playerSquad) {
+      const g = applyGrowthPoints(h, growthGain);
+      const parts = Object.entries(g.auto).map(([k, v]) => `${k}+${v}`);
+      if (g.ev > 0) parts.push(`自由點+${g.ev}`);
+      if (parts.length > 0) growthSummary.push(`${h.name}(${parts.join('、')})`);
+    }
+    saveGameProgress();
+  }
+
+  showPostBattleModal(report, matGain, growthSummary);
+}
+
+function showPostBattleModal(report, matGain, growthSummary = []) {
+  const isWin = report.winner === 'ally';
+  const isEscaped = report.winner === 'escaped';
+  const isBoss = activeNode && activeNode.type === 'boss';
+  const salvagedMat = !isWin && !isEscaped ? Math.floor(runBag.materials * 0.30) : 0;
+
+  document.getElementById('resTitle').textContent = isEscaped
+    ? '🐸 結晶蛙逃走了！'
+    : isWin
+      ? (isBoss ? '👑 第 1 層層主討伐成功！' : '🏆 戰鬥勝利！')
+      : '🏃 戰敗緊急撤離';
+
+  const growthLine = growthSummary.length > 0 ? ` 實戰成長：${growthSummary.join('、')}。` : '';
+  document.getElementById('resSubtitle').textContent = isEscaped
+    ? '結晶蛙趁著包圍網露出的空隙鑽入裂隙深處，沒能攔下牠的結晶戰利品。'
+    : isWin
+      ? (isBoss
+          ? `你成功擊倒了【誓木狂犬】，獲得界門材料 × ${matGain}！目前背包共累積 ${runBag.materials} 份界門材料。${growthLine}`
+          : `經歷 ${report.turns} 次行動擊退目標，獲得界門材料 × ${matGain}。${growthLine}`)
+      : `你們在危急關頭匆忙逃離了界門裂隙……混亂中護住了 30%（${salvagedMat} 份）界門材料帶回公會，已累積的實戰成長全數保留，其餘未撤離戰利品則遺落於裂隙之中。`;
+
+  const maxVal = Math.max(
+    1,
+    ...report.allies.map(a => Math.max(a.dmgDealt, a.dmgTaken, a.healDone))
+  );
+  document.getElementById('resStatsBox').innerHTML = report.allies.map(a => `
+    <div class="stat-row-card">
+      <div class="stat-row-top">
+        <span>${a.name} ${a.alive ? '' : '（戰倒後救回）'}</span>
+        <span style="font-weight:normal; color:#5a452e;">剩餘 HP ${a.hpEnd}/${a.maxHp}</span>
+      </div>
+      <div class="bar-group">
+        <span>輸出</span>
+        <div class="bar-track"><div class="bar-fill dmg" style="width:${Math.round((a.dmgDealt / maxVal) * 100)}%"></div></div>
+        <span style="text-align:right;">${a.dmgDealt}</span>
+      </div>
+      <div class="bar-group">
+        <span>承傷</span>
+        <div class="bar-track"><div class="bar-fill tank" style="width:${Math.round((a.dmgTaken / maxVal) * 100)}%"></div></div>
+        <span style="text-align:right;">${a.dmgTaken}</span>
+      </div>
+      ${a.healDone > 0 ? `
+      <div class="bar-group">
+        <span>治療</span>
+        <div class="bar-track"><div class="bar-fill heal" style="width:${Math.round((a.healDone / maxVal) * 100)}%"></div></div>
+        <span style="text-align:right;">${a.healDone}</span>
+      </div>` : ''}
+    </div>
+  `).join('');
+
+  const actionsEl = document.getElementById('resActions');
+  if (isWin && isBoss) {
+    actionsEl.innerHTML = `<button id="btnRunExtractTown" class="pixel-btn gold">🏰 安全撤離回邊境公會（戰利品入庫）▸</button>`;
+    document.getElementById('btnRunExtractTown').addEventListener('click', () => {
+      document.getElementById('resultModal').classList.remove('open');
+      guildVault.materials += runBag.materials;
+      guildVault.fruits += runBag.fruits;
+      guildVault.bossClears++;
+      openTown(`🎉 安全撤離成功！帶回 ${runBag.materials} 份界門材料${runBag.fruits > 0 ? `與 ${runBag.fruits} 顆界門靈果` : ''}存入公會倉庫！`);
+    });
+  } else if (isWin || isEscaped) {
+    actionsEl.innerHTML = `<button id="btnBackToMap" class="pixel-btn gold">返回爬塔路線圖 ▸</button>`;
+    document.getElementById('btnBackToMap').addEventListener('click', () => {
+      document.getElementById('resultModal').classList.remove('open');
+      showScene('map');
+      renderTowerMap();
+    });
+  } else {
+    actionsEl.innerHTML = `<button id="btnDefeatToTown" class="pixel-btn gold">🏰 帶著搶救出的 ${salvagedMat} 份材料逃回公會 ▸</button>`;
+    document.getElementById('btnDefeatToTown').addEventListener('click', () => {
+      document.getElementById('resultModal').classList.remove('open');
+      guildVault.materials += salvagedMat;
+      openTown(`你們匆忙逃回了邊境公會！搶救出的 ${salvagedMat} 份界門材料已存入倉庫，本趟累積的實戰成長也全數保留！`);
+    });
+  }
+
+  document.getElementById('resultModal').classList.add('open');
+}
+
+function syncPanels() {
+  if (!battle) return;
+  const allies = battle.units.filter(u => u.faction === 'ally');
+  const enemies = battle.units.filter(u => u.faction === 'enemy');
+
+  const renderRow = u => `
+    <div class="unit-row ${u.id === selectedUnitId ? 'selected' : ''} ${u.alive ? '' : 'dead'}" data-uid="${u.id}">
+      <img src="${u.sprite}" alt="${u.name}" />
+      <div class="unit-info">
+        <div class="unit-name" style="color:${u.faction === 'ally' ? '#8de08f' : '#f08a8a'}">${u.name}</div>
+        <div class="unit-sub">HP ${u.hp}/${u.maxHp} ｜ MP ${u.curMp}</div>
+      </div>
+    </div>
+  `;
+  allyListEl.innerHTML = allies.map(renderRow).join('');
+  enemyListEl.innerHTML = enemies.map(renderRow).join('');
+
+  // Top Horizontal Dynamic CTB Portrait Track (#3)
+  const aliveSorted = battle.units
+    .filter(u => u.alive)
+    .sort((a, b) => b.ctb - a.ctb);
+  ctbTrackTokensEl.innerHTML = aliveSorted.map((u, idx) => {
+    // Map ctb (1300 -> 0) smoothly to 0% -> 100% along the track
+    const pct = Math.max(0, Math.min(100, ((1120 - u.ctb) / 1120) * 100));
+    const isAct = u.id === battle.activeUnitId && isRunning;
+    return `
+      <div class="ctb-token ${u.faction} ${isAct ? 'active' : ''}" data-uid="${u.id}" style="left:${pct.toFixed(1)}%; z-index:${idx + 2};" title="${u.name}">
+        <img src="${u.sprite}" alt="${u.name}" />
+        ${u.charging ? '<span class="ctb-badge">⚠️</span>' : ''}
+      </div>
+    `;
+  }).join('');
+  ctbTrackTokensEl.querySelectorAll('.ctb-token').forEach(el => {
+    el.addEventListener('click', () => {
+      selectedUnitId = el.dataset.uid;
+      syncPanels();
+    });
+  });
+
+  document.querySelectorAll('.unit-row').forEach(el => {
+    el.addEventListener('click', () => {
+      selectedUnitId = el.dataset.uid;
+      syncPanels();
+    });
+  });
+
+  const sel = battle.getUnit(selectedUnitId);
+  if (sel) {
+    const d = sel.derived;
+    const persTags = (sel.personalities || []).length > 0
+      ? sel.personalities.map(p => {
+          const info = p.desc ? p : (PERSONALITIES.find(x => x.name === p.name) || p);
+          const tip = `【${info.name}】\n${info.desc || '單位性格傾向'}`;
+          return `<span class="pers-tag ${info.rare ? 'rare' : ''}" style="cursor:help;" data-skill-tip="${tip.replace(/"/g, '&quot;')}">${info.name}</span>`;
+        }).join(' ')
+      : '無';
+    const sks = (sel.skills || []).length > 0
+      ? sel.skills.map(s => `<span class="skill-tag" data-skill-tip="${formatSkillTooltip(s).replace(/"/g, '&quot;')}">${s.name}</span>`).join(' ')
+      : '基礎普攻';
+    unitDetailEl.innerHTML = `
+      <b style="color:${sel.faction === 'ally' ? '#8de08f' : '#f08a8a'}">${sel.name}</b><br/>
+      <div style="margin:3px 0; display:flex; flex-wrap:wrap; gap:4px; align-items:center;">個性：${persTags}</div>
+      生命 ${sel.hp}/${sel.maxHp} ｜ 魔力 ${sel.curMp}/${sel.maxMp}<br/>
+      物攻 ${d.phys_atk} / 魔攻 ${d.mag_atk} ｜ 物防 ${d.phys_def} / 魔防 ${d.mag_def}<br/>
+      暴擊 ${d.crit_rate}% ｜ 閃避 ${d.dodge_pct}% ｜ 速度 ${d.ctb_speed}<br/>
+      戰術：${BEHAVIOR_LABELS[sel.behaviorMode] || (sel.behaviorMode === 'flee' ? '全力逃竄' : sel.behaviorMode)}<br/>
+      <div style="margin-top:4px; display:flex; flex-wrap:wrap; gap:4px; align-items:center;">技能：${sks}</div>
+    `;
+    bindSkillTooltips(unitDetailEl);
+  }
+
+  battleLogEl.innerHTML = battle.logs.map(l => `<div>${l}</div>`).join('');
+}
+
+function drawForestBackdrop(now) {
+  // Drifting forest fireflies / sunlit spores over the forest backdrop
+  ctx.save();
+  for (const f of forestFireflies) {
+    f.x = (f.x + f.vx + LOGICAL_W) % LOGICAL_W;
+    f.y = (f.y + f.vy + LOGICAL_H) % LOGICAL_H;
+    const alpha = 0.20 + 0.30 * (0.5 + 0.5 * Math.sin(now * 0.0022 + f.phase));
+    ctx.fillStyle = `rgba(224, 246, 156, ${alpha.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawTileArtDetails(t, x, y, now) {
+  const seed = (t.col * 31 + t.row * 17) & 255;
+
+  // Soft inner top highlight bevel on every hex (#5)
+  traceHex(x, y, HEX_R - 2.6);
+  ctx.strokeStyle = 'rgba(255, 255, 235, 0.09)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  if (t.terrain === 'plain') {
+    // Deterministic grass blades & tiny pebbles
+    ctx.strokeStyle = 'rgba(32, 58, 28, 0.45)';
+    ctx.lineWidth = 1.2;
+    const gx = x + ((seed % 15) - 7);
+    const gy = y + (((seed >> 3) % 13) - 6);
+    ctx.beginPath();
+    ctx.moveTo(gx - 3, gy + 3); ctx.lineTo(gx - 4, gy - 2);
+    ctx.moveTo(gx, gy + 3); ctx.lineTo(gx + 1, gy - 3);
+    ctx.moveTo(gx + 3, gy + 3); ctx.lineTo(gx + 5, gy - 1);
+    ctx.stroke();
+    if (seed % 3 === 0) {
+      ctx.fillStyle = 'rgba(130, 150, 110, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(x - ((seed % 9) - 4), y + 8, 3, 1.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (t.terrain === 'bush') {
+    // Layered leafy shrub cluster
+    ctx.fillStyle = '#1d3c20';
+    ctx.beginPath();
+    ctx.arc(x - 8, y + 4, 6.5, 0, Math.PI * 2);
+    ctx.arc(x + 8, y + 4, 6.5, 0, Math.PI * 2);
+    ctx.arc(x, y - 3, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#2d5c31';
+    ctx.beginPath();
+    ctx.arc(x - 6, y + 1, 5, 0, Math.PI * 2);
+    ctx.arc(x + 6, y + 2, 5, 0, Math.PI * 2);
+    ctx.arc(x, y - 5, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4f8c4a';
+    ctx.beginPath();
+    ctx.arc(x - 2, y - 6, 3, 0, Math.PI * 2);
+    ctx.arc(x + 5, y, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (t.terrain === 'hill') {
+    // Warm sunlit plateau rim + rock speckles
+    traceHex(x, y, HEX_R - 4);
+    ctx.strokeStyle = 'rgba(235, 212, 165, 0.28)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(72, 56, 36, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(x - 6, y + 4, 4, 2, 0.2, 0, Math.PI * 2);
+    ctx.ellipse(x + 7, y - 3, 3, 1.5, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (t.terrain === 'fragile') {
+    // Wooden plank seams + crack warning
+    ctx.strokeStyle = 'rgba(84, 54, 22, 0.65)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x - 14, y - 6); ctx.lineTo(x + 14, y - 6);
+    ctx.moveTo(x - 16, y + 2); ctx.lineTo(x + 16, y + 2);
+    ctx.moveTo(x - 11, y + 10); ctx.lineTo(x + 11, y + 10);
+    ctx.stroke();
+    ctx.strokeStyle = '#3d240c';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x - 5, y - 9); ctx.lineTo(x + 1, y - 1); ctx.lineTo(x - 3, y + 6);
+    ctx.stroke();
+  } else if (t.terrain === 'basin') {
+    // Animated gentle water shimmer ripples
+    const shift = Math.sin(now * 0.003 + seed) * 2.5;
+    ctx.strokeStyle = 'rgba(175, 224, 240, 0.42)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(x - 9 + shift, y - 3); ctx.quadraticCurveTo(x + shift, y - 6, x + 9 + shift, y - 3);
+    ctx.moveTo(x - 7 - shift, y + 5); ctx.quadraticCurveTo(x - shift, y + 2, x + 7 - shift, y + 5);
+    ctx.stroke();
+  } else if (t.terrain === 'wall') {
+    // Ancient mossy tree trunk with wood rings & roots
+    ctx.fillStyle = '#2d4728';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 8, HEX_R * 0.56, HEX_R * 0.32, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#3b281a';
+    ctx.beginPath();
+    ctx.arc(x, y - 1, HEX_R * 0.52, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#63462d';
+    ctx.beginPath();
+    ctx.arc(x, y - 2, HEX_R * 0.36, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#3b281a';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(x, y - 2, HEX_R * 0.21, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+function draw(now = performance.now()) {
+  if (!currentMap || !battle) return;
+  ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+  drawForestBackdrop(now);
+
+  ctx.save();
+  if (screenShakeFrames > 0) {
+    ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+  }
+
+  const redZone = new Set();
+  for (const u of battle.units) {
+    if (u.alive && u.charging) {
+      for (const c of u.charging.lineCoords) redZone.add(coordKey(c));
+    }
+  }
+
+  const isPrep = battle.turnCount === 0 && !isRunning;
+  const sel = battle.getUnit(selectedUnitId);
+
+  const ordered = [...currentMap.tiles.values()].sort((a, b) => a.row - b.row || a.col - b.col);
+  for (const t of ordered) {
+    const pal = TERRAIN_PALETTE[t.terrain] || TERRAIN_PALETTE.plain;
+    const { x, y, baseY } = hexToPixel(t.col, t.row, t.height);
+    const k = coordKey(t.coord);
+
+    if (t.height > 0) {
+      traceHex(x, baseY, HEX_R - 1);
+      ctx.fillStyle = pal.side;
+      ctx.fill();
+    }
+
+    traceHex(x, y, HEX_R - 1);
+    ctx.fillStyle = pal.fill;
+    ctx.fill();
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = pal.stroke;
+    ctx.stroke();
+
+    if (isPrep && sel && sel.faction === 'ally' && (t.col === 2 || t.col === 3) && t.row >= 2 && t.row <= 10 && t.terrain !== 'wall') {
+      traceHex(x, y, HEX_R - 3);
+      ctx.fillStyle = 'rgba(120, 225, 130, 0.18)';
+      ctx.fill();
+    }
+
+    if (redZone.has(k)) {
+      traceHex(x, y, HEX_R - 3);
+      ctx.fillStyle = 'rgba(235, 65, 65, 0.42)';
+      ctx.fill();
+      ctx.strokeStyle = '#ff7875';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    drawTileArtDetails(t, x, y, now);
+
+    if (k === hoverKey && isPrep) {
+      traceHex(x, y, HEX_R - 2);
+      ctx.strokeStyle = '#ffe066';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+    }
+  }
+
+  // Draw Units sorted by visual Y for clean depth overlap
+  const aliveUnits = battle.units.filter(u => u.alive).sort((a, b) => {
+    const va = visualState.get(a.id);
+    const vb = visualState.get(b.id);
+    return (va ? va.y : 0) - (vb ? vb.y : 0);
+  });
+
+  for (const u of aliveUnits) {
+    const vs = visualState.get(u.id);
+    if (!vs) continue;
+    const x = vs.x + vs.lungeX;
+    const y = vs.y + vs.lungeY;
+
+    // Ground shadow ellipse
+    ctx.fillStyle = u.faction === 'ally' ? 'rgba(90, 210, 110, 0.34)' : 'rgba(225, 85, 85, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 12, 17, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (u.id === battle.activeUnitId && isRunning) {
+      ctx.strokeStyle = '#ffef99';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 12, 22, 11, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (u.id === selectedUnitId) {
+      ctx.strokeStyle = '#ffd95e';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 12, 20, 10, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    const img = spriteCache.get(u.sprite);
+    const size = u.boss ? 84 : 64;
+    if (img && img.complete && img.naturalWidth > 0) {
+      // Subtle idle breathing
+      const breath = 1 + Math.sin(now * 0.0045 + vs.phase) * 0.032;
+      ctx.save();
+      ctx.translate(x, y + 8 + vs.hopY);
+      if (vs.tilt) ctx.rotate(vs.tilt);
+      // Sprites naturally face right -> scale(+1) faces right, scale(-1) faces left (#1)
+      ctx.scale(vs.faceRight ? 1 : -1, breath);
+      if (u.stealth > 0) ctx.globalAlpha = 0.55;
+      if (vs.hitFlash > 0) ctx.filter = 'brightness(2.2)';
+      ctx.drawImage(img, -size / 2, -size + 12, size, size);
+      ctx.restore();
+    }
+
+    // Crisp HP bar
+    const bw = u.boss ? 48 : 38;
+    ctx.fillStyle = '#111';
+    ctx.fillRect(x - bw / 2 - 1, y + 16, bw + 2, 6);
+    ctx.fillStyle = u.faction === 'ally' ? '#5ed46b' : '#e35b5b';
+    ctx.fillRect(x - bw / 2, y + 17, Math.round((bw * u.hp) / u.maxHp), 4);
+  }
+
+  // Render 10-template VFX layer (#2)
+  vfx.updateAndDraw(ctx, speedMult);
+
+  // Floating combat popups
+  for (const pop of battle.popups) {
+    const t = currentMap.tiles.get(coordKey(offsetToCube(pop.col, pop.row)));
+    const { x, y } = hexToPixel(pop.col, pop.row, t ? t.height : 0);
+    ctx.font = 'bold 14px "Microsoft JhengHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 3;
+    ctx.strokeText(pop.text, x, y - 32 - (34 - pop.ttl) * 0.7);
+    ctx.fillStyle = pop.color;
+    ctx.fillText(pop.text, x, y - 32 - (34 - pop.ttl) * 0.7);
+    pop.ttl--;
+  }
+  battle.popups = battle.popups.filter(p => p.ttl > 0);
+  ctx.restore();
+}
+
+// Canvas interaction (Pre-battle repositioning & Unit selection)
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (LOGICAL_W / rect.width);
+  const my = (e.clientY - rect.top) * (LOGICAL_H / rect.height);
+  const t = pixelToTile(mx, my);
+  hoverKey = t ? coordKey(t.coord) : null;
+});
+
+canvas.addEventListener('click', e => {
+  if (!battle) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (LOGICAL_W / rect.width);
+  const my = (e.clientY - rect.top) * (LOGICAL_H / rect.height);
+  const t = pixelToTile(mx, my);
+  if (!t) return;
+  const k = coordKey(t.coord);
+  const clickedUnit = battle.getUnitAt(k);
+  if (clickedUnit) {
+    selectedUnitId = clickedUnit.id;
+    syncPanels();
+    return;
+  }
+  const sel = battle.getUnit(selectedUnitId);
+  if (battle.turnCount === 0 && !isRunning && sel && sel.faction === 'ally') {
+    if ((t.col === 2 || t.col === 3) && t.row >= 2 && t.row <= 10 && t.terrain !== 'wall') {
+      sel.coord = t.coord;
+      sel.col = t.col;
+      sel.row = t.row;
+      const p = hexToPixel(t.col, t.row, t.height);
+      const vs = visualState.get(sel.id);
+      if (vs) { vs.x = p.x; vs.y = p.y; }
+    }
+  }
+});
+
+// Topbar Battle Controls
+document.getElementById('btnStartBattle').addEventListener('click', startBattleLoop);
+document.getElementById('btnPauseBattle').addEventListener('click', () => {
+  if (!battle || battle.winner) return;
+  isRunning = !isRunning;
+  document.getElementById('btnPauseBattle').textContent = isRunning ? '⏸ 暫停' : '▶ 繼續';
+});
+document.getElementById('btnSpeedBattle').addEventListener('click', () => {
+  speedMult = speedMult === 1 ? 2 : 1;
+  document.getElementById('btnSpeedBattle').textContent = `⏩ 速度 ${speedMult}×`;
+});
+
+// ================= IN-GAME CODEX (PLAYER-FACING HANDBOOK) =================
+const CODEX_PAGES = {
+  stats: `
+    <div class="codex-section">
+      <h4>六大基礎素質說明</h4>
+      <b>STR（力量）</b>：提升物理攻擊、物理防禦、物理暴擊傷害與物理格擋率。<br/>
+      <b>AGI（敏捷）</b>：大幅提升行動條跑速、閃避率、暴擊率與移動步數。<br/>
+      <b>CON（體質）</b>：大幅提升最大生命值、物理防禦、受擊韌性（減傷）與異常抗性。<br/>
+      <b>PER（感知）</b>：提升命中率、暴擊率、魔法防禦與行動條跑速。<br/>
+      <b>MAG（魔力）</b>：提升魔法攻擊、最大魔力（MP）、魔法防禦、法術暴擊傷害與法術穿透。<br/>
+      <b>CHA（魅力）</b>：大幅提升治療與護盾量、每輪魔力回復與異常抗性。
+    </div>
+    <div class="codex-section">
+      <h4>潛力等級與技能解鎖</h4>
+      每位冒險者都有天生的潛力等級（D ～ S），代表長期成長上限。<br/>
+      無職業綁定：只要隊員的基礎素質達標，就能自然習得對應流派的招式並自由搭配戰術（Gambit）。
+    </div>
+  `,
+  combat: `
+    <div class="codex-section">
+      <h4>動態行動跑條（CTB）</h4>
+      戰場上方橫條即為即時行動順序：頭像跑到最右側「⚔️ 行動」線時輪到該單位出手。出手越耗 AP，下次輪到自己的間隔越長；每當有人行動結束，場上其餘單位都會微幅往前推進。
+    </div>
+    <div class="codex-section">
+      <h4>方位背刺與高低差</h4>
+      • <b>正面受擊</b>：1.0× 傷害 ｜ <b>側翼命中</b>：1.3× 傷害 ｜ <b>正背後偷襲</b>：1.5× 傷害！<br/>
+      • <b>居高臨下</b>：站上高台（+1）攻擊低處敵人可獲得傷害加成與遠程射程延長。
+    </div>
+    <div class="codex-section">
+      <h4>六大森林地形與擊退撞牆</h4>
+      • <b>草叢</b>：站在其中獲得 +10% 額外閃避。<br/>
+      • <b>高台／脆弱木台</b>：提供高度優勢；脆弱木台承受重擊會崩塌。<br/>
+      • <b>淺灘</b>：涉水移動消耗較多步數。<br/>
+      • <b>古木巨柱</b>：完全阻擋移動與直射視線；將敵人擊退撞上巨柱（或讓衝鋒中的頭目撞柱）會造成額外碰撞傷並觸發【失衡／暈眩】！
+    </div>
+  `,
+  status: `
+    <div class="codex-section">
+      <h4>三大持續傷害異常（皆受異常抗性減傷）</h4>
+      • <b>🔥 點燃</b>：固定扣除目標 <b>5% 最大生命</b>（持續 3 輪），專燒高血量重裝頭目。<br/>
+      • <b>🩸 流血</b>：依施加者的<b>物理攻擊</b>結算傷害（持續 3 輪）；除了輪初結算，目標每次移動或被擊退都會再觸發 1 次流血傷！<br/>
+      • <b>☠️ 中毒</b>：可疊加至最高 <b>10 層</b>，依施加者的敏捷／魔力計算每層傷害；輪初結算後層數 -1（越疊越痛、先打先消）。
+    </div>
+    <div class="codex-section">
+      <h4>常見控制與戰術狀態</h4>
+      • <b>💫 失衡</b>：行動條立刻往後退 10%（+100 軌距）。<br/>
+      • <b>💫 暈眩</b>：輪到自己時直接跳過整個回合。<br/>
+      • <b>🛡️ 破甲</b>：物理防禦降低 25%（持續 2 輪）。<br/>
+      • <b>🛡️ 堅守</b>：進入防禦態勢，大幅減免下次承受的物理傷害。
+    </div>
+  `,
+  tower: `
+    <div class="codex-section">
+      <h4>橫向 13 階界門爬塔</h4>
+      • <b>第 1–11 階</b>：自由選擇推進路線（⚔️ 普通魔物／💀 菁英強敵／❓ 未知事件／🔥 營火休整）。<br/>
+      • <b>第 12 階（固定安全營火）</b>：層主前的絕對安全點，可安心回血回魔、調整戰術與服用靈果。<br/>
+      • <b>第 13 階（層主頭目）</b>：擊敗【誓木狂犬】後可將本趟界門材料與靈果安全帶回公會倉庫！
+    </div>
+    <div class="codex-section">
+      <h4>血魔延續與營火陌生小隊</h4>
+      • 單趟爬塔中，每場戰鬥結束的殘血與魔力會<b>直接延續到下一階</b>。<br/>
+      • 一般營火（非第 12 階）偶爾會遇見其他公會的「陌生冒險小隊」：可選擇<b>偷襲、和平合作（共享 +5% 材料收益）或棄 10% 材料抽身</b>。<br/>
+      • 若不幸在界門中戰敗，小隊會撤回邊境公會休養滿血（僅遺失本趟未撤離的戰利品），可在公會重新整補或招募新夥伴再戰！
+    </div>
+  `,
+};
+
+function openCodex(tab = 'stats') {
+  document.getElementById('codexBody').innerHTML = CODEX_PAGES[tab] || CODEX_PAGES.stats;
+  document.querySelectorAll('#codexTabs .gambit-tab').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === tab);
+  });
+  document.getElementById('codexModal').classList.add('open');
+}
+
+document.querySelectorAll('.btn-open-codex').forEach(btn => {
+  btn.addEventListener('click', () => openCodex('stats'));
+});
+document.querySelectorAll('#codexTabs .gambit-tab').forEach(btn => {
+  btn.addEventListener('click', () => openCodex(btn.dataset.tab));
+});
+document.getElementById('btnCloseCodex').addEventListener('click', () => {
+  document.getElementById('codexModal').classList.remove('open');
+});
+
+// ================= BOOT =================
+async function boot() {
+  const [monRes, evRes, ghostRes] = await Promise.all([
+    fetch('data/monsters/area1_floor1.json'),
+    fetch('data/events/manifest.json'),
+    fetch('data/ghosts/npc_ghost_squads.json'),
+  ]);
+  const monJson = await monRes.json();
+  monsterDb = {};
+  for (const m of (monJson.monsters || [])) monsterDb[m.id] = m;
+  const evJson = await evRes.json();
+  eventManifest = evJson.events || [];
+  const ghostJson = await ghostRes.json();
+  npcGhostSquads = ghostJson.squads || [];
+
+  if (loadGameProgress()) {
+    openTown('歡迎回到邊境公會！已自動載入你上次的公會名冊與倉庫進度。');
+  } else {
+    renderIntro();
+    showScene('intro');
+  }
+}
+
+boot();

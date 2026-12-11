@@ -1,0 +1,36 @@
+{
+  "event_id": "evt_global_crystal_frog",
+  "pool": "global",
+  "title": "結晶蛙",
+  "weight": 10,
+  "max_per_run": null,
+  "sprite": "assets/monsters/enemies/forest_intruders/gift_frog.png",
+  "story": "一隻背脊嵌滿高純度界門結晶的肥大青蛙正蹲在路中央吞吐微光。察覺到小隊腳步聲的瞬間，牠鼓起腮幫，眼看就要朝裂隙深處竄逃！",
+  "options": [
+    {
+      "id": "intercept",
+      "label": "立刻展開包圍攔截",
+      "desc": "嘗試在牠逃入裂隙深處前將其攔下，若能擊敗或許能收穫大量界門材料。",
+      "effects": [
+        {
+          "type": "start_battle",
+          "encounter_id": "enc_crystal_frog",
+          "turn_limit": 4,
+          "reward_tier": "large_materials"
+        },
+        {
+          "type": "set_flag",
+          "flag": "crystal_frog_king_pending",
+          "value": true,
+          "within_floors": 3
+        }
+      ]
+    },
+    {
+      "id": "ignore",
+      "label": "按兵不動，放牠離開",
+      "desc": "不冒險追擊，繼續前進。",
+      "effects": []
+    }
+  ]
+}

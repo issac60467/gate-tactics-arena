@@ -1,0 +1,45 @@
+{
+  "event_id": "evt_z1f1_scissor_tracks",
+  "pool": "zone_1_f1",
+  "title": "草叢裡的整齊切口",
+  "weight": 10,
+  "max_per_run": 1,
+  "sprite": "assets/monsters/encounters/scissor_hand.png",
+  "story": "濃密灌木叢中突然出現一條被修剪得像花園般筆直整齊的小徑，斷口處還滴著新鮮汁液——林間剪刀手就在不遠處。",
+  "options": [
+    {
+      "id": "follow_path",
+      "label": "沿著牠修剪的秘徑推進",
+      "desc": "不驚動對方，沿著這條隱密小徑直接抄近路前往下一階段的任意路口。",
+      "effects": [
+        {
+          "type": "set_flag",
+          "flag": "next_route_free_jump",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "ambush_scissor",
+      "label": "反向突襲林間剪刀手",
+      "desc": "趁其背對發起先手突襲！擊敗林間剪刀手可獲得珍貴的鍛造催化劑。",
+      "effects": [
+        {
+          "type": "start_battle",
+          "encounter_id": "enc_scissor_hand",
+          "ally_ctb_bonus": -200,
+          "reward_item": {
+            "item_id": "cat_sharp_blade",
+            "qty": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "retreat",
+      "label": "退回原路",
+      "desc": "悄然退回原路。",
+      "effects": []
+    }
+  ]
+}

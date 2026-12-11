@@ -1,0 +1,57 @@
+{
+  "event_id": "evt_global_lost_adventurer",
+  "pool": "global",
+  "title": "落單的受傷冒險者",
+  "weight": 10,
+  "max_per_run": null,
+  "story": "一名與隊伍走散的負傷冒險者靠在岩壁旁喘息，腰間鼓脹的戰利品袋隱約透出結晶光澤，而他手中正緊握著一枚未激發的求救訊號晶。",
+  "options": [
+    {
+      "id": "loot",
+      "label": "趁機處理並搜刮物資",
+      "desc": "搜刮他身上的戰利品袋，能拿到多少全憑運氣——但他手中正緊握著訊號晶…",
+      "effects": [
+        {
+          "type": "gain_materials_blindbox",
+          "weights": {
+            "tiny": 0.15,
+            "small": 0.25,
+            "medium": 0.3,
+            "large": 0.2,
+            "huge": 0.1
+          }
+        },
+        {
+          "type": "chance_flag",
+          "prob": 0.55,
+          "flag": "revenge_squad_pending",
+          "value": true,
+          "within_floors": 3
+        }
+      ]
+    },
+    {
+      "id": "help",
+      "label": "包紮並幫助他",
+      "desc": "分出少許精力替他包紮（全隊消耗 10% 當前生命），換取他分享的一處隱密營地位置。",
+      "effects": [
+        {
+          "type": "damage_party_current_hp",
+          "pct": 0.1,
+          "alt_mp_pct": 0.15
+        },
+        {
+          "type": "set_flag",
+          "flag": "next_campfire_safe",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "leave",
+      "label": "轉身離開",
+      "desc": "不插手此事，轉身離開。",
+      "effects": []
+    }
+  ]
+}
