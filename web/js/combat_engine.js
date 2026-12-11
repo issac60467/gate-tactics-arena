@@ -576,6 +576,37 @@ export class BattleSession {
     return true;
   }
 
+  /** docs/03 Sec 5-6: Flank Hit-and-Run post-attack retreat when surrounded or low HP */
+  tryFlankRetreat(actor, foes) {
+    if (!actor.alive || actor.behaviorMode !== 'flank' || actor.stance === 'turret') return;
+    const adjFoes = foes.filter(f => f.alive && hexDistance(actor.coord, f.coord) <= 1).length;
+    if (adjFoes < 2 && actor.hp / actor.maxHp >= 0.55) return;
+    const occ = this.getOccupiedKeys(actor.id);
+    const retreatReach = findReachableTiles(this.map, actor.coord, 4, occ, false, {
+      levitate: this.hasAffix(actor, 'aff_levitate_boots'),
+      acrobat: this.hasAffix(actor, 'aff_acrobat_boots'),
+    });
+    let bestCoord = actor.coord;
+    let bestScore = -1e9;
+    for (const [k] of retreatReach.entries()) {
+      const t = this.map.tiles.get(k);
+      if (!t) continue;
+      const aF = foes.filter(f => f.alive && hexDistance(t.coord, f.coord) <= 1).length;
+      const nF = foes.filter(f => f.alive && hexDistance(t.coord, f.coord) <= 2).length;
+      let sc = -aF * 45 - nF * 18;
+      if (t.terrain === 'bush') sc += 20;
+      if (t.row <= 2 || t.row >= 10) sc += 12;
+      if (sc > bestScore) {
+        bestScore = sc;
+        bestCoord = t.coord;
+      }
+    }
+    if (coordKey(bestCoord) !== coordKey(actor.coord)) {
+      this.moveUnit(actor, bestCoord, occ);
+      this.addPopup(actor, '側翼抽身!', '#91d5ff');
+    }
+  }
+
   hasAnyAilment(u) {
     return !!(u && (u.bleed > 0 || u.poison > 0 || u.armorBreak > 0 || u.slowTurns > 0 || u.frost > 0 || u.freeze > 0 || u.stun > 0));
   }
@@ -888,6 +919,32 @@ export class BattleSession {
 
     // 0. Player Gambit rules (evaluated in strict priority order, multi-action loop per docs/03 Sec 3)
     if (actor.faction === 'ally' && Array.isArray(actor.gambits) && actor.gambits.length > 0) {
+      // docs/03 Sec 6: Turn-1 Flank Ambush — don't dive solo into 2+ foes before frontline tank engages
+      if (actor.behaviorMode === 'flank' && this.cycleNum === 1) {
+        const hasTank = allies.some(a => a.id !== actor.id && (a.behaviorMode === 'hold_line' || a.behaviorMode === 'vanguard'));
+        const tankEngaged = allies.some(a => a.id !== actor.id && (a.behaviorMode === 'hold_line' || a.behaviorMode === 'vanguard') && foes.some(f => hexDistance(a.coord, f.coord) <= 2));
+        if (hasTank && !tankEngaged) {
+          let ambushCoord = actor.coord;
+          let bestSc = -1e9;
+          for (const [k] of reach.entries()) {
+            const t = this.map.tiles.get(k);
+            if (!t) continue;
+            const minD = Math.min(...foes.map(f => hexDistance(t.coord, f.coord)));
+            if (minD <= 3) continue; // Stay outside enemy Turn-1 melee dive range
+            let sc = -Math.abs(minD - 4) * 10;
+            if (t.row <= 2 || t.row >= 10) sc += 22;
+            if (t.terrain === 'bush') sc += 25;
+            if (sc > bestSc) { bestSc = sc; ambushCoord = t.coord; }
+          }
+          if (coordKey(ambushCoord) !== coordKey(actor.coord)) {
+            this.moveUnit(actor, ambushCoord, occ);
+            this.addPopup(actor, '側翼埋伏', '#95de64');
+            this.log(`🥷 ${actor.name} 先行繞往側翼埋伏，等待前排接敵後切入！`);
+            return;
+          }
+        }
+      }
+
       let actedCount = 0;
       let lastAttackTgt = null;
       let reservedWait = false;
@@ -965,6 +1022,7 @@ export class BattleSession {
             this.executeAttack(actor, followTgt, followBasic);
           }
         }
+        this.tryFlankRetreat(actor, this.units.filter(u => u.alive && u.faction !== actor.faction));
         return;
       }
       if (reservedWait) return;
@@ -1100,7 +1158,8 @@ export class BattleSession {
     occ.delete(coordKey(target.coord));
     const foes = this.units.filter(u => u.alive && u.faction !== actor.faction && u.stealth === 0);
     const RISK_COEFF = { vanguard: 0.2, hold_line: 0.4, snipe: 1.0, flank: 1.2, kite: 1.3, support: 1.5 };
-    const R = RISK_COEFF[actor.behaviorMode] ?? 0.6;
+    let R = RISK_COEFF[actor.behaviorMode] ?? 0.6;
+    if (actor.behaviorMode === 'flank' && actor.hp / actor.maxHp < 0.5) R = 2.0;
 
     let bestCoord = null;
     let bestScore = -1e9;
@@ -1691,8 +1750,10 @@ export class BattleSession {
       if (ef.lowHpDr && target.hp / target.maxHp < 0.5) drMult *= ef.lowHpDr;
     }
 
-    const mitigated = Math.max(12, rawAtk * mult - def * 0.45);
-    const finalDmg = Math.max(10, Math.round(mitigated * fMult * hMult * critMult * drMult));
+    // Percentage defense mitigation: 100 / (100 + def) so high-ATK bursts don't ignore armor & one-shot bosses
+    const defScale = 100 / (100 + Math.max(0, def));
+    const mitigated = Math.max(10, rawAtk * mult * defScale);
+    const finalDmg = Math.max(8, Math.round(mitigated * fMult * hMult * critMult * drMult));
 
     this.animQueue.push({
       type: 'hit',
