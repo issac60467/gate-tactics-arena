@@ -605,6 +605,27 @@ export class BattleSession {
   }
 
   executeAttack(actor, target, skill) {
+    // Handle dash_to_target melee charges (e.g. Wild Boar headbutt) so the attacker physically dashes adjacent first!
+    if (skill.dash_to_target && hexDistance(actor.coord, target.coord) > 1) {
+      const occ = this.getOccupiedKeys(actor.id);
+      let bestAdj = null;
+      let bestD = Infinity;
+      for (const d of HEX_DIRS) {
+        const adj = { q: target.coord.q + d.q, r: target.coord.r + d.r, s: target.coord.s + d.s };
+        const ak = coordKey(adj);
+        const tile = this.map.tiles.get(ak);
+        if (!tile || tile.terrain === 'wall' || occ.has(ak)) continue;
+        const distFromActor = hexDistance(actor.coord, adj);
+        if (distFromActor < bestD) {
+          bestD = distFromActor;
+          bestAdj = adj;
+        }
+      }
+      if (bestAdj) {
+        this.moveUnit(actor, bestAdj, occ);
+      }
+    }
+
     actor.ap -= skill.ap;
     actor.curMp -= (skill.mp || 0);
     if (skill.cd > 0) actor.cds[skill.id] = skill.cd;
