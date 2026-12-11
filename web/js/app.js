@@ -1072,20 +1072,27 @@ function renderBuildModal() {
     const overWeight = !active && (usedWeight + w > maxWeight || h.skills.length >= 5);
     const tip = formatSkillTooltip(sk).replace(/"/g, '&quot;');
     const chosenBrs = h.skillBranches[sk.id] || [];
-    const branchHtml = active && Array.isArray(sk.branches) && sk.branches.length > 0
-      ? `<div style="width:100%; margin-top:5px; padding-top:5px; border-top:1px dashed #b59d78; display:flex; flex-wrap:wrap; gap:5px;">
+    const branchHtml = Array.isArray(sk.branches) && sk.branches.length > 0
+      ? `<div style="width:100%; margin-top:5px; padding-top:5px; border-top:1px dashed #b59d78; display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
+          <span style="font-size:11px; color:#6b5539;">${active ? '分支（點擊切換）：' : '可選分支（裝配後啟用）：'}</span>
           ${sk.branches.map(br => {
-            const picked = chosenBrs.includes(br.id);
+            const picked = active && chosenBrs.includes(br.id);
+            const isMorph = br.kind === '質變';
             const brTip = `[${br.kind}｜${br.cost}點] ${br.name}\n${br.desc}`.replace(/"/g, '&quot;');
-            return `<button class="pixel-btn sm btn-br-toggle" data-skid="${sk.id}" data-brid="${br.id}" data-skill-tip="${brTip}" style="${picked ? 'background:#4f8c4a;color:#fff;border-color:#2d5a29;' : 'background:#f4ebd8;color:#3d2d1d;'}">${picked ? '✓ ' : ''}[${br.kind}] ${br.name}</button>`;
+            const st = picked
+              ? 'background:#4f8c4a;color:#fff;border-color:#2d5a29;'
+              : isMorph
+                ? 'background:#f0e4fa;color:#4a236b;border-color:#9b6bc7;'
+                : 'background:#f4ebd8;color:#3d2d1d;';
+            return `<button class="pixel-btn sm btn-br-toggle" data-skid="${sk.id}" data-brid="${br.id}" data-skill-tip="${brTip}" style="${st}" ${active ? '' : 'disabled'}>${picked ? '✓ ' : ''}[${br.kind}｜${br.cost}點] ${br.name}</button>`;
           }).join('')}
         </div>`
       : '';
     return `
       <div class="equip-slot-row" style="${active ? 'border-color:#4f8c4a;background:#e4ebd9;' : ''}">
         <div style="flex:1;" data-skill-tip="${tip}">
-          <b>【${sk.name}】</b> <span style="font-size:11px;color:#6b5539;">[${sk.route || '通用'}] 配重 ${w} ｜ ${sk.ap} AP${sk.mp ? ` / ${sk.mp} MP` : ''}${sk.cd ? ` / CD ${sk.cd}` : ''} ｜ 射程 ${sk.range || 1}</span>
-          <div style="font-size:11px;color:#4a3a26;margin-top:2px;">${sk.desc}</div>
+          <b>【${sk.name}】</b> <span style="font-size:11px;color:#6b5539;">[${sk.route || '通用'}] 配重 ${w} ｜ ${sk.ap} AP${sk.mp ? ` / ${sk.mp} MP` : ''}${sk.cd ? ` / CD ${sk.cd}` : ''} ｜ ${sk.range ? `射程 ${sk.range}` : '自身'}</span>
+          <div style="font-size:11px;color:#4a3a26;margin-top:2px;">${sk.shortDesc || sk.desc}</div>
         </div>
         <button class="pixel-btn sm ${active ? '' : 'gold'} btn-sk-toggle" data-skid="${sk.id}" ${overWeight ? 'disabled' : ''}>
           ${active ? '已裝配（卸下）' : '裝配招式'}
@@ -3323,7 +3330,11 @@ function renderCodexSkillsTab() {
       const cost = `${s.ap || 1} AP${s.mp ? ` / ${s.mp} MP` : ''}${s.cd ? ` / CD ${s.cd}` : ''}｜${s.range ? `射程 ${s.range}` : '自身'}`;
       const brHtml = (s.branches || []).length > 0
         ? `<div style="margin-top:6px;padding-top:5px;border-top:1px dashed #bfa67e;font-size:11px;color:#4a3a26;">` +
-          s.branches.map(b => `<div>• <b>[${b.kind === 'morph' ? '質變｜2點' : '強化｜1點'}] ${b.name}</b>：${b.desc || ''}</div>`).join('') +
+          s.branches.map(b => {
+            const isMorph = b.kind === '質變';
+            const col = isMorph ? '#6b2fa0' : '#2d6a2e';
+            return `<div>• <b style="color:${col};">[${b.kind}｜${b.cost}點] ${b.name}</b>：${b.desc || ''}</div>`;
+          }).join('') +
           `</div>`
         : '';
       return `
