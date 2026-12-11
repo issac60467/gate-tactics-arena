@@ -26,9 +26,11 @@ import {
   STAT_KEYS,
   allocateEvPoint,
   applyGrowthPoints,
+  buildDefaultGambits,
   computeCombatStats,
   formatSkillTooltip,
   generateTavernBatch,
+  getAvailableWeaponSkills,
   gradeStat,
   isAllySupportSkill,
   refreshHeroStats,
@@ -41,6 +43,14 @@ import {
   offsetToCube,
 } from './hex_engine.js';
 import { generateHumanAppearance, renderPaperDollDataUrl } from './paperdoll.js';
+import {
+  CORE_KEYSTONES,
+  MILESTONE_THRESHOLDS,
+  getHeroNakedSum,
+  getMaxSkillWeight,
+  getSurfacedKeystones,
+  getUnlockedKeystoneSlots,
+} from './skills_talents.js';
 import { VfxManager } from './vfx_engine.js';
 
 // ================= STORY PAGES =================
@@ -114,6 +124,7 @@ let guildVault = {
   inventory: [],
 };
 let equipModalHeroId = null;
+let buildModalHeroId = null;
 
 let monsterDb = {};
 let eventManifest = [];
@@ -556,6 +567,7 @@ function renderRosterModal() {
             ${inSquad ? '移出出戰小隊' : '編入出戰小隊'}
           </button>
           <button class="pixel-btn sm btn-roster-equip" data-hid="${h.id}">🛡️ 裝備</button>
+          <button class="pixel-btn sm btn-roster-build" data-hid="${h.id}">📚 技能/天賦</button>
           ${evAllocated > 0 ? `<button class="pixel-btn sm btn-ev-respec" data-hid="${h.id}">↺ 洗點</button>` : ''}
           ${guildVault.fruits > 0 ? `<button class="pixel-btn sm btn-roster-fruit" data-hid="${h.id}">🍎 靈果 (+3)</button>` : ''}
           ${!inSquad && guildRoster.length > 5 ? `<button class="pixel-btn sm btn-roster-fire" data-hid="${h.id}" style="margin-left:auto;">解雇</button>` : ''}
@@ -566,6 +578,9 @@ function renderRosterModal() {
 
   grid.querySelectorAll('.btn-roster-equip').forEach(btn => {
     btn.addEventListener('click', () => openEquipModal(btn.dataset.hid));
+  });
+  grid.querySelectorAll('.btn-roster-build').forEach(btn => {
+    btn.addEventListener('click', () => openBuildModal(btn.dataset.hid));
   });
 
   grid.querySelectorAll('.btn-ev-plus').forEach(btn => {
@@ -874,6 +889,123 @@ function renderEquipModal() {
 
 document.getElementById('btnCloseEquip').addEventListener('click', () => {
   document.getElementById('equipModal').classList.remove('open');
+  renderRosterModal();
+  renderTown();
+});
+
+// ================= HERO SKILLBOOK & 21 CORE KEYSTONES MODAL (v0.3) =================
+function openBuildModal(heroId) {
+  buildModalHeroId = heroId;
+  renderBuildModal();
+  document.getElementById('buildModal').classList.add('open');
+}
+
+function renderBuildModal() {
+  const h = guildRoster.find(x => x.id === buildModalHeroId);
+  if (!h) return;
+  if (!Array.isArray(h.keystones)) h.keystones = [];
+
+  const naked = {};
+  for (const k of STAT_KEYS) naked[k] = (h.baseStats[k] || 0) + (h.evStats?.[k] || 0);
+  const nakedSum = getHeroNakedSum(h);
+  const maxKs = getUnlockedKeystoneSlots(h);
+  const surfacedKs = getSurfacedKeystones(h);
+  const wt = h.equipment?.weapon?.weaponType || h.appearance?.weaponType || 'greatsword';
+  const availSkills = getAvailableWeaponSkills(naked, wt);
+  const maxWeight = getMaxSkillWeight(h);
+  const usedWeight = (h.skills || []).reduce((s, sk) => s + (sk.weight || 4), 0);
+
+  document.getElementById('buildModalTitle').textContent = `📚 ${h.name}・技能書與核心天賦盤`;
+
+  const milestonesHtml = MILESTONE_THRESHOLDS.map((t, i) =>
+    `<span style="padding:2px 7px;border-radius:3px;background:${nakedSum >= t ? '#4f8c4a' : '#b59d78'};color:#fff;font-size:11px;">槽位 ${i + 1}（裸體 ${t}）${nakedSum >= t ? '✅' : '🔒'}</span>`
+  ).join(' ');
+
+  const ksHtml = surfacedKs.map(ks => {
+    const active = h.keystones.includes(ks.id);
+    const disabled = !active && h.keystones.length >= maxKs ? 'disabled' : '';
+    return `
+      <div class="equip-slot-row" style="${active ? 'border-color:#4f8c4a;background:#e4ebd9;' : ''}">
+        <div style="flex:1;">
+          <b>✨ ${ks.name}</b> <span style="font-size:11px;color:#6b5539;">（${ks.stats.join('+')}）</span>
+          <div style="font-size:11px;color:#4a3a26;margin-top:2px;">${ks.desc}</div>
+        </div>
+        <button class="pixel-btn sm ${active ? '' : 'gold'} btn-ks-toggle" data-ksid="${ks.id}" ${disabled}>
+          ${active ? '已裝備（點此卸下）' : '裝備核心天賦'}
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  const equippedSkillIds = new Set((h.skills || []).map(s => s.id));
+  const skHtml = availSkills.map(sk => {
+    const active = equippedSkillIds.has(sk.id);
+    const w = sk.weight || 4;
+    const overWeight = !active && (usedWeight + w > maxWeight || h.skills.length >= 5);
+    const tip = formatSkillTooltip(sk).replace(/"/g, '&quot;');
+    return `
+      <div class="equip-slot-row" style="${active ? 'border-color:#4f8c4a;background:#e4ebd9;' : ''}">
+        <div style="flex:1;" data-skill-tip="${tip}">
+          <b>【${sk.name}】</b> <span style="font-size:11px;color:#6b5539;">配重 ${w} ｜ ${sk.ap} AP${sk.mp ? ` / ${sk.mp} MP` : ''}${sk.cd ? ` / CD ${sk.cd}` : ''} ｜ 射程 ${sk.range || 1}</span>
+          <div style="font-size:11px;color:#4a3a26;margin-top:2px;">${sk.desc}</div>
+        </div>
+        <button class="pixel-btn sm ${active ? '' : 'gold'} btn-sk-toggle" data-skid="${sk.id}" ${overWeight ? 'disabled' : ''}>
+          ${active ? '已裝配（卸下）' : '裝配招式'}
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  const bodyEl = document.getElementById('buildBody');
+  bodyEl.innerHTML = `
+    <div style="margin-bottom:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px;">
+      <b>裸體素質總和：${nakedSum}</b> ｜ ${milestonesHtml} ｜ 已裝天賦 <b>${h.keystones.length} / ${maxKs}</b>
+    </div>
+    <div style="font-size:13px; font-weight:bold; color:#5c3a16; margin-bottom:6px;">✨ 依你的前三高素質浮現之核心天賦（免費切換）：</div>
+    <div class="equip-slots-list" style="margin-bottom:14px; max-height:24vh; overflow-y:auto;">${ksHtml}</div>
+    <div style="font-size:13px; font-weight:bold; color:#5c3a16; margin-bottom:6px;">
+      📚 當前武器相容技能書（已裝 ${h.skills.length} / 5 招 ｜ 配重 ${usedWeight} / ${maxWeight}）：
+    </div>
+    <div class="equip-slots-list" style="max-height:28vh; overflow-y:auto;">${skHtml}</div>
+  `;
+
+  bodyEl.querySelectorAll('.btn-ks-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.ksid;
+      if (h.keystones.includes(id)) {
+        h.keystones = h.keystones.filter(x => x !== id);
+      } else if (h.keystones.length < maxKs) {
+        h.keystones.push(id);
+      }
+      saveGameProgress();
+      renderBuildModal();
+    });
+  });
+
+  bodyEl.querySelectorAll('.btn-sk-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.skid;
+      if (h.skills.some(s => s.id === id)) {
+        if (h.skills.length <= 1) return; // Keep at least 1 active skill
+        h.skills = h.skills.filter(s => s.id !== id);
+      } else {
+        const picked = availSkills.find(s => s.id === id);
+        if (!picked) return;
+        h.skills.push(picked);
+      }
+      h.gambits = buildDefaultGambits(h.skills);
+      saveGameProgress();
+      renderBuildModal();
+      renderRosterModal();
+      renderTown();
+    });
+  });
+
+  bindSkillTooltips(bodyEl);
+}
+
+document.getElementById('btnCloseBuild').addEventListener('click', () => {
+  document.getElementById('buildModal').classList.remove('open');
   renderRosterModal();
   renderTown();
 });

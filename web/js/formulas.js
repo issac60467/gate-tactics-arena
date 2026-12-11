@@ -4,6 +4,12 @@
  */
 
 import { generateHumanAppearance, renderPaperDollDataUrl } from './paperdoll.js';
+import {
+  CORE_KEYSTONES,
+  SKILL_LIBRARY,
+  getSurfacedKeystones,
+  getUnlockedKeystoneSlots,
+} from './skills_talents.js';
 
 export const STAT_KEYS = ['STR', 'AGI', 'CON', 'PER', 'MAG', 'CHA'];
 
@@ -65,13 +71,16 @@ export const ALLY_GAMBIT_TARGETS = [
 ];
 
 export function isAllySupportSkill(sk) {
-  return !!(sk && sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult));
+  return !!(sk && sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult || sk.shield_max_hp_pct || sk.pull_ctb));
 }
 
 export function buildDefaultGambits(skills) {
   return skills.map(sk => {
-    if (sk.heal_base_mult) {
-      return { enabled: true, condition: 'ally_hp_lt_65', target: 'lowest_hp_ally', skillId: sk.id };
+    if (sk.self_only) {
+      return { enabled: true, condition: 'always', target: 'self', skillId: sk.id };
+    }
+    if (sk.heal_base_mult || sk.shield_max_hp_pct || sk.pull_ctb) {
+      return { enabled: true, condition: sk.heal_base_mult ? 'ally_hp_lt_65' : 'always', target: 'lowest_hp_ally', skillId: sk.id };
     }
     if (sk.stagger) {
       return { enabled: true, condition: 'enemy_in_range', target: 'nearest_enemy', skillId: sk.id };
@@ -83,27 +92,8 @@ export function buildDefaultGambits(skills) {
   });
 }
 
-// Plan A: Weapon-Compatible Starter Skill Pool (each weapon has 2-3 dedicated skills)
-export const HERO_STARTER_SKILLS = [
-  // Greatsword / Polearm / Shield-Sword Melee
-  { id: 's_cleave', name: '裂甲重斬', weapons: ['greatsword', 'shield_sword', 'polearm'], reqStat: 'STR', reqVal: 10, kind: 'attack_skill', ap: 1, mp: 0, cd: 0, range: 1, mult: 1.25, armor_break_turns: 2, desc: '強力劈斬，造成 125% 物理傷害並附加【破甲】（物防 -25%，持續 2 輪）。' },
-  { id: 's_heavy_sweep', name: '順劈重擊', weapons: ['greatsword', 'polearm'], reqStat: 'STR', reqVal: 16, kind: 'attack_skill', ap: 2, mp: 0, cd: 2, range: 1, mult: 1.30, knockback: 1, desc: '全力揮擊造成 130% 物理傷害並【擊退】1 格（撞牆觸發碰撞傷與失衡）。' },
-  { id: 's_stomp', name: '震地重踏', weapons: ['greatsword', 'shield_sword'], reqStat: 'CON', reqVal: 16, kind: 'attack_skill', ap: 2, mp: 0, cd: 2, range: 1, radius: 1, mult: 0.90, stagger: 100, desc: '震踏地面重擊近身敵人，造成 90% 物理傷害並使其【失衡】（退條 +100）。' },
-  { id: 's_shield_bash', name: '舉盾猛擊', weapons: ['shield_sword'], reqStat: 'CON', reqVal: 10, kind: 'attack_skill', ap: 1, mp: 0, cd: 1, range: 1, mult: 1.05, knockback: 1, desc: '以盾牌猛撞目標造成 105% 物理傷害並【擊退】1 格。' },
-  { id: 's_spear_thrust', name: '長槍穿刺', weapons: ['polearm'], reqStat: 'STR', reqVal: 10, kind: 'attack_skill', ap: 1, mp: 0, cd: 0, range: 2, mult: 1.15, armor_break_turns: 2, desc: '隔著前排突刺 2 格內敵人，造成 115% 物理傷害並附加【破甲】。' },
-  // Daggers
-  { id: 's_venom', name: '淬毒短刃', weapons: ['dagger'], reqStat: 'AGI', reqVal: 10, kind: 'attack_skill', ap: 1, mp: 0, cd: 1, range: 1, mult: 1.00, poison_stacks: 3, desc: '以淬毒短刃突刺，造成 100% 物理傷害並疊加 3 層【中毒】。' },
-  { id: 's_flank_cut', name: '側襲切脈', weapons: ['dagger'], reqStat: 'AGI', reqVal: 14, kind: 'attack_skill', ap: 1, mp: 0, cd: 1, range: 1, mult: 1.10, flank_bleed_turns: 3, desc: '俐落短刃割擊；自側翼或背後命中時必附加【流血】（3 輪）。' },
-  { id: 's_shadow_stab', name: '影步背刺', weapons: ['dagger'], reqStat: 'AGI', reqVal: 18, kind: 'attack_skill', ap: 2, mp: 0, cd: 2, range: 1, mult: 1.20, guaranteed_crit_stealth_or_rear: true, desc: '突襲要害造成 120% 物理傷害；自正背後命中時必定暴擊！' },
-  // Bows / Crossbows (Strictly Ranged!)
-  { id: 's_snipe', name: '信號箭', weapons: ['bow'], reqStat: 'PER', reqVal: 10, kind: 'attack_skill', ap: 1, mp: 0, cd: 0, range: 5, arc: true, mult: 1.05, desc: '遠程曲射（無視前排阻擋），對 5 格內目標造成 105% 物理傷害。' },
-  { id: 's_pierce_shot', name: '貫穿狙擊', weapons: ['bow'], reqStat: 'PER', reqVal: 16, kind: 'attack_skill', ap: 2, mp: 0, cd: 2, range: 5, direct: true, mult: 1.35, armor_break_turns: 2, desc: '遠程直線狙擊造成 135% 物理傷害並附加【破甲】（2 輪）。' },
-  { id: 's_poison_arrow', name: '牽制毒箭', weapons: ['bow'], reqStat: 'AGI', reqVal: 12, kind: 'attack_skill', ap: 1, mp: 0, cd: 2, range: 4, arc: true, mult: 0.90, poison_stacks: 2, slow_pct: 0.15, slow_turns: 2, desc: '曲射毒箭造成 90% 傷害，疊加 2 層【中毒】並緩速 15%（2 輪）。' },
-  // Staff / Mace (Spells & Healing)
-  { id: 's_bolt', name: '裂隙奧彈', weapons: ['staff', 'mace'], reqStat: 'MAG', reqVal: 10, kind: 'offensive_spell', ap: 1, mp: 6, cd: 0, range: 5, direct: true, mult: 1.25, desc: '發射直射魔導彈，對 5 格內敵人造成 125% 魔法傷害。' },
-  { id: 's_heal', name: '聖光治癒', weapons: ['staff', 'mace'], reqStat: 'CHA', reqVal: 10, kind: 'utility_spell', ap: 1, mp: 8, cd: 0, range: 4, heal_base_mult: 0.24, desc: '引導聖光為 4 格內 1 名友軍回復 24% 最大生命（受魅力治療加成）。' },
-  { id: 's_frost_bolt', name: '寒霜魔箭', weapons: ['staff', 'mace'], reqStat: 'MAG', reqVal: 16, kind: 'offensive_spell', ap: 2, mp: 10, cd: 2, range: 4, direct: true, mult: 1.15, slow_pct: 0.20, slow_turns: 2, desc: '發射冰霜魔箭造成 115% 魔法傷害並使目標緩速 20%（2 輪）。' },
-];
+// Re-export full Skill Library as HERO_STARTER_SKILLS for compatibility
+export const HERO_STARTER_SKILLS = SKILL_LIBRARY;
 
 export function formatSkillTooltip(sk) {
   if (!sk) return '';
@@ -204,16 +194,27 @@ function inferBehaviorMode(stats) {
   return 'vanguard';
 }
 
-export function unlockWeaponSkills(stats, weaponType) {
+export function meetsSkillReq(stats, sk) {
+  if (sk.reqStats) {
+    return Object.entries(sk.reqStats).every(([k, v]) => (stats[k] || 0) >= v);
+  }
+  return !sk.reqStat || (stats[sk.reqStat] || 0) >= (sk.reqVal || 0);
+}
+
+export function getAvailableWeaponSkills(stats, weaponType) {
   const wt = weaponType || 'greatsword';
-  const compat = HERO_STARTER_SKILLS.filter(sk => (!sk.weapons || sk.weapons.includes(wt)) && (stats[sk.reqStat] || 0) >= sk.reqVal);
-  compat.sort((a, b) => (stats[b.reqStat] || 0) - (stats[a.reqStat] || 0));
-  return compat.slice(0, 3).map(sk => {
-    const copy = { ...sk };
-    // Polearms inherit 2-hex range on melee skills per 04 spec
-    if (wt === 'polearm' && copy.range === 1) copy.range = 2;
-    return copy;
-  });
+  return SKILL_LIBRARY
+    .filter(sk => (!sk.weapons || sk.weapons.includes(wt)) && meetsSkillReq(stats, sk))
+    .map(sk => {
+      const copy = { ...sk };
+      if (wt === 'polearm' && copy.range === 1) copy.range = 2;
+      return copy;
+    });
+}
+
+export function unlockWeaponSkills(stats, weaponType) {
+  const compat = getAvailableWeaponSkills(stats, weaponType);
+  return compat.slice(0, 3);
 }
 
 function randInt(lo, hi) {
@@ -285,8 +286,7 @@ export function generateTavernHero(uid, usedNames = new Set(), guildLevel = 1) {
   const behaviorMode = inferBehaviorMode(baseStats);
   const skills = unlockWeaponSkills(baseStats, appearance.weaponType);
   const gambits = buildDefaultGambits(skills);
-
-  return {
+  const heroObj = {
     id: uid,
     name,
     faction: 'ally',
@@ -302,6 +302,7 @@ export function generateTavernHero(uid, usedNames = new Set(), guildLevel = 1) {
     evUnspent: 0,
     growthCounter: 0,
     equipment: { weapon: null, armor: null, helmet: null, boots: null, accessory: null },
+    keystones: [],
     derived,
     hp: derived.max_hp,
     maxHp: derived.max_hp,
@@ -315,6 +316,12 @@ export function generateTavernHero(uid, usedNames = new Set(), guildLevel = 1) {
     reserveApWhenReady: false,
     recruited: false,
   };
+  // Auto-pick first surfaced keystone if starter naked sum >= 80
+  if (getUnlockedKeystoneSlots(heroObj) >= 1) {
+    const surfaced = getSurfacedKeystones(heroObj);
+    if (surfaced.length > 0) heroObj.keystones = [surfaced[0].id];
+  }
+  return heroObj;
 }
 
 export function generateTavernBatch(count = 5, usedNames = new Set()) {

@@ -14,6 +14,7 @@ import {
   hexDirectionIndex,
   hexDistance,
 } from './hex_engine.js';
+import { CORE_KEYSTONES } from './skills_talents.js';
 
 const CTB_TRACK = 1000;
 const PASSIVE_PULL = 80;
@@ -35,11 +36,15 @@ export class BattleSession {
         curMp: startMp,
         maxMp: u.derived.max_mp,
         cds: {},
+        shield: 0,
+        burn: 0,
         bleed: 0,
         bleedPower: 0,
         poison: 0,
         poisonUnitDmg: 10,
         root: 0,
+        lastActionKind: null,
+        counterEmpowered: false,
         fleeTurnsLeft: u.behaviorMode === 'flee' ? 4 : 0,
         stun: 0,
         armorBreak: 0,
@@ -99,11 +104,24 @@ export class BattleSession {
     return s;
   }
 
+  getKeystoneEffects(u) {
+    const ids = u.keystones || [];
+    const list = [];
+    for (const id of ids) {
+      const ks = CORE_KEYSTONES.find(k => k.id === id);
+      if (ks && ks.effect) list.push(ks.effect);
+    }
+    return list;
+  }
+
   effectiveSpeed(u) {
     const base = u.derived.ctb_speed;
     const minSpd = Math.max(30, Math.round(base * 0.25));
     let mult = 1.0;
     if (u.slowTurns > 0) mult *= (1 - u.slowPct);
+    for (const ef of this.getKeystoneEffects(u)) {
+      if (ef.speedMult) mult *= ef.speedMult;
+    }
     return Math.max(minSpd, Math.round(base * mult));
   }
 
@@ -150,8 +168,19 @@ export class BattleSession {
     for (const k of Object.keys(actor.cds)) {
       if (actor.cds[k] > 0) actor.cds[k]--;
     }
-    actor.curMp = Math.min(actor.maxMp, actor.curMp + Math.round(actor.derived.mp_regen));
+    let mpBonus = 0;
+    for (const ef of this.getKeystoneEffects(actor)) {
+      if (ef.mpRegenBonus) mpBonus += ef.mpRegenBonus;
+    }
+    actor.curMp = Math.min(actor.maxMp, actor.curMp + Math.round(actor.derived.mp_regen) + mpBonus);
     actor.stance = null;
+
+    if (actor.burn > 0) {
+      const dmg = Math.max(6, Math.round(actor.maxHp * 0.05 * (1 - actor.derived.status_res / 100)));
+      this.applyRawDamage(actor, dmg, `點燃 -${dmg}`, '#ff9c6e', null);
+      actor.burn--;
+      if (!actor.alive) { this.finishTurn(actor, 0); return actor; }
+    }
 
     if (actor.bleed > 0) {
       const baseBleed = Math.max(8, Math.round((actor.bleedPower || 60) * 0.25));
@@ -299,7 +328,7 @@ export class BattleSession {
         if (!tgt) continue;
         if (!this.checkGambitCondition(rule.condition, actor, tgt, foes, allies)) continue;
 
-        const isHeal = sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult);
+        const isHeal = sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult || sk.shield_max_hp_pct || sk.pull_ctb);
         const range = Math.max(1, sk.range || 1);
         const dest = this.pickBestTileInRange(actor, tgt, reach, range, isHeal || !!sk.arc);
         if (dest) {
@@ -521,8 +550,34 @@ export class BattleSession {
     actor.curMp -= (skill.mp || 0);
     if (skill.cd > 0) actor.cds[skill.id] = skill.cd;
     actor.stats.skillsUsed[skill.name] = (actor.stats.skillsUsed[skill.name] || 0) + 1;
+
+    let healKsMult = 1.0;
+    for (const ef of this.getKeystoneEffects(actor)) {
+      if (ef.healMult) healKsMult *= ef.healMult;
+      if (ef.healMpRefund) actor.curMp = Math.min(actor.maxMp, actor.curMp + ef.healMpRefund);
+      if (ef.spellPull) actor.ctb = Math.max(0, actor.ctb - ef.spellPull);
+    }
+
+    if (skill.shield_max_hp_pct) {
+      const shAmt = Math.round(target.maxHp * skill.shield_max_hp_pct * (actor.derived.heal_shield_pct / 100) * healKsMult);
+      target.shield = Math.max(target.shield, shAmt);
+      if (skill.self_only) target.stance = 'guard';
+      this.animQueue.push({ type: 'vfx', shape: 'shield_dome', fromCol: actor.col, fromRow: actor.row, toCol: target.col, toRow: target.row, color: '#91d5ff', size: 1.15 });
+      this.addPopup(target, `護盾 +${shAmt}`, '#91d5ff');
+      this.log(`🛡️ ${actor.name} 施放【${skill.name}】為 ${target.name} 加上 ${shAmt} 護盾！`);
+      return;
+    }
+
+    if (skill.pull_ctb) {
+      target.ctb = Math.max(0, target.ctb - skill.pull_ctb);
+      this.animQueue.push({ type: 'vfx', shape: 'shockwave', fromCol: actor.col, fromRow: actor.row, toCol: target.col, toRow: target.row, color: '#ffd666', size: 1.2 });
+      this.addPopup(target, `拉條 -${skill.pull_ctb}!`, '#ffd666');
+      this.log(`🎺 ${actor.name} 施放【${skill.name}】，大幅推進 ${target.name} 的行動條！`);
+      return;
+    }
+
     const basePct = skill.heal_max_hp_pct || skill.heal_base_mult || 0.20;
-    const amt = Math.round(target.maxHp * basePct * (actor.derived.heal_shield_pct / 100));
+    const amt = Math.round(target.maxHp * basePct * (actor.derived.heal_shield_pct / 100) * healKsMult);
     const actual = Math.min(target.maxHp - target.hp, amt);
     target.hp += actual;
     actor.stats.healDone += actual;
@@ -591,8 +646,15 @@ export class BattleSession {
     const aTile = this.map.tiles.get(coordKey(actor.coord));
 
     const bushBonus = tTile && tTile.terrain === 'bush' ? 10 : 0;
-    const effDodge = Math.max(0, target.derived.dodge_pct + bushBonus - actor.derived.accuracy_pct * 0.5);
+    const actorKs = this.getKeystoneEffects(actor);
+    const targetKs = this.getKeystoneEffects(target);
+    let extraDodge = 0;
+    for (const ef of targetKs) if (ef.dodgeBonus) extraDodge += ef.dodgeBonus;
+    const effDodge = Math.max(0, target.derived.dodge_pct + bushBonus + extraDodge - actor.derived.accuracy_pct * 0.5);
     if (Math.random() * 100 < effDodge) {
+      for (const ef of targetKs) {
+        if (ef.dodgePull) target.ctb = Math.max(0, target.ctb - ef.dodgePull);
+      }
       this.addPopup(target, '閃避!', '#91d5ff');
       this.log(`💨 ${actor.name} 的【${skill.name}】被 ${target.name} 靈巧閃避！`);
       return;
@@ -600,22 +662,43 @@ export class BattleSession {
 
     let mult = skill.mult || 1.0;
     if (skill.bleed_bonus_mult && target.bleed > 0) mult = skill.bleed_bonus_mult;
+    for (const ef of actorKs) {
+      if (!isSpell && ef.physDmgMult) mult *= ef.physDmgMult;
+      if (isSpell && ef.magDmgMult) mult *= ef.magDmgMult;
+      if (ef.vsBleedMult && target.bleed > 0) mult *= ef.vsBleedMult;
+      if (ef.alternateMult && actor.lastActionKind && actor.lastActionKind !== (isSpell ? 'spell' : 'phys')) mult *= ef.alternateMult;
+      if (ef.counterEmpower && actor.counterEmpowered) mult *= ef.counterEmpower;
+    }
+    actor.counterEmpowered = false;
+    actor.lastActionKind = isSpell ? 'spell' : 'phys';
 
     const rawAtk = isSpell ? actor.derived.mag_atk : actor.derived.phys_atk;
     let def = isSpell ? target.derived.mag_def : target.derived.phys_def;
     if (!isSpell && target.armorBreak > 0) def = Math.round(def * 0.75);
+    for (const ef of actorKs) {
+      if (!isSpell && ef.physPen) def = Math.round(def * (1 - ef.physPen));
+    }
 
     const fMult = facingMultiplier(actor.coord, target.coord, target.facing);
     const hDiff = (aTile ? aTile.height : 0) - (tTile ? tTile.height : 0);
     const hMult = 1 + Math.max(-0.15, Math.min(0.20, hDiff * 0.08));
 
-    const crit = (skill.guaranteed_crit_stealth_or_rear && (actor.stealth > 0 || fMult >= 1.5)) || (Math.random() * 100 < actor.derived.crit_rate);
+    let extraCrit = 0;
+    for (const ef of actorKs) {
+      if (ef.critBonus) extraCrit += ef.critBonus;
+      if (ef.flankCritBonus && fMult >= 1.3) extraCrit += ef.flankCritBonus;
+    }
+    const crit = (skill.guaranteed_crit_stealth_or_rear && (actor.stealth > 0 || fMult >= 1.5)) || (Math.random() * 100 < (actor.derived.crit_rate + extraCrit));
     const critMult = crit ? ((isSpell ? actor.derived.mag_crit_dmg : actor.derived.phys_crit_dmg) / 100) : 1.0;
 
     let drMult = 1 - target.derived.toughness_pct / 100;
     if (!isSpell && target.stance === 'guard') drMult *= 0.75;
     if (!isSpell && target.stance === 'shield_brace') drMult *= 0.75;
     if (target.vulnerable > 0) drMult *= 1.15;
+    for (const ef of targetKs) {
+      if (ef.drMult) drMult *= ef.drMult;
+      if (ef.lowHpDr && target.hp / target.maxHp < 0.5) drMult *= ef.lowHpDr;
+    }
 
     const mitigated = Math.max(12, rawAtk * mult - def * 0.45);
     const finalDmg = Math.max(10, Math.round(mitigated * fMult * hMult * critMult * drMult));
@@ -631,7 +714,24 @@ export class BattleSession {
     this.applyRawDamage(target, finalDmg, crit ? `暴擊 ${finalDmg}!` : `-${finalDmg}`, crit ? '#ffcf52' : '#ff7875', actor);
     this.log(`${isSpell ? '🔮' : '⚔️'} ${actor.name} 以【${skill.name}】命中 ${target.name}（${fMult.toFixed(1)}×）造成 ${finalDmg} 傷害${crit ? '（暴擊！）' : ''}！`);
 
+    // Post-hit keystone triggers
+    for (const ef of actorKs) {
+      if (isSpell && ef.spellPull) actor.ctb = Math.max(0, actor.ctb - ef.spellPull);
+      if (ef.critPull && (crit || !target.alive)) actor.ctb = Math.max(0, actor.ctb - ef.critPull);
+      if (ef.applyVuln && target.alive) target.vulnerable = Math.max(target.vulnerable, 2);
+    }
+    for (const ef of targetKs) {
+      if (target.alive && ef.hitPull) {
+        target.ctb = Math.max(0, target.ctb - ef.hitPull);
+        target.counterEmpowered = true;
+      }
+    }
+
     if (target.alive) {
+      if (skill.burn_turns) {
+        target.burn = Math.max(target.burn, skill.burn_turns);
+        this.animQueue.push({ type: 'vfx', shape: 'impact_drop', fromCol: target.col, fromRow: target.row, toCol: target.col, toRow: target.row, color: '#ff7a45', size: 0.9 });
+      }
       if (skill.bleed_turns || (skill.flank_bleed_turns && fMult >= 1.3)) {
         target.bleed = Math.max(target.bleed, skill.bleed_turns || skill.flank_bleed_turns);
         target.bleedPower = Math.max(target.bleedPower || 0, actor.derived.phys_atk);
@@ -696,6 +796,11 @@ export class BattleSession {
   }
 
   applyKnockback(target, dirIdx, dist, source) {
+    // Keystone【魔鎧霸體】immunity while shield > 0
+    if (target.shield > 0 && this.getKeystoneEffects(target).some(ef => ef.shieldCcImmune)) {
+      this.addPopup(target, '霸體免疫擊退!', '#91d5ff');
+      return;
+    }
     const dir = HEX_DIRS[dirIdx];
     const startCol = target.col;
     const startRow = target.row;
@@ -730,10 +835,16 @@ export class BattleSession {
   }
 
   applyRawDamage(target, dmg, label, color, source = null) {
-    const actual = Math.min(target.hp, dmg);
-    target.hp = Math.max(0, target.hp - dmg);
-    target.stats.dmgTaken += actual;
-    if (source) source.stats.dmgDealt += actual;
+    let rem = dmg;
+    if (target.shield > 0 && rem > 0) {
+      const absorbed = Math.min(target.shield, rem);
+      target.shield -= absorbed;
+      rem -= absorbed;
+    }
+    const actual = Math.min(target.hp, rem);
+    target.hp = Math.max(0, target.hp - rem);
+    target.stats.dmgTaken += dmg;
+    if (source) source.stats.dmgDealt += dmg;
     this.addPopup(target, label, color);
     if (target.hp <= 0 && target.alive) {
       target.alive = false;
