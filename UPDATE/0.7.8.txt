@@ -1,0 +1,21 @@
+====================================================================
+版本：v0.7.8｜日期：2026-12-12 00:42｜Commit：待提交
+主題：緊急修復【新月斬】等 7 招攻擊技誤帶護盾旗標導致砍到自己／友軍之 Bug
+====================================================================
+■ 根因分析：
+  - 編譯 all_90_skills.json 時，因【新月斬】【陷陣衝鋒】【滅龍弩】【凌空射擊】
+    【審判衝鋒】【合擊號令】【懲戒射擊】等 7 招攻擊技的分支文字含「破盾／護盾／治療」，
+    誤掛了 `shield_max_hp_pct` 或 `heal_base_mult`，導致預設戰術目標被設成「血量最低友軍」，
+    實戰時直接對自己或隊友揮斬！
+■ 變更明細：
+  1. 全面清除全部攻擊技／進攻法術上誤掛的 `shield_max_hp_pct`、`heal_base_mult` 等輔助旗標（共 7 招）。
+  2. 於 combat_engine.js 加上雙重鐵律防線：
+     - `pickGambitTarget()`：攻擊技若讀到舊存檔殘留之友軍／自身目標，自動改鎖最近敵人。
+     - `executeAttack()` 第一行強制攔截 `target.faction === actor.faction`，從底層保證
+       任何攻擊技永遠不可能誤傷自己或友軍。
+■ 修改檔案：
+  - web/data/skills/all_90_skills.json & data/skills/all_90_skills.json
+  - web/js/combat_engine.js
+  - UPDATE/0.7.8.txt（新增）
+■ 驗證結果：
+  - node --check web/js/combat_engine.js 通過；全部攻擊技 0 殘留輔助旗標。

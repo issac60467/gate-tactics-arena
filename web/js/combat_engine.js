@@ -604,7 +604,16 @@ export class BattleSession {
   }
 
   pickGambitTarget(targetRule, actor, foes, allies, sk = null) {
-    if (targetRule === 'self' || sk?.self_only) return actor;
+    if (targetRule === 'self' || sk?.self_only) {
+      if (sk && !sk.self_only && (sk.kind === 'attack_skill' || sk.kind === 'offensive_spell')) {
+        return [...foes].sort((a, b) => hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord))[0] || null;
+      }
+      return actor;
+    }
+    const isAttackSk = sk && (sk.kind === 'attack_skill' || sk.kind === 'offensive_spell');
+    if (isAttackSk && ['lowest_hp_ally', 'highest_atk_ally', 'slowest_ally', 'casting_ally', 'ally_has_ailment'].includes(targetRule)) {
+      return [...foes].sort((a, b) => hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord))[0] || null;
+    }
     // docs/03 Sec 4: Pull-CTB auto-excludes self, stunned, and CTB <= 150
     if (sk?.pull_ctb) {
       const valid = allies.filter(a => a.id !== actor.id && a.stun <= 0 && a.ctb > 150);
@@ -1327,6 +1336,8 @@ export class BattleSession {
   }
 
   executeAttack(actor, target, skill, isAoeSplash = false) {
+    // Ironclad anti-friendly-fire guard: attack skills NEVER target self or allies!
+    if (!target || !target.alive || target.faction === actor.faction) return;
     // Handle dash_to_target melee charges (e.g. Wild Boar headbutt) so the attacker physically dashes adjacent first!
     if (!isAoeSplash && skill.dash_to_target && hexDistance(actor.coord, target.coord) > 1) {
       const occ = this.getOccupiedKeys(actor.id);
