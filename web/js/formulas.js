@@ -295,8 +295,21 @@ export function getAvailableWeaponSkills(stats, weaponType) {
 }
 
 export function unlockWeaponSkills(stats, weaponType) {
-  const compat = getAvailableWeaponSkills(stats, weaponType);
-  return compat.slice(0, 3);
+  const compat = [...getAvailableWeaponSkills(stats, weaponType)];
+  if (compat.length <= 3) return compat;
+  // Fisher-Yates shuffle so tavern heroes randomly draw 3 distinct skills from all eligible skills
+  for (let i = compat.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [compat[i], compat[j]] = [compat[j], compat[i]];
+  }
+  const picked = [];
+  // Guarantee at least 1 active attack or heal skill so no hero spawns with 3 pure self-buffs
+  const actIdx = compat.findIndex(s => !s.self_only && (s.kind === 'attack_skill' || s.kind === 'offensive_spell' || s.heal_base_mult || s.heal_max_hp_pct));
+  if (actIdx >= 0) picked.push(compat.splice(actIdx, 1)[0]);
+  while (picked.length < 3 && compat.length > 0) {
+    picked.push(compat.shift());
+  }
+  return picked;
 }
 
 function randInt(lo, hi) {
