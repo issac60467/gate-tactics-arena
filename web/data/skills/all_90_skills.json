@@ -134,7 +134,7 @@
         "STR": 42
       },
       "weight": 4,
-      "kind": "utility_spell",
+      "kind": "attack_skill",
       "ap": 2,
       "mp": 0,
       "cd": 3,
@@ -319,7 +319,7 @@
         "CON": 10
       },
       "weight": 3,
-      "kind": "utility_spell",
+      "kind": "utility_skill",
       "ap": 1,
       "mp": 0,
       "cd": 2,
@@ -446,7 +446,7 @@
         "CON": 40
       },
       "weight": 4,
-      "kind": "utility_spell",
+      "kind": "attack_skill",
       "ap": 2,
       "mp": 0,
       "cd": 3,
@@ -514,7 +514,7 @@
         "CON": 55
       },
       "weight": 4,
-      "kind": "utility_spell",
+      "kind": "utility_skill",
       "ap": 2,
       "mp": 0,
       "cd": 4,
@@ -567,7 +567,8 @@
       "heal_base_mult": 0.14,
       "shield_max_hp_pct": 0.16,
       "fullDesc": "以坦克自身為頂點，向正後方展開 2 排扇形護衛（共 7 格）：敵方對扇形內隊友施放之單體普攻、單體技或範圍技，命中目標與中心格強制改判為坦克本人承擔。",
-      "shortDesc": "以坦克自身為頂點，向正後方展開2排扇形護衛（共7格）。"
+      "shortDesc": "以坦克自身為頂點，向正後方展開2排扇形護衛（共7格）。",
+      "self_only": true
     },
     {
       "id": "sk_402_5",
@@ -814,7 +815,7 @@
         "AGI": 58
       },
       "weight": 4,
-      "kind": "utility_spell",
+      "kind": "utility_skill",
       "ap": 2,
       "mp": 0,
       "cd": 3,
@@ -925,7 +926,7 @@
         "PER": 10
       },
       "weight": 3,
-      "kind": "utility_spell",
+      "kind": "utility_skill",
       "ap": 1,
       "mp": 0,
       "cd": 0,
@@ -1093,7 +1094,7 @@
         "PER": 58
       },
       "weight": 4,
-      "kind": "offensive_spell",
+      "kind": "utility_skill",
       "ap": 2,
       "mp": 0,
       "cd": 2,
@@ -1134,7 +1135,8 @@
       ],
       "guaranteed_crit_stealth_or_rear": true,
       "fullDesc": "支付身上所有 AP 並結束行動；下輪開始若未被強制位移，獲得等量新鮮 AP。",
-      "shortDesc": "支付身上所有AP並結束行動。"
+      "shortDesc": "支付身上所有AP並結束行動。",
+      "self_only": true
     },
     {
       "id": "sk_404_5",
@@ -1317,7 +1319,7 @@
         "MAG": 45
       },
       "weight": 4,
-      "kind": "offensive_spell",
+      "kind": "utility_spell",
       "ap": 2,
       "mp": 10,
       "cd": 3,
@@ -1964,7 +1966,7 @@
         "PER": 42
       },
       "weight": 5,
-      "kind": "utility_spell",
+      "kind": "utility_skill",
       "ap": 2,
       "mp": 0,
       "cd": 3,
@@ -2024,7 +2026,7 @@
         "PER": 72
       },
       "weight": 6,
-      "kind": "utility_spell",
+      "kind": "attack_skill",
       "ap": 3,
       "mp": 0,
       "cd": 4,
@@ -2561,7 +2563,7 @@
         "PER": 27
       },
       "weight": 4,
-      "kind": "utility_spell",
+      "kind": "utility_skill",
       "ap": 1,
       "mp": 0,
       "cd": 3,
@@ -2743,7 +2745,7 @@
         "PER": 72
       },
       "weight": 6,
-      "kind": "utility_spell",
+      "kind": "attack_skill",
       "ap": 3,
       "mp": 0,
       "cd": 4,
@@ -4165,7 +4167,7 @@
         "AGI": 72
       },
       "weight": 6,
-      "kind": "offensive_spell",
+      "kind": "utility_skill",
       "ap": 2,
       "mp": 0,
       "cd": 4,
@@ -4216,7 +4218,8 @@
         }
       ],
       "fullDesc": "遠程投射物：路徑經過本陣之彈道技能與遠程普攻，將 owner_faction 改判為開陣者一方後沿原路線返還（遵守全域最多反彈 1 次規則）； 近戰攻擊：目標位於本陣內之所有近戰普攻與近戰技能直接還給攻擊者本人；",
-      "shortDesc": "路徑經過本陣之彈道技能與遠程普攻，將owner_faction改判為開陣者一。"
+      "shortDesc": "路徑經過本陣之彈道技能與遠程普攻，將owner_faction改判為開陣者一。",
+      "self_only": true
     },
     {
       "id": "sk_417_1",
@@ -4292,7 +4295,7 @@
         "CON": 30
       },
       "weight": 4,
-      "kind": "utility_spell",
+      "kind": "utility_skill",
       "ap": 1,
       "mp": 0,
       "cd": 3,
@@ -4419,7 +4422,7 @@
         "CON": 72
       },
       "weight": 6,
-      "kind": "utility_spell",
+      "kind": "attack_skill",
       "ap": 3,
       "mp": 0,
       "cd": 4,
@@ -4735,7 +4738,7 @@
         "MAG": 22
       },
       "weight": 4,
-      "kind": "offensive_spell",
+      "kind": "attack_skill",
       "ap": 2,
       "mp": 10,
       "cd": 2,
@@ -5012,7 +5015,7 @@
         "CHA": 37
       },
       "weight": 5,
-      "kind": "utility_spell",
+      "kind": "attack_skill",
       "ap": 2,
       "mp": 10,
       "cd": 2,
@@ -5070,7 +5073,7 @@
         "CHA": 27
       },
       "weight": 4,
-      "kind": "offensive_spell",
+      "kind": "attack_skill",
       "ap": 2,
       "mp": 6,
       "cd": 3,
@@ -5137,7 +5140,7 @@
         "CHA": 20
       },
       "weight": 4,
-      "kind": "offensive_spell",
+      "kind": "attack_skill",
       "ap": 2,
       "mp": 8,
       "cd": 3,
@@ -5255,7 +5258,7 @@
         "PER": 22
       },
       "weight": 4,
-      "kind": "utility_spell",
+      "kind": "utility_skill",
       "ap": 2,
       "mp": 0,
       "cd": 2,
@@ -5373,7 +5376,7 @@
         "PER": 37
       },
       "weight": 5,
-      "kind": "utility_spell",
+      "kind": "utility_skill",
       "ap": 2,
       "mp": 0,
       "cd": 3,
@@ -5444,7 +5447,7 @@
         "PER": 72
       },
       "weight": 6,
-      "kind": "utility_spell",
+      "kind": "attack_skill",
       "ap": 3,
       "mp": 0,
       "cd": 4,

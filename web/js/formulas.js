@@ -170,7 +170,13 @@ export const HERO_STARTER_SKILLS = SKILL_LIBRARY;
 
 export function formatSkillTooltip(sk) {
   if (!sk) return '';
-  const typeLabel = sk.kind === 'offensive_spell' ? '攻擊法術' : sk.kind === 'utility_spell' ? '輔助法術' : '物理戰技';
+  const typeLabel = sk.kind === 'offensive_spell'
+    ? '攻擊法術'
+    : sk.kind === 'utility_spell'
+      ? '輔助法術'
+      : sk.kind === 'utility_skill'
+        ? '輔助戰技'
+        : '物理戰技';
   const costs = [`${sk.ap || 1} AP`];
   if (sk.mp > 0) costs.push(`${sk.mp} MP`);
   if (sk.cd > 0) costs.push(`冷卻 ${sk.cd} 輪`);
