@@ -233,7 +233,7 @@ export function computeCombatStats(s) {
   const ema = scaledPctStat(s.MAG);
   const ech = scaledPctStat(s.CHA);
 
-  const phys_atk = Math.round(12 + s.STR * 2.2 + s.AGI * 0.7);
+  const phys_atk = Math.round(12 + s.STR * 2.6);
   const mag_atk = Math.round(10 + s.MAG * 2.6);
   const phys_def = Math.round(5 + s.CON * 1.6 + s.STR * 0.7);
   const mag_def = Math.round(5 + s.MAG * 1.5 + s.PER * 0.8);
