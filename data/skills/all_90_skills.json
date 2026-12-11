@@ -1485,7 +1485,8 @@
             "multBonus": 0.1
           }
         }
-      ]
+      ],
+      "heal_base_mult": 0.11
     },
     {
       "id": "sk_406_2",
@@ -1551,8 +1552,7 @@
           }
         }
       ],
-      "heal_base_mult": 0.11,
-      "shield_max_hp_pct": 0.12
+      "shield_max_hp_pct": 0.14
     },
     {
       "id": "sk_406_3",
@@ -1568,7 +1568,7 @@
         "CHA": 44
       },
       "weight": 4,
-      "kind": "offensive_spell",
+      "kind": "utility_spell",
       "ap": 2,
       "mp": 10,
       "cd": 3,
@@ -1606,7 +1606,8 @@
             "multBonus": 0.1
           }
         }
-      ]
+      ],
+      "pull_ctb": 150
     },
     {
       "id": "sk_406_4",
@@ -1622,7 +1623,7 @@
         "CHA": 60
       },
       "weight": 4,
-      "kind": "offensive_spell",
+      "kind": "utility_spell",
       "ap": 1,
       "mp": 10,
       "cd": 2,
@@ -1680,7 +1681,8 @@
             "multBonus": 0.1
           }
         }
-      ]
+      ],
+      "shield_max_hp_pct": 0.15
     },
     {
       "id": "sk_406_5",
@@ -1736,7 +1738,6 @@
         }
       ],
       "heal_base_mult": 0.14,
-      "shield_max_hp_pct": 0.16,
       "casting_track": 350,
       "aoe_radius": 1
     },
@@ -2284,8 +2285,8 @@
           }
         }
       ],
-      "shield_max_hp_pct": 0.16,
-      "purify": true
+      "purify": true,
+      "heal_base_mult": 0.06
     },
     {
       "id": "sk_409_2",
@@ -2302,7 +2303,7 @@
         "CHA": 35
       },
       "weight": 5,
-      "kind": "offensive_spell",
+      "kind": "utility_spell",
       "ap": 2,
       "mp": 10,
       "cd": 3,
@@ -2341,7 +2342,8 @@
           }
         }
       ],
-      "aoe_radius": 1
+      "aoe_radius": 1,
+      "shield_max_hp_pct": 0.16
     },
     {
       "id": "sk_409_3",
@@ -2398,7 +2400,6 @@
           }
         }
       ],
-      "heal_base_mult": 0.14,
       "shield_max_hp_pct": 0.16,
       "aoe_radius": 1,
       "aoe_center_self": true
