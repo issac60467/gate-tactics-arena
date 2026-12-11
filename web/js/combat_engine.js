@@ -536,6 +536,36 @@ export class BattleSession {
     return pool.filter(u => u.alive && hexDistance(centerCoord, u.coord) <= r).length;
   }
 
+  buildBasicAttackSkill(actor) {
+    const wp = actor.equipment?.weapon?.weaponType || actor.weaponType || '';
+    const isBow = wp === 'bow' || actor.behaviorMode === 'snipe';
+    const isStaff = wp === 'staff';
+    const isPole = wp === 'polearm';
+    const baseR = isBow ? 4 : (isStaff ? 3 : (isPole ? 2 : 1));
+    return {
+      id: 'basic_attack',
+      name: isBow ? '遠程普攻' : (isStaff ? '魔導普攻' : '普攻'),
+      kind: isStaff ? 'offensive_spell' : 'basic_attack',
+      ap: 1,
+      mp: 0,
+      cd: 0,
+      range: baseR + (actor.aimBonusRange || 0),
+      mult: 0.9,
+    };
+  }
+
+  canFollowUpBasic(actor, tgt, basicSk) {
+    if (!actor.alive || !tgt || !tgt.alive || actor.ap < 1) return false;
+    const d = hexDistance(actor.coord, tgt.coord);
+    if (d > basicSk.range) return false;
+    if (basicSk.range > 1) {
+      const occ = this.getOccupiedKeys(actor.id);
+      occ.delete(coordKey(tgt.coord));
+      return hasDirectLoS(this.map, actor.coord, tgt.coord, occ, false);
+    }
+    return true;
+  }
+
   hasAnyAilment(u) {
     return !!(u && (u.bleed > 0 || u.poison > 0 || u.armorBreak > 0 || u.slowTurns > 0 || u.frost > 0 || u.freeze > 0 || u.stun > 0));
   }
@@ -752,8 +782,9 @@ export class BattleSession {
           } else {
             this.executeAttack(actor, tgt, sk);
           }
-          if (actor.alive && !actor.casting && !actor.reserveApWhenReady && !isHeal && tgt.alive && actor.ap >= 1 && hexDistance(actor.coord, tgt.coord) <= 1) {
-            this.executeAttack(actor, tgt, { id: 'basic_attack', name: '普攻', kind: 'basic_attack', ap: 1, mp: 0, cd: 0, range: 1, mult: 0.9 });
+          const followBasic = this.buildBasicAttackSkill(actor);
+          if (!actor.casting && !actor.reserveApWhenReady && !isHeal && this.canFollowUpBasic(actor, tgt, followBasic)) {
+            this.executeAttack(actor, tgt, followBasic);
           }
           return;
         }
@@ -831,23 +862,15 @@ export class BattleSession {
     const readyAtkSkills = (actor.skills || []).filter(
       sk => (sk.kind === 'attack_skill' || sk.kind === 'offensive_spell') && actor.ap >= sk.ap && actor.curMp >= (sk.mp || 0) && !(actor.cds[sk.id] > 0)
     );
-    const chosenSkill = readyAtkSkills[0] || {
-      id: 'basic_attack',
-      name: '普攻',
-      kind: 'basic_attack',
-      ap: 1,
-      mp: 0,
-      cd: 0,
-      range: actor.behaviorMode === 'snipe' || actor.behaviorMode === 'kite' ? 4 : 1,
-      mult: 1.0,
-    };
+    const chosenSkill = readyAtkSkills[0] || this.buildBasicAttackSkill(actor);
 
     const dest = this.pickBestTileInRange(actor, target, reach, Math.max(1, chosenSkill.range || 1), !!chosenSkill.arc);
     if (dest) {
       this.moveUnit(actor, dest, occ);
       this.executeAttack(actor, target, chosenSkill);
-      if (actor.alive && !actor.reserveApWhenReady && target.alive && actor.ap >= 1 && hexDistance(actor.coord, target.coord) <= 1) {
-        this.executeAttack(actor, target, { id: 'basic_attack', name: '普攻', kind: 'basic_attack', ap: 1, mp: 0, cd: 0, range: 1, mult: 0.9 });
+      const followBasic = this.buildBasicAttackSkill(actor);
+      if (!actor.reserveApWhenReady && this.canFollowUpBasic(actor, target, followBasic)) {
+        this.executeAttack(actor, target, followBasic);
       }
     } else if (mp > 0) {
       // docs/03 Sec 5-6: Risk-weighted advance routing (prevents flank assassins from diving solo into 3+ foes)
@@ -1311,6 +1334,10 @@ export class BattleSession {
     }
 
     let mult = (skill.mult || 1.0) * this.getKeepAwayTier(actor).dmg;
+    // 404【瞄準】stance: stationary ranged attacks gain +25% damage
+    if (isRanged && actor.stance === 'aim' && !actor.movedThisTurn) {
+      mult *= 1.25;
+    }
     // 423【奧術超載】for offensive spells
     if (isSpell && (skill.mp || 0) > 0 && this.hasKeystone(actor, 'ks_mag') && actor.curMp >= actor.maxMp * 0.5) {
       const extraMp = Math.round((skill.mp || 0) * 0.25);
@@ -1489,6 +1516,13 @@ export class BattleSession {
         }
         this.triggerMomentumWave(actor, target);
         this.addPopup(target, '失衡!', '#ffa940');
+      }
+      // 404【獵人印記】: reveal stealth & apply Vulnerable (+20% dmg taken, 2 turns)
+      if (skill.id === 'sk_404_3') {
+        target.stealth = 0;
+        target.vulnerable = Math.max(target.vulnerable || 0, 2);
+        target.vulnPct = Math.max(target.vulnPct || 0, 20);
+        this.addPopup(target, '獵人印記 +20%易傷!', '#ff7875');
       }
       if (skill.knockback) {
         this.applyKnockback(target, hexDirectionIndex(actor.coord, target.coord), skill.knockback, actor);
