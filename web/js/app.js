@@ -1586,12 +1586,12 @@ function applyEventEffects(opt) {
       if (target) {
         const dmg = Math.round(target.hp * (ef.pct || 0.2));
         target.hp = Math.max(1, target.hp - dmg);
-        msgs.push(`代價是 ${target.name} 被樹刺劃傷，損失 ${dmg} 點生命（剩餘 ${target.hp}/${target.derived.max_hp}）。`);
+        msgs.push(`但 ${target.name} 被樹刺劃傷，損失 ${dmg} 點生命，`);
       }
     } else if (ef.type === 'add_pve_event_debuff_unit') {
       if (ef.status === 'bleed') {
         runBag.nextBattleBleedTurns = Math.max(runBag.nextBattleBleedTurns || 0, ef.turns || 3);
-        msgs.push(`傷口未癒，下一場魔物戰開局將承受【流血】${ef.turns || 3} 輪。`);
+        msgs.push(`下一場魔物戰開局將承受【流血】${ef.turns || 3} 輪。`);
       }
     } else if (ef.type === 'heal_team') {
       for (const h of playerSquad) {
