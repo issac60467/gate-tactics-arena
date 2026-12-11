@@ -69,6 +69,33 @@ export const CORE_KEYSTONES = [
   { id: 'ks_con_mag', name: '魔鎧霸體', stats: ['CON', 'MAG'], reqSum: 120, desc: '持盾（shield > 0）期間完全免疫【擊退／拉拽／暈眩】且護盾吸傷免詠唱退條。', effect: { shieldCcImmune: true } },
 ];
 
+export function loadAll90Skills(jsonSkills) {
+  if (!Array.isArray(jsonSkills) || jsonSkills.length === 0) return;
+  SKILL_LIBRARY.splice(0, SKILL_LIBRARY.length, ...jsonSkills);
+}
+
+/** Apply selected [質變]/[強化] branches onto a skill copy deterministically. */
+export function applySkillBranches(skill, selectedBranchIds = []) {
+  if (!skill || !Array.isArray(selectedBranchIds) || selectedBranchIds.length === 0) return skill;
+  const copy = { ...skill };
+  for (const bid of selectedBranchIds) {
+    const br = (skill.branches || []).find(b => b.id === bid);
+    if (!br || !br.mod) continue;
+    const m = br.mod;
+    if (m.multBonus) copy.mult = Number(((copy.mult || 1.0) + m.multBonus).toFixed(2));
+    if (m.cdDelta) copy.cd = Math.max(0, (copy.cd || 0) + m.cdDelta);
+    if (m.apDelta) copy.ap = Math.max(1, (copy.ap || 1) + m.apDelta);
+    if (m.knockbackBonus) copy.knockback = (copy.knockback || 0) + m.knockbackBonus;
+    if (m.bleed_turns) copy.bleed_turns = Math.max(copy.bleed_turns || 0, m.bleed_turns);
+    if (m.poison_stacks) copy.poison_stacks = (copy.poison_stacks || 0) + m.poison_stacks;
+    if (m.burn_turns) copy.burn_turns = Math.max(copy.burn_turns || 0, m.burn_turns);
+    if (m.frost_turns) copy.frost_turns = Math.max(copy.frost_turns || 0, m.frost_turns);
+    if (m.armor_break_turns) copy.armor_break_turns = Math.max(copy.armor_break_turns || 0, m.armor_break_turns);
+    if (m.shieldBonus && copy.shield_max_hp_pct) copy.shield_max_hp_pct = Number((copy.shield_max_hp_pct + m.shieldBonus).toFixed(2));
+  }
+  return copy;
+}
+
 export const MILESTONE_THRESHOLDS = [80, 170, 260];
 
 export function getHeroNakedSum(h) {

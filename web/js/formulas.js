@@ -73,7 +73,7 @@ export const ALLY_GAMBIT_TARGETS = [
 ];
 
 export function isAllySupportSkill(sk) {
-  return !!(sk && sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult || sk.shield_max_hp_pct || sk.pull_ctb));
+  return !!(sk && sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult || sk.shield_max_hp_pct || sk.pull_ctb || sk.purify));
 }
 
 export function buildDefaultGambits(skills) {
@@ -315,6 +315,7 @@ export function generateTavernHero(uid, usedNames = new Set(), guildLevel = 1) {
     growthCounter: 0,
     equipment: makeStarterEquipment(appearance.weaponType, appearance.armorType),
     keystones: [],
+    skillBranches: {},
     derived,
     hp: derived.max_hp,
     maxHp: derived.max_hp,

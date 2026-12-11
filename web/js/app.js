@@ -52,6 +52,7 @@ import {
   getMaxSkillWeight,
   getSurfacedKeystones,
   getUnlockedKeystoneSlots,
+  loadAll90Skills,
 } from './skills_talents.js';
 import { VfxManager } from './vfx_engine.js';
 
@@ -896,6 +897,33 @@ function renderEquipModal() {
     });
   });
 
+  bodyEl.querySelectorAll('.btn-br-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const skid = btn.dataset.skid;
+      const brid = btn.dataset.brid;
+      const sk = availSkills.find(s => s.id === skid);
+      const br = sk?.branches?.find(b => b.id === brid);
+      if (!sk || !br) return;
+      if (!h.skillBranches) h.skillBranches = {};
+      const list = h.skillBranches[skid] || [];
+      if (list.includes(brid)) {
+        h.skillBranches[skid] = list.filter(x => x !== brid);
+      } else {
+        // Max 2 branches per skill, max 1 質變 (2-pt), total <= 3 pts
+        const curObjs = list.map(id => sk.branches.find(b => b.id === id)).filter(Boolean);
+        const curPts = curObjs.reduce((s, o) => s + o.cost, 0);
+        const hasCore = curObjs.some(o => o.kind === '質變');
+        if (list.length >= 2 || (br.kind === '質變' && hasCore) || (curPts + br.cost > 3)) {
+          window.alert('每招最多選 2 個分支（質變限 1 個、總點數上限 3 點），請先取消其他分支！');
+          return;
+        }
+        h.skillBranches[skid] = [...list, brid];
+      }
+      saveGameProgress();
+      renderBuildModal();
+    });
+  });
+
   bindSkillTooltips(bodyEl);
 }
 
@@ -951,20 +979,32 @@ function renderBuildModal() {
   }).join('');
 
   const equippedSkillIds = new Set((h.skills || []).map(s => s.id));
+  if (!h.skillBranches) h.skillBranches = {};
   const skHtml = availSkills.map(sk => {
     const active = equippedSkillIds.has(sk.id);
     const w = sk.weight || 4;
     const overWeight = !active && (usedWeight + w > maxWeight || h.skills.length >= 5);
     const tip = formatSkillTooltip(sk).replace(/"/g, '&quot;');
+    const chosenBrs = h.skillBranches[sk.id] || [];
+    const branchHtml = active && Array.isArray(sk.branches) && sk.branches.length > 0
+      ? `<div style="width:100%; margin-top:5px; padding-top:5px; border-top:1px dashed #b59d78; display:flex; flex-wrap:wrap; gap:5px;">
+          ${sk.branches.map(br => {
+            const picked = chosenBrs.includes(br.id);
+            const brTip = `[${br.kind}｜${br.cost}點] ${br.name}\n${br.desc}`.replace(/"/g, '&quot;');
+            return `<button class="pixel-btn sm btn-br-toggle" data-skid="${sk.id}" data-brid="${br.id}" data-skill-tip="${brTip}" style="${picked ? 'background:#4f8c4a;color:#fff;border-color:#2d5a29;' : 'background:#f4ebd8;color:#3d2d1d;'}">${picked ? '✓ ' : ''}[${br.kind}] ${br.name}</button>`;
+          }).join('')}
+        </div>`
+      : '';
     return `
       <div class="equip-slot-row" style="${active ? 'border-color:#4f8c4a;background:#e4ebd9;' : ''}">
         <div style="flex:1;" data-skill-tip="${tip}">
-          <b>【${sk.name}】</b> <span style="font-size:11px;color:#6b5539;">配重 ${w} ｜ ${sk.ap} AP${sk.mp ? ` / ${sk.mp} MP` : ''}${sk.cd ? ` / CD ${sk.cd}` : ''} ｜ 射程 ${sk.range || 1}</span>
+          <b>【${sk.name}】</b> <span style="font-size:11px;color:#6b5539;">[${sk.route || '通用'}] 配重 ${w} ｜ ${sk.ap} AP${sk.mp ? ` / ${sk.mp} MP` : ''}${sk.cd ? ` / CD ${sk.cd}` : ''} ｜ 射程 ${sk.range || 1}</span>
           <div style="font-size:11px;color:#4a3a26;margin-top:2px;">${sk.desc}</div>
         </div>
         <button class="pixel-btn sm ${active ? '' : 'gold'} btn-sk-toggle" data-skid="${sk.id}" ${overWeight ? 'disabled' : ''}>
           ${active ? '已裝配（卸下）' : '裝配招式'}
         </button>
+        ${branchHtml}
       </div>
     `;
   }).join('');
@@ -1011,6 +1051,33 @@ function renderBuildModal() {
       renderBuildModal();
       renderRosterModal();
       renderTown();
+    });
+  });
+
+  bodyEl.querySelectorAll('.btn-br-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const skid = btn.dataset.skid;
+      const brid = btn.dataset.brid;
+      const sk = availSkills.find(s => s.id === skid);
+      const br = sk?.branches?.find(b => b.id === brid);
+      if (!sk || !br) return;
+      if (!h.skillBranches) h.skillBranches = {};
+      const list = h.skillBranches[skid] || [];
+      if (list.includes(brid)) {
+        h.skillBranches[skid] = list.filter(x => x !== brid);
+      } else {
+        // Max 2 branches per skill, max 1 質變 (2-pt), total <= 3 pts
+        const curObjs = list.map(id => sk.branches.find(b => b.id === id)).filter(Boolean);
+        const curPts = curObjs.reduce((s, o) => s + o.cost, 0);
+        const hasCore = curObjs.some(o => o.kind === '質變');
+        if (list.length >= 2 || (br.kind === '質變' && hasCore) || (curPts + br.cost > 3)) {
+          window.alert('每招最多選 2 個分支（質變限 1 個、總點數上限 3 點），請先取消其他分支！');
+          return;
+        }
+        h.skillBranches[skid] = [...list, brid];
+      }
+      saveGameProgress();
+      renderBuildModal();
     });
   });
 
@@ -1857,6 +1924,33 @@ function renderGambitEditor() {
       }
     });
   });
+  bodyEl.querySelectorAll('.btn-br-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const skid = btn.dataset.skid;
+      const brid = btn.dataset.brid;
+      const sk = availSkills.find(s => s.id === skid);
+      const br = sk?.branches?.find(b => b.id === brid);
+      if (!sk || !br) return;
+      if (!h.skillBranches) h.skillBranches = {};
+      const list = h.skillBranches[skid] || [];
+      if (list.includes(brid)) {
+        h.skillBranches[skid] = list.filter(x => x !== brid);
+      } else {
+        // Max 2 branches per skill, max 1 質變 (2-pt), total <= 3 pts
+        const curObjs = list.map(id => sk.branches.find(b => b.id === id)).filter(Boolean);
+        const curPts = curObjs.reduce((s, o) => s + o.cost, 0);
+        const hasCore = curObjs.some(o => o.kind === '質變');
+        if (list.length >= 2 || (br.kind === '質變' && hasCore) || (curPts + br.cost > 3)) {
+          window.alert('每招最多選 2 個分支（質變限 1 個、總點數上限 3 點），請先取消其他分支！');
+          return;
+        }
+        h.skillBranches[skid] = [...list, brid];
+      }
+      saveGameProgress();
+      renderBuildModal();
+    });
+  });
+
   bindSkillTooltips(bodyEl);
 }
 
@@ -1956,11 +2050,15 @@ async function startNodeBattle(node) {
     ];
     customEnemies = node.ghostSquad.members.map((m, i) => {
       const derived = computeCombatStats(m.stats);
-      const skills = (m.skillIds || [])
+      let skills = (m.skillIds || [])
         .map(sid => HERO_STARTER_SKILLS.find(s => s.id === sid))
         .filter(Boolean)
         .map(s => ({ ...s }));
-      const ghostSprite = renderPaperDollDataUrl(generateHumanAppearance(m.stats));
+      const ghostApp = generateHumanAppearance(m.stats);
+      if (skills.length === 0) {
+        skills = getAvailableWeaponSkills(m.stats, ghostApp.weaponType).slice(0, 3);
+      }
+      const ghostSprite = renderPaperDollDataUrl(ghostApp);
       return {
         id: `g_${i}_${node.ghostSquad.id}`,
         name: '陌生冒險家',
@@ -3046,11 +3144,14 @@ document.getElementById('btnCloseCodex').addEventListener('click', () => {
 
 // ================= BOOT =================
 async function boot() {
-  const [monRes, evRes, ghostRes] = await Promise.all([
+  const [monRes, evRes, ghostRes, skRes] = await Promise.all([
     fetch('data/monsters/area1_floor1.json'),
     fetch('data/events/manifest.json'),
     fetch('data/ghosts/npc_ghost_squads.json'),
+    fetch('data/skills/all_90_skills.json'),
   ]);
+  const skJson = await skRes.json();
+  loadAll90Skills(skJson.skills || []);
   const monJson = await monRes.json();
   monsterDb = {};
   for (const m of (monJson.monsters || [])) monsterDb[m.id] = m;

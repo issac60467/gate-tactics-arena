@@ -14,7 +14,7 @@ import {
   hexDirectionIndex,
   hexDistance,
 } from './hex_engine.js';
-import { CORE_KEYSTONES } from './skills_talents.js';
+import { CORE_KEYSTONES, applySkillBranches } from './skills_talents.js';
 
 const CTB_TRACK = 1000;
 const PASSIVE_PULL = 80;
@@ -606,11 +606,11 @@ export class BattleSession {
     if (actor.faction === 'ally' && Array.isArray(actor.gambits) && actor.gambits.length > 0) {
       for (const rule of actor.gambits) {
         if (!rule.enabled) continue;
-        const sk = (actor.skills || []).find(s => s.id === rule.skillId);
-        if (!sk) continue;
+        const rawSk = (actor.skills || []).find(s => s.id === rule.skillId);
+        if (!rawSk) continue;
+        const sk = applySkillBranches(rawSk, actor.skillBranches?.[rawSk.id]);
         if (actor.curMp < (sk.mp || 0) || actor.cds[sk.id] > 0) continue;
         if (actor.ap < sk.ap) {
-          // If reserveApWhenReady is enabled and skill is off CD, stop spending AP on basic attacks
           if (actor.reserveApWhenReady) return;
           continue;
         }
@@ -618,18 +618,27 @@ export class BattleSession {
         if (!tgt) continue;
         if (!this.checkGambitCondition(rule.condition, actor, tgt, foes, allies)) continue;
 
-        const isHeal = sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult || sk.shield_max_hp_pct || sk.pull_ctb);
+        const isHeal = sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult || sk.shield_max_hp_pct || sk.pull_ctb || sk.purify);
         const range = Math.max(1, sk.range || 1);
         const dest = this.pickBestTileInRange(actor, tgt, reach, range, isHeal || !!sk.arc);
         if (dest) {
           this.moveUnit(actor, dest, occ);
           if (isHeal) {
             this.castHeal(actor, tgt, sk);
+          } else if (sk.casting_track && !actor.casting) {
+            // 400 Rule: Enter Casting bar before release
+            actor.ap = Math.max(0, actor.ap - sk.ap);
+            actor.curMp = Math.max(0, actor.curMp - (sk.mp || 0));
+            if (sk.cd > 0) actor.cds[sk.id] = sk.cd;
+            actor.casting = { skill: sk, targetId: tgt.id, traveled: 0 };
+            actor.ctb = sk.casting_track;
+            this.notifyTacticalTrigger(actor);
+            this.addPopup(actor, `詠唱【${sk.name}】`, '#b37feb');
+            this.log(`🔮 ${actor.name} 開始詠唱【${sk.name}】（${sk.casting_track} 軌距）！`);
           } else {
             this.executeAttack(actor, tgt, sk);
           }
-          // Optional follow-up basic attack if AP remains & not reserving AP
-          if (actor.alive && !actor.reserveApWhenReady && !isHeal && tgt.alive && actor.ap >= 1 && hexDistance(actor.coord, tgt.coord) <= 1) {
+          if (actor.alive && !actor.casting && !actor.reserveApWhenReady && !isHeal && tgt.alive && actor.ap >= 1 && hexDistance(actor.coord, tgt.coord) <= 1) {
             this.executeAttack(actor, tgt, { id: 'basic_attack', name: '普攻', kind: 'basic_attack', ap: 1, mp: 0, cd: 0, range: 1, mult: 0.9 });
           }
           return;
@@ -973,6 +982,14 @@ export class BattleSession {
           actor.stats.shieldDone += spSh;
         }
       }
+      return;
+    }
+
+    if (skill.purify) {
+      const cnt = this.executePurify(actor, target);
+      this.animQueue.push({ type: 'vfx', shape: 'heal_pillar', fromCol: actor.col, fromRow: actor.row, toCol: target.col, toRow: target.row, color: '#91d5ff', size: 1.1 });
+      this.addPopup(target, cnt > 0 ? `淨化 ${cnt} 項!` : '淨化', '#91d5ff');
+      this.log(`✨ ${actor.name} 施放【${skill.name}】為 ${target.name} 淨化了 ${cnt} 項異常！`);
       return;
     }
 
