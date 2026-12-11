@@ -45,6 +45,8 @@ export class BattleSession {
         root: 0,
         lastActionKind: null,
         counterEmpowered: false,
+        highgroundUsedThisTurn: false,
+        chosenUsedThisTurn: false,
         fleeTurnsLeft: u.behaviorMode === 'flee' ? 4 : 0,
         stun: 0,
         armorBreak: 0,
@@ -65,8 +67,9 @@ export class BattleSession {
       };
     });
 
-    // Apply opening event modifiers if any
+    // Apply opening event modifiers & personality opening bonuses
     for (const u of this.units) {
+      if (this.hasPersonality(u, '冷靜佈局')) u.ctb = Math.max(0, u.ctb - 80);
       if (u.faction === 'ally') {
         if (options.allyFirstStrike) u.ctb = Math.max(0, u.ctb - 200);
         if (options.allyAmbushPenalty) u.ctb += 250;
@@ -102,6 +105,20 @@ export class BattleSession {
       if (u.alive && u.id !== excludeId) s.add(coordKey(u.coord));
     }
     return s;
+  }
+
+  hasPersonality(u, name) {
+    return (u.personalities || []).some(p => p.name === name);
+  }
+
+  rollChance(pct, unit, favorable = true) {
+    const r1 = Math.random() * 100 < pct;
+    if (unit && this.hasPersonality(unit, '天選之人') && !unit.chosenUsedThisTurn) {
+      unit.chosenUsedThisTurn = true;
+      const r2 = Math.random() * 100 < pct;
+      return favorable ? (r1 || r2) : (r1 && r2);
+    }
+    return r1;
   }
 
   getKeystoneEffects(u) {
@@ -174,6 +191,8 @@ export class BattleSession {
     }
     actor.curMp = Math.min(actor.maxMp, actor.curMp + Math.round(actor.derived.mp_regen) + mpBonus);
     actor.stance = null;
+    actor.highgroundUsedThisTurn = false;
+    actor.chosenUsedThisTurn = false;
 
     if (actor.burn > 0) {
       const dmg = Math.max(6, Math.round(actor.maxHp * 0.05 * (1 - actor.derived.status_res / 100)));
@@ -225,6 +244,10 @@ export class BattleSession {
     if (foes.length > 0) {
       foes.sort((a, b) => hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord));
       actor.facing = hexDirectionIndex(actor.coord, foes[0].coord);
+      // Personality【謹慎游擊】: +3 MP if not adjacent to any enemy at turn end
+      if (this.hasPersonality(actor, '謹慎游擊') && hexDistance(actor.coord, foes[0].coord) > 1) {
+        actor.curMp = Math.min(actor.maxMp, actor.curMp + 3);
+      }
     }
 
     if (actor.armorBreak > 0) actor.armorBreak--;
@@ -448,12 +471,13 @@ export class BattleSession {
         }
       }
       this.moveUnit(actor, bestTile, occ);
-      if (actor.ap >= 1 && bestDist <= 2) {
-        actor.ap -= 1;
+      const guardCost = this.hasPersonality(actor, '銅牆鐵壁') ? 0 : 1;
+      if (actor.ap >= guardCost && bestDist <= 2) {
+        actor.ap -= guardCost;
         actor.stance = 'guard';
         this.animQueue.push({ type: 'vfx', shape: 'shield_dome', fromCol: actor.col, fromRow: actor.row, toCol: actor.col, toRow: actor.row, color: '#91d5ff', size: 1.0 });
-        this.addPopup(actor, '堅守', '#91d5ff');
-        this.log(`🛡️ ${actor.name} 推進就位並進入【堅守】。`);
+        this.addPopup(actor, guardCost === 0 ? '免費堅守' : '堅守', '#91d5ff');
+        this.log(`🛡️ ${actor.name} 推進就位並進入【堅守】${guardCost === 0 ? '（銅牆鐵壁 0 AP）' : ''}。`);
       }
     }
   }
@@ -626,14 +650,21 @@ export class BattleSession {
       }
     }
 
-    actor.ap -= skill.ap;
+    const isSpell = skill.kind === 'offensive_spell' || skill.kind === 'utility_spell';
+    const isRanged = isSpell || (skill.range || 1) > 1;
+    const aTilePre = this.map.tiles.get(coordKey(actor.coord));
+    let apCost = skill.ap || 1;
+    // Personality【高地獵手】: First ranged attack per turn from height >= +1 costs -1 AP (min 0)
+    if (isRanged && !actor.highgroundUsedThisTurn && aTilePre && aTilePre.height >= 1 && this.hasPersonality(actor, '高地獵手')) {
+      actor.highgroundUsedThisTurn = true;
+      apCost = Math.max(0, apCost - 1);
+      this.addPopup(actor, '高地省AP!', '#ffe58f');
+    }
+    actor.ap = Math.max(0, actor.ap - apCost);
     actor.curMp -= (skill.mp || 0);
     if (skill.cd > 0) actor.cds[skill.id] = skill.cd;
     actor.facing = hexDirectionIndex(actor.coord, target.coord);
     actor.stats.skillsUsed[skill.name] = (actor.stats.skillsUsed[skill.name] || 0) + 1;
-
-    const isSpell = skill.kind === 'offensive_spell' || skill.kind === 'utility_spell';
-    const isRanged = isSpell || (skill.range || 1) > 1;
     this.animQueue.push({
       type: 'lunge',
       unitId: actor.id,
@@ -671,8 +702,11 @@ export class BattleSession {
     const targetKs = this.getKeystoneEffects(target);
     let extraDodge = 0;
     for (const ef of targetKs) if (ef.dodgeBonus) extraDodge += ef.dodgeBonus;
-    const effDodge = Math.max(0, target.derived.dodge_pct + bushBonus + extraDodge - actor.derived.accuracy_pct * 0.5);
-    if (Math.random() * 100 < effDodge) {
+    if (this.hasPersonality(target, '謹慎游擊')) extraDodge += 5;
+    if (this.hasPersonality(target, '莽撞')) extraDodge -= 6;
+    const actorAccPenalty = this.hasPersonality(actor, '莽撞') ? 8 : 0;
+    const effDodge = Math.max(0, target.derived.dodge_pct + bushBonus + extraDodge - (actor.derived.accuracy_pct - actorAccPenalty) * 0.5);
+    if (this.rollChance(effDodge, target, true)) {
       for (const ef of targetKs) {
         if (ef.dodgePull) target.ctb = Math.max(0, target.ctb - ef.dodgePull);
       }
@@ -683,6 +717,13 @@ export class BattleSession {
 
     let mult = skill.mult || 1.0;
     if (skill.bleed_bonus_mult && target.bleed > 0) mult = skill.bleed_bonus_mult;
+    if (this.hasPersonality(actor, '莽撞')) mult *= 1.12;
+    if (this.hasPersonality(actor, '嗜血好戰') && (target.bleed > 0 || target.hp / target.maxHp < 0.5)) mult *= 1.12;
+    if (this.hasPersonality(actor, '孤注一擲') && actor.hp / actor.maxHp < 0.5) mult *= 1.18;
+    if (this.hasPersonality(actor, '精明幹練') && (target.charging || target.stance)) {
+      mult *= 1.15;
+      target.ctb += 50;
+    }
     for (const ef of actorKs) {
       if (!isSpell && ef.physDmgMult) mult *= ef.physDmgMult;
       if (isSpell && ef.magDmgMult) mult *= ef.magDmgMult;
@@ -709,13 +750,15 @@ export class BattleSession {
       if (ef.critBonus) extraCrit += ef.critBonus;
       if (ef.flankCritBonus && fMult >= 1.3) extraCrit += ef.flankCritBonus;
     }
-    const crit = (skill.guaranteed_crit_stealth_or_rear && (actor.stealth > 0 || fMult >= 1.5)) || (Math.random() * 100 < (actor.derived.crit_rate + extraCrit));
+    if (this.hasPersonality(actor, '神出鬼沒') && fMult >= 1.3) extraCrit += 10;
+    const crit = (skill.guaranteed_crit_stealth_or_rear && (actor.stealth > 0 || fMult >= 1.5)) || this.rollChance(actor.derived.crit_rate + extraCrit, actor, true);
     const critMult = crit ? ((isSpell ? actor.derived.mag_crit_dmg : actor.derived.phys_crit_dmg) / 100) : 1.0;
 
     let drMult = 1 - target.derived.toughness_pct / 100;
     if (!isSpell && target.stance === 'guard') drMult *= 0.75;
     if (!isSpell && target.stance === 'shield_brace') drMult *= 0.75;
     if (target.vulnerable > 0) drMult *= 1.15;
+    if (this.hasPersonality(target, '孤注一擲') && target.hp / target.maxHp < 0.5) drMult *= 1.10;
     for (const ef of targetKs) {
       if (ef.drMult) drMult *= ef.drMult;
       if (ef.lowHpDr && target.hp / target.maxHp < 0.5) drMult *= ef.lowHpDr;
@@ -832,7 +875,8 @@ export class BattleSession {
       const blocker = this.getUnitAt(coordKey(nxt));
       if (!nt || nt.terrain === 'wall' || blocker) {
         collided = true;
-        const colDmg = Math.round(20 + source.baseStats.STR * 0.8);
+        const wreckerMult = this.hasPersonality(source, '地形破壞狂') ? 1.30 : 1.0;
+        const colDmg = Math.round((20 + source.baseStats.STR * 0.8) * wreckerMult);
         this.applyRawDamage(target, colDmg, `撞牆 -${colDmg}`, '#ffa940', source);
         target.ctb += 100;
         this.log(`💥 ${target.name} 遭擊退撞擊，承受 ${colDmg} 碰撞傷並【失衡】！`);

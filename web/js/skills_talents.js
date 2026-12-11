@@ -6,7 +6,7 @@
 
 export const SKILL_LIBRARY = [
   // === Pure STR / Greatsword / Polearm ===
-  { id: 's_cleave', name: '裂甲重斬', weapons: ['greatsword', 'shield_sword', 'polearm'], reqStats: { STR: 10 }, weight: 4, kind: 'attack_skill', ap: 1, mp: 0, cd: 0, range: 1, mult: 1.25, armor_break_turns: 2, desc: '強力劈斬造成 125% 物理傷並附加【破甲】（物防 -25%，2 輪）。' },
+  { id: 's_cleave', name: '裂甲重斬', weapons: ['greatsword', 'shield_sword', 'polearm'], reqStats: { STR: 10 }, weight: 4, kind: 'attack_skill', ap: 1, mp: 0, cd: 1, range: 1, mult: 1.25, armor_break_turns: 2, desc: '強力劈斬造成 125% 物理傷並附加【破甲】（物防 -25%，2 輪）。' },
   { id: 's_heavy_sweep', name: '順劈重擊', weapons: ['greatsword', 'polearm'], reqStats: { STR: 16 }, weight: 5, kind: 'attack_skill', ap: 2, mp: 0, cd: 2, range: 1, mult: 1.35, knockback: 1, desc: '全力揮擊造成 135% 物理傷並【擊退】1 格（撞牆觸發碰撞傷與失衡）。' },
   { id: 's_spear_thrust', name: '長槍穿刺', weapons: ['polearm'], reqStats: { STR: 10 }, weight: 4, kind: 'attack_skill', ap: 1, mp: 0, cd: 0, range: 2, mult: 1.18, armor_break_turns: 2, desc: '隔前排突刺 2 格內敵人，造成 118% 物理傷並附加【破甲】。' },
   { id: 's_execute_slash', name: '處決重劈', weapons: ['greatsword', 'polearm'], reqStats: { STR: 26 }, weight: 6, kind: 'attack_skill', ap: 2, mp: 0, cd: 2, range: 1, mult: 1.45, bleed_bonus_mult: 1.80, desc: '對敵人劈下重擊（145% 物理傷）；若目標處於【流血】，倍率暴增至 180%！' },

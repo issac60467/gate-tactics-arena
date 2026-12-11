@@ -16,17 +16,17 @@ import {
 export const STAT_KEYS = ['STR', 'AGI', 'CON', 'PER', 'MAG', 'CHA'];
 
 export const PERSONALITIES = [
-  { id: 'shrewd', name: '精明幹練', rare: false, desc: '優先打斷詠唱、破勢與拆陣' },
-  { id: 'bloodthirsty', name: '嗜血好戰', rare: false, desc: '優先追擊殘血與流血目標' },
-  { id: 'ironwall', name: '銅牆鐵壁', rare: false, desc: '優先卡位護排與開啟防禦態勢' },
-  { id: 'highground', name: '高地獵手', rare: false, desc: '偏好搶佔高台與拉開射界' },
-  { id: 'wrecker', name: '地形破壞狂', rare: false, desc: '擅長將敵人推撞牆壁或高台' },
-  { id: 'tactician', name: '冷靜佈局', rare: false, desc: '偏好先手增益與異常前置' },
-  { id: 'allin', name: '孤注一擲', rare: false, desc: '低血量時全力進攻爆發' },
-  { id: 'cautious', name: '謹慎游擊', rare: false, desc: '偏好避開敵方警戒與集火區' },
-  { id: 'elusive', name: '神出鬼沒', rare: false, desc: '偏好側翼繞背襲擊後排' },
-  { id: 'careless', name: '粗心大意', rare: false, negative: true, desc: '走位較大意，但天生體格略優' },
-  { id: 'chosen', name: '天選之人', rare: true, desc: '每輪首次判定自動兩次取優' },
+  { id: 'shrewd', name: '精明幹練', rare: false, desc: '攻擊蓄力／詠唱或態勢中敵人時傷害 +15%，並額外【失衡】+50' },
+  { id: 'bloodthirsty', name: '嗜血好戰', rare: false, desc: '攻擊【流血】中或血量 < 50% 的敵人時，造成傷害 +12%' },
+  { id: 'ironwall', name: '銅牆鐵壁', rare: false, desc: '開啟【堅守】消耗 AP -1（0 AP 免費開啟，免後搖懲罰）' },
+  { id: 'highground', name: '高地獵手', rare: false, desc: '位於 +1 以上高台時，每輪首次遠程攻擊消耗 AP -1（最低 0 AP）' },
+  { id: 'wrecker', name: '地形破壞狂', rare: false, desc: '擊退撞牆／撞人造成的碰撞傷害 +30%' },
+  { id: 'tactician', name: '冷靜佈局', rare: false, desc: '開局第一輪自帶 -80 CTB 先手拉條' },
+  { id: 'allin', name: '孤注一擲', rare: false, desc: '自身血量 < 50% 時造成傷害 +18%，但承受傷害 +10%' },
+  { id: 'cautious', name: '謹慎游擊', rare: false, desc: '閃避率 +5%；輪末未與敵人相鄰時額外回復 +3 MP' },
+  { id: 'elusive', name: '神出鬼沒', rare: false, desc: '自敵方側翼或背後命中時，暴擊率額外 +10%' },
+  { id: 'reckless', name: '莽撞', rare: false, negative: true, desc: '雙攻（物攻／魔攻）+12%，但命中率 -8%、閃避率 -6%' },
+  { id: 'chosen', name: '天選之人', rare: true, desc: '每輪首次暴擊或閃避判定自動擲骰兩次取優' },
 ];
 
 export const BEHAVIOR_LABELS = {
@@ -274,8 +274,8 @@ export function generateTavernHero(uid, usedNames = new Set(), guildLevel = 1) {
   const shuffledP = [...normalPool].sort(() => Math.random() - 0.5);
   for (let i = 0; i < pCount; i++) pickedPers.push(shuffledP[i]);
 
-  if (pickedPers.some(p => p.id === 'careless')) {
-    baseStats[primary[0]] += 4;
+  if (pickedPers.some(p => p.id === 'reckless')) {
+    baseStats[primary[0]] += 2;
   }
 
   const derived = computeCombatStats(baseStats);

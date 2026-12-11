@@ -1641,7 +1641,7 @@ function applyEventEffects(opt) {
       }
     }
   }
-  return opt.result_text || (msgs.length > 0 ? msgs.join(' ') : '你們整理好裝備，平靜地繼續深入密林。');
+  return opt.result_text || (msgs.length > 0 ? msgs.join('').replace(/！([^，。！])/g, '！$1') : '你們整理好裝備，平靜地繼續深入密林。');
 }
 
 document.getElementById('btnCloseEvent').addEventListener('click', () => {
