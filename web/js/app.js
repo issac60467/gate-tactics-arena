@@ -2374,7 +2374,7 @@ function formatUnitHoverTooltip(u) {
   if (u.ccAdapt > 0) tags.push(`抗控+${u.ccAdapt}`);
   if (u.armorBreak > 0) tags.push('破甲');
   const statusLine = tags.length > 0 ? `\n狀態：${tags.join(' ')}` : '';
-  return `${u.name}（${BEHAVIOR_LABELS[u.behaviorMode] || (u.behaviorMode === 'flee' ? '全力逃竄' : u.behaviorMode)}）\n生命 ${u.hp}/${u.maxHp} ｜ 魔力 ${u.curMp}/${u.maxMp}\n物攻 ${d.phys_atk} / 魔攻 ${d.mag_atk} ｜ 物防 ${d.phys_def} / 魔防 ${d.mag_def}\n暴擊 ${d.crit_rate}% ｜ 閃避 ${d.dodge_pct}% ｜ 速度 ${d.ctb_speed}\n個性：${pers}\n技能：${sks}${statusLine}`;
+  return `${u.name}（${BEHAVIOR_LABELS[u.behaviorMode] || (u.behaviorMode === 'flee' ? '全力逃竄' : u.behaviorMode)}）\n生命 ${u.hp}/${u.maxHp} ｜ 魔力 ${u.curMp}/${u.maxMp} ｜ AP ${u.ap}\n物攻 ${d.phys_atk} / 魔攻 ${d.mag_atk} ｜ 物防 ${d.phys_def} / 魔防 ${d.mag_def}\n暴擊 ${d.crit_rate}% ｜ 閃避 ${d.dodge_pct}% ｜ 速度 ${d.ctb_speed}\n個性：${pers}\n技能：${sks}${statusLine}`;
 }
 
 function syncPanels() {
@@ -2390,7 +2390,7 @@ function syncPanels() {
       <img src="${u.sprite}" alt="${u.name}" />
       <div class="unit-info">
         <div class="unit-name" style="color:${u.faction === 'ally' ? '#8de08f' : '#f08a8a'}">${u.name}${u.shield > 0 ? ` 🛡️${u.shield}` : ''}</div>
-        <div class="unit-sub">HP ${u.hp}/${u.maxHp} ｜ MP ${u.curMp}</div>
+        <div class="unit-sub">HP ${u.hp}/${u.maxHp} ｜ MP ${u.curMp} ｜ <span style="color:#ffd666;font-weight:bold;">AP ${u.ap}</span></div>
       </div>
     </div>
   `;
