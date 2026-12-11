@@ -21,6 +21,7 @@ import {
   BEHAVIOR_LABELS,
   ENEMY_GAMBIT_CONDITIONS,
   ENEMY_GAMBIT_TARGETS,
+  GUILD_REP_CURVES,
   HERO_STARTER_SKILLS,
   PERSONALITIES,
   STAT_KEYS,
@@ -270,20 +271,27 @@ document.getElementById('btnIntroNext').addEventListener('click', () => {
 });
 document.getElementById('btnSkipIntro').addEventListener('click', () => openTavern(false));
 
+function getGuildRepLevel() {
+  return guildVault.bossClears >= 1 ? 2 : 1;
+}
+
 // ================= SCENE 2: BORDER TAVERN (NO AUTO-REFILL, 2 REFRESHES) =================
 function openTavern(fromTown = false) {
   tavernFromTown = fromTown;
   showScene('tavern');
   document.getElementById('btnTavernBackTown').style.display = fromTown ? 'inline-block' : 'none';
+  const repLv = getGuildRepLevel();
+  const repTitle = GUILD_REP_CURVES[repLv - 1]?.title || 'Lv.1 落魄公會';
+  document.querySelector('#sceneTavern h2').textContent = `🍺 邊境酒館（${repTitle}）`;
   if (fromTown) {
     tavernRefreshesLeft = 2;
     const usedNames = new Set(guildRoster.map(h => h.name));
-    tavernCandidates = generateTavernBatch(5, usedNames);
+    tavernCandidates = generateTavernBatch(5, usedNames, repLv);
   } else if (tavernCandidates.length === 0) {
     tavernRefreshesLeft = 2;
     guildRoster = [];
     playerSquad = [];
-    tavernCandidates = generateTavernBatch(5);
+    tavernCandidates = generateTavernBatch(5, new Set(), repLv);
   }
   renderTavern();
 }
@@ -386,7 +394,7 @@ document.getElementById('btnRefreshTavern').addEventListener('click', () => {
   if (tavernRefreshesLeft <= 0 || full) return;
   tavernRefreshesLeft--;
   const usedNames = new Set(guildRoster.map(h => h.name));
-  tavernCandidates = generateTavernBatch(5, usedNames);
+  tavernCandidates = generateTavernBatch(5, usedNames, getGuildRepLevel());
   renderTavern();
 });
 
@@ -2292,32 +2300,37 @@ function showPostBattleModal(report, matGain, growthSummary = []) {
 
   const maxVal = Math.max(
     1,
-    ...report.allies.map(a => Math.max(a.dmgDealt, a.dmgTaken, a.healDone))
+    ...report.allies.map(a => Math.max(a.dmgDealt, a.dmgTaken, (a.healDone || 0) + (a.shieldDone || 0)))
   );
-  document.getElementById('resStatsBox').innerHTML = report.allies.map(a => `
-    <div class="stat-row-card">
-      <div class="stat-row-top">
-        <span>${a.name} ${a.alive ? '' : '（戰倒後救回）'}</span>
-        <span style="font-weight:normal; color:#5a452e;">剩餘 HP ${a.hpEnd}/${a.maxHp}</span>
+  document.getElementById('resStatsBox').innerHTML = report.allies.map(a => {
+    const supportTotal = (a.healDone || 0) + (a.shieldDone || 0);
+    const supportLabel = (a.healDone > 0 && a.shieldDone > 0)
+      ? `${a.healDone}/${a.shieldDone}`
+      : `${supportTotal}`;
+    return `
+      <div class="stat-row-card">
+        <div class="stat-row-top">
+          <span>${a.name} ${a.alive ? '' : '（戰倒後救回）'}</span>
+          <span style="font-weight:normal; color:#5a452e;">剩餘 HP ${a.hpEnd}/${a.maxHp}</span>
+        </div>
+        <div class="bar-group">
+          <span>輸出</span>
+          <div class="bar-track"><div class="bar-fill dmg" style="width:${Math.round((a.dmgDealt / maxVal) * 100)}%"></div></div>
+          <span style="text-align:right;">${a.dmgDealt}</span>
+        </div>
+        <div class="bar-group">
+          <span>承傷</span>
+          <div class="bar-track"><div class="bar-fill tank" style="width:${Math.round((a.dmgTaken / maxVal) * 100)}%"></div></div>
+          <span style="text-align:right;">${a.dmgTaken}</span>
+        </div>
+        <div class="bar-group">
+          <span>治／盾</span>
+          <div class="bar-track"><div class="bar-fill heal" style="width:${Math.round((supportTotal / maxVal) * 100)}%"></div></div>
+          <span style="text-align:right;">${supportLabel}</span>
+        </div>
       </div>
-      <div class="bar-group">
-        <span>輸出</span>
-        <div class="bar-track"><div class="bar-fill dmg" style="width:${Math.round((a.dmgDealt / maxVal) * 100)}%"></div></div>
-        <span style="text-align:right;">${a.dmgDealt}</span>
-      </div>
-      <div class="bar-group">
-        <span>承傷</span>
-        <div class="bar-track"><div class="bar-fill tank" style="width:${Math.round((a.dmgTaken / maxVal) * 100)}%"></div></div>
-        <span style="text-align:right;">${a.dmgTaken}</span>
-      </div>
-      ${a.healDone > 0 ? `
-      <div class="bar-group">
-        <span>治療</span>
-        <div class="bar-track"><div class="bar-fill heal" style="width:${Math.round((a.healDone / maxVal) * 100)}%"></div></div>
-        <span style="text-align:right;">${a.healDone}</span>
-      </div>` : ''}
-    </div>
-  `).join('');
+    `;
+  }).join('');
 
   const actionsEl = document.getElementById('resActions');
   if (isWin && isBoss) {

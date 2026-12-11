@@ -223,15 +223,25 @@ function randInt(lo, hi) {
   return lo + Math.floor(Math.random() * (hi - lo + 1));
 }
 
+export const GUILD_REP_CURVES = [
+  { lv: 1, title: 'Lv.1 落魄公會', d: 55, c: 35, b: 9.5, a: 0.5, s: 0 },
+  { lv: 2, title: 'Lv.2 邊境新星', d: 40, c: 40, b: 18, a: 2, s: 0 },
+  { lv: 3, title: 'Lv.3 區域知名', d: 25, c: 40, b: 29, a: 5.5, s: 0.5 },
+  { lv: 4, title: 'Lv.4 精銳公會', d: 12, c: 32, b: 42, a: 12, s: 2 },
+  { lv: 5, title: 'Lv.5 雄踞一方', d: 5, c: 22, b: 46, a: 22, s: 5 },
+  { lv: 6, title: 'Lv.6 傳奇殿堂', d: 0, c: 15, b: 45, a: 30, s: 10 },
+  { lv: 7, title: 'Lv.7 界門霸主', d: 0, c: 8, b: 40, a: 37, s: 15 },
+];
+
 export function generateTavernHero(uid, usedNames = new Set(), guildLevel = 1) {
-  const r = Math.random();
-  // Starter rundown guild (Lv.1): mostly D/C/B, rare A (5%), no S-grade legends yet
+  const curve = GUILD_REP_CURVES[Math.max(0, Math.min(GUILD_REP_CURVES.length - 1, guildLevel - 1))];
+  const r = Math.random() * 100;
   let totalPotentialCap;
-  if (guildLevel <= 1) {
-    totalPotentialCap = r < 0.05 ? randInt(295, 318) : r < 0.40 ? randInt(260, 294) : randInt(205, 259);
-  } else {
-    totalPotentialCap = r < 0.04 ? randInt(330, 360) : r < 0.25 ? randInt(295, 329) : randInt(230, 294);
-  }
+  if (r < curve.s) totalPotentialCap = randInt(330, 365);
+  else if (r < curve.s + curve.a) totalPotentialCap = randInt(295, 329);
+  else if (r < curve.s + curve.a + curve.b) totalPotentialCap = randInt(260, 294);
+  else if (r < curve.s + curve.a + curve.b + curve.c) totalPotentialCap = randInt(230, 259);
+  else totalPotentialCap = randInt(200, 229);
   const evCap = Math.round(totalPotentialCap * 0.20);
   const autoCapTotal = totalPotentialCap - evCap;
 
@@ -326,11 +336,11 @@ export function generateTavernHero(uid, usedNames = new Set(), guildLevel = 1) {
   return heroObj;
 }
 
-export function generateTavernBatch(count = 5, usedNames = new Set()) {
+export function generateTavernBatch(count = 5, usedNames = new Set(), guildLevel = 1) {
   const list = [];
   const names = new Set(usedNames);
   for (let i = 0; i < count; i++) {
-    const h = generateTavernHero(`h_${Date.now()}_${i}_${Math.floor(Math.random() * 999)}`, names);
+    const h = generateTavernHero(`h_${Date.now()}_${i}_${Math.floor(Math.random() * 999)}`, names, guildLevel);
     names.add(h.name);
     list.push(h);
   }

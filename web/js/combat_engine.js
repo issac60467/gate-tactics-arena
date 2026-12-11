@@ -79,6 +79,7 @@ export class BattleSession {
           dmgDealt: 0,
           dmgTaken: 0,
           healDone: 0,
+          shieldDone: 0,
           kills: 0,
           turnsActed: 0,
           skillsUsed: {},
@@ -957,6 +958,7 @@ export class BattleSession {
     if (skill.shield_max_hp_pct) {
       const shAmt = Math.round(target.maxHp * skill.shield_max_hp_pct * (actor.derived.heal_shield_pct / 100) * healKsMult);
       target.shield = Math.max(target.shield, shAmt);
+      actor.stats.shieldDone += shAmt;
       if (skill.self_only) target.stance = 'guard';
       this.animQueue.push({ type: 'vfx', shape: 'shield_dome', fromCol: actor.col, fromRow: actor.row, toCol: target.col, toRow: target.row, color: '#91d5ff', size: 1.15 });
       this.addPopup(target, `護盾 +${shAmt}`, '#91d5ff');
@@ -965,7 +967,11 @@ export class BattleSession {
       if (this.hasKeystone(actor, 'ks_cha') || this.hasAffix(actor, 'aff_edict_relay')) {
         const pct = this.hasAffix(actor, 'aff_edict_relay') ? 0.50 : 0.35;
         const nearAlly = this.units.filter(a => a.alive && a.faction === actor.faction && a.id !== target.id && hexDistance(target.coord, a.coord) <= 2).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
-        if (nearAlly) nearAlly.shield = Math.max(nearAlly.shield, Math.round(shAmt * pct));
+        if (nearAlly) {
+          const spSh = Math.round(shAmt * pct);
+          nearAlly.shield = Math.max(nearAlly.shield, spSh);
+          actor.stats.shieldDone += spSh;
+        }
       }
       return;
     }
@@ -991,7 +997,11 @@ export class BattleSession {
     actor.stats.healDone += actual;
     // Affix【戰場慈悲】: Overflow heal converts into shield (cap 30% maxHp)
     if (overflow > 0 && this.hasAffix(actor, 'aff_field_med')) {
-      target.shield = Math.min(Math.round(target.maxHp * 0.30), (target.shield || 0) + overflow);
+      const addedSh = Math.min(Math.round(target.maxHp * 0.30) - (target.shield || 0), overflow);
+      if (addedSh > 0) {
+        target.shield = (target.shield || 0) + addedSh;
+        actor.stats.shieldDone += addedSh;
+      }
     }
     // 423【聖言迴響】: 35% heal splash to adjacent lowest-HP ally
     if (this.hasKeystone(actor, 'ks_cha')) {
