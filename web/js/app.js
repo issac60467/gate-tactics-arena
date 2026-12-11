@@ -1844,12 +1844,14 @@ function renderGambitEditor() {
     const d = h.derived || computeCombatStats(h.baseStats, h.equipment);
     const statRows = STAT_KEYS.map(k => {
       const val = h.baseStats?.[k] || 0;
-      return `<div class="gambit-stat-row"><span><b>${k}</b> ${val}</span><span style="color:#7a5828;font-weight:bold;">${gradeStat(val)}</span></div>`;
+      const g = gradeStat(h.potentialCaps?.[k] ?? val);
+      return `<div class="gambit-stat-row"><span><b>${k}</b> ${val}</span><span class="${g.cls}" style="font-weight:bold;">${g.grade}</span></div>`;
     }).join('');
     const persTags = (h.personalities || []).map(p => {
-      const pObj = PERSONALITIES.find(x => x.name === p);
-      const tip = pObj ? pObj.desc.replace(/"/g, '&quot;') : '';
-      return `<span class="gambit-mini-tag" title="${tip}">${p}</span>`;
+      const pName = typeof p === 'string' ? p : (p?.name || '');
+      const pObj = typeof p === 'string' ? PERSONALITIES.find(x => x.name === p) : p;
+      const tip = (pObj?.desc || '').replace(/"/g, '&quot;');
+      return pName ? `<span class="gambit-mini-tag" title="${tip}">${pName}</span>` : '';
     }).join('');
     const ksTags = (h.keystones || []).map(kid => {
       const kObj = CORE_KEYSTONES.find(x => x.id === kid);
