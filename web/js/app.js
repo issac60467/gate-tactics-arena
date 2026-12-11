@@ -751,6 +751,7 @@ function startNewFloorRun() {
     materials: 0,
     fruits: 0,
     materialBonusPct: 0,
+    freeNextJump: false,
     nextBattleFirstStrike: false,
     nextBattleAmbushPenalty: false,
     nextBattleEnemyRootPoison: false,
@@ -770,11 +771,13 @@ function getAvailableNodeIds() {
   if (!currentNodeId) {
     return new Set(towerGraph[0].map(n => n.id));
   }
-  for (const col of towerGraph) {
-    const found = col.find(n => n.id === currentNodeId);
-    if (found) return new Set(found.next);
+  const cur = getNodeById(currentNodeId);
+  if (!cur) return new Set();
+  // Scissor-Hand secret shortcut: unlock ALL nodes in the next column!
+  if (runBag.freeNextJump && towerGraph[cur.col + 1]) {
+    return new Set(towerGraph[cur.col + 1].map(n => n.id));
   }
-  return new Set();
+  return new Set(cur.next);
 }
 
 function getNodeById(id) {
@@ -797,6 +800,7 @@ function renderTowerMap() {
   fruitEl.textContent = `🍎 界門靈果：${runBag.fruits}`;
 
   const buffs = [];
+  if (runBag.freeNextJump) buffs.push('✂️ 秘徑暢通（下階任選）');
   if (runBag.nextBattleFirstStrike) buffs.push('⚡ 下戰先手');
   if (runBag.nextBattleEnemyRootPoison) buffs.push('🌿 毒藤埋伏');
   if (runBag.nextBattleBleedTurns > 0) buffs.push('🩸 流血負傷');
@@ -805,14 +809,16 @@ function renderTowerMap() {
   buffEl.style.display = buffs.length > 0 ? 'inline-block' : 'none';
   buffEl.textContent = buffs.join(' ｜ ');
 
-  // Draw SVG edges
+  // Draw SVG edges (plus glowing golden shortcut lines when freeNextJump is active)
   const svg = document.getElementById('towerMapSvg');
   let linesHtml = '';
+  const drawnEdges = new Set();
   for (const col of towerGraph) {
     for (const n of col) {
       for (const tid of n.next) {
         const tn = getNodeById(tid);
         if (!tn) continue;
+        drawnEdges.add(`${n.id}->${tid}`);
         const isActiveEdge = n.id === currentNodeId && avail.has(tid);
         const isDoneEdge = visitedNodeIds.has(n.id) && visitedNodeIds.has(tid);
         const stroke = isActiveEdge ? '#e6b85c' : isDoneEdge ? '#62b36a' : '#3a4a3c';
@@ -820,6 +826,12 @@ function renderTowerMap() {
         const dash = isActiveEdge ? '6,4' : 'none';
         linesHtml += `<line x1="${n.x}" y1="${n.y}" x2="${tn.x}" y2="${tn.y}" stroke="${stroke}" stroke-width="${width}" stroke-dasharray="${dash}" />`;
       }
+    }
+  }
+  if (runBag.freeNextJump && curNode && towerGraph[curNode.col + 1]) {
+    for (const tn of towerGraph[curNode.col + 1]) {
+      if (drawnEdges.has(`${curNode.id}->${tn.id}`)) continue;
+      linesHtml += `<line x1="${curNode.x}" y1="${curNode.y}" x2="${tn.x}" y2="${tn.y}" stroke="#ffd666" stroke-width="3.5" stroke-dasharray="6,4" />`;
     }
   }
   svg.innerHTML = linesHtml;
@@ -876,6 +888,7 @@ function renderTowerMap() {
 function enterTowerNode(nid) {
   const node = getNodeById(nid);
   if (!node) return;
+  if (runBag.freeNextJump) runBag.freeNextJump = false;
   activeNode = node;
   currentNodeId = node.id;
   visitedNodeIds.add(node.id);
@@ -1203,6 +1216,14 @@ function applyEventEffects(opt) {
     } else if (ef.type === 'team_debuff_pve') {
       runBag.nextBattlePoisonStacks += (ef.stacks || 2);
       msgs.push('泉水隱含毒性，下一場戰鬥開局會承受中毒。');
+    } else if (ef.type === 'set_flag') {
+      if (ef.flag === 'next_route_free_jump' && ef.value) {
+        runBag.freeNextJump = true;
+        msgs.push('✂️ 沿著整齊切口開出秘徑！下一階的所有路口都已為你連通，可任意選擇前進！');
+      } else if (ef.flag === 'next_campfire_safe' && ef.value) {
+        runBag.nextCampfireSafe = true;
+        msgs.push('🔥 記下了隱密營地位置，下一次營火休整將 100% 安全不受打擾。');
+      }
     } else if (ef.type === 'start_battle') {
       if (ef.encounter_id === 'enc_crystal_frog') {
         pendingAfterEventBattle = 'crystal_frog';
