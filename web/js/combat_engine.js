@@ -42,7 +42,14 @@ export class BattleSession {
         bleedPower: 0,
         poison: 0,
         poisonUnitDmg: 10,
+        frost: 0,
+        frostMult: 1.0,
+        freeze: 0,
         root: 0,
+        physicalRoot: 0,
+        ccAdapt: 0,
+        ccQuietTurns: 0,
+        statusApplyPower: {},
         lastActionKind: null,
         counterEmpowered: false,
         highgroundUsedThisTurn: false,
@@ -56,6 +63,7 @@ export class BattleSession {
         stealth: 0,
         stance: null,
         charging: null,
+        casting: null,
         stats: {
           dmgDealt: 0,
           dmgTaken: 0,
@@ -84,6 +92,8 @@ export class BattleSession {
     }
 
     this.turnCount = 0;
+    this.cycleClock = 0;
+    this.cycleNum = 1;
     this.logs = [];
     this.popups = [];
     this.animQueue = []; // Consumed by app.js for physical movement & lunge playback
@@ -136,10 +146,99 @@ export class BattleSession {
     const minSpd = Math.max(30, Math.round(base * 0.25));
     let mult = 1.0;
     if (u.slowTurns > 0) mult *= (1 - u.slowPct);
+    if (u.frost > 0) mult *= Math.max(0.5, 1 - 0.10 * (u.frostMult || 1.0));
+    if (u.freeze > 0) mult *= 0.75;
     for (const ef of this.getKeystoneEffects(u)) {
       if (ef.speedMult) mult *= ef.speedMult;
     }
     return Math.max(minSpd, Math.round(base * mult));
+  }
+
+  effectiveMovePoints(u) {
+    if (u.root > 0 || u.physicalRoot > 0) return 0;
+    let mp = u.movePoints || 6;
+    if (u.frost > 0) mp = Math.max(2, mp - Math.round(1 * (u.frostMult || 1.0)));
+    return mp;
+  }
+
+  /** Dual-track apply/resist power (0-150 scale, zero RNG). */
+  getTrackPowers(caster, target, track = 'phys') {
+    const cs = caster.baseStats || {};
+    const ts = target.baseStats || {};
+    if (track === 'magic') {
+      return {
+        apply: Math.round((cs.MAG || 15) * 0.5 + (cs.CHA || 15) * 0.5),
+        resist: Math.round((ts.CON || 15) * 0.5 + (ts.CHA || 15) * 0.5),
+      };
+    }
+    return {
+      apply: Math.round(cs.STR || 15),
+      resist: Math.round(ts.CON || 15),
+    };
+  }
+
+  /** Deterministic Hard CC with cc_adapt (-25 threshold, +35 base + diff compensation). */
+  applyHardControl(caster, target, track, statusKey, turns = 1) {
+    if (!target.alive) return false;
+    if (statusKey === 'stun' && target.shield > 0 && this.getKeystoneEffects(target).some(ef => ef.shieldCcImmune)) {
+      this.addPopup(target, '霸體免疫暈眩!', '#91d5ff');
+      return false;
+    }
+    const { apply, resist } = this.getTrackPowers(caster, target, track);
+    const deltaCc = apply - (resist + (target.ccAdapt || 0));
+    target.ccQuietTurns = 0;
+    if (deltaCc >= -25) {
+      target[statusKey] = Math.max(target[statusKey] || 0, turns);
+      target.statusApplyPower[statusKey] = apply;
+      target.ccAdapt = (target.ccAdapt || 0) + 35 + Math.max(0, resist - apply);
+      return true;
+    }
+    target.ccAdapt = 0;
+    this.addPopup(target, '抗控免疫!', '#91d5ff');
+    this.log(`🛡️ ${target.name} 觸發【抗控適應】免疫硬控（適應值清空）！`);
+    return false;
+  }
+
+  /** Unified 4-tier Purify (removes/reduces ally ailments & curses; ignores physical_root & cc_adapt). */
+  executePurify(caster, target) {
+    const cs = caster.baseStats || {};
+    const ts = target.baseStats || {};
+    const casterPow = Math.round((cs.MAG || 15) * 0.5 + (cs.CHA || 15) * 0.5);
+    const targetBonus = Math.round((ts.CON || 15) * 0.15);
+    const keys = ['stun', 'freeze', 'frost', 'root', 'burn', 'bleed', 'poison', 'armorBreak', 'vulnerable', 'slowTurns'];
+    let cleared = 0;
+    for (const k of keys) {
+      if (!(target[k] > 0)) continue;
+      const stPow = target.statusApplyPower[k] ?? 20;
+      const delta = (casterPow + targetBonus) - stPow;
+      const isHard1 = (k === 'stun' || k === 'freeze' || k === 'root');
+      if (delta >= 15) {
+        target[k] = 0;
+        if (k === 'frost') target.freeze = 0;
+        cleared++;
+      } else if (delta >= -10) {
+        target[k] = isHard1 ? 0 : Math.max(0, target[k] - 2);
+        if (k === 'frost' && target[k] === 0) target.freeze = 0;
+        cleared++;
+      } else if (delta >= -30 && !isHard1) {
+        target[k] = Math.max(0, target[k] - 1);
+        cleared++;
+      }
+    }
+    return cleared;
+  }
+
+  /** Shatter Freeze (+1 AP) when performing any AP-spending action while frozen. */
+  payFreezeBreakIfNeeded(actor, baseApCost) {
+    if (actor.freeze > 0 && baseApCost > 0) {
+      if (actor.ap < baseApCost + 1) return false;
+      actor.ap -= 1;
+      actor.freeze = 0;
+      actor.frost = 0;
+      this.addPopup(actor, '強制破冰!', '#91d5ff');
+      this.log(`🧊 ${actor.name} 額外消耗 1 AP 強制破冰，解除【冰凍】與【結霜】！`);
+    }
+    return actor.ap >= baseApCost;
   }
 
   addPopup(u, text, color = '#ffe58f') {
@@ -156,7 +255,16 @@ export class BattleSession {
     const enemies = this.units.some(u => u.alive && u.faction === 'enemy');
     if (!enemies) { this.winner = 'ally'; return true; }
     if (!allies) { this.winner = 'enemy'; return true; }
-    if (this.turnCount >= 160) { this.winner = 'draw'; return true; }
+    // 20-Cycle Force Resolution (400 / 00 spec: death diff >= 2 wins, 0-1 draws)
+    if (this.cycleNum > 20 || this.turnCount >= 180) {
+      const deadAllies = this.units.filter(u => u.faction === 'ally' && !u.alive).length;
+      const deadEnemies = this.units.filter(u => u.faction === 'enemy' && !u.alive).length;
+      if (deadEnemies - deadAllies >= 2) this.winner = 'ally';
+      else if (deadAllies - deadEnemies >= 2) this.winner = 'enemy';
+      else this.winner = 'draw';
+      this.log(`⏳ 已達 20 戰場輪次上限，依陣亡數強制結算（結果：${this.winner === 'ally' ? '我方獲勝' : this.winner === 'enemy' ? '敵方獲勝' : '平局結束'}）！`);
+      return true;
+    }
     return false;
   }
 
@@ -170,10 +278,18 @@ export class BattleSession {
       const dt = Math.max(0, u.ctb / spd);
       if (dt < minDt) minDt = dt;
     }
+    let avgSpd = 0;
     for (const u of alive) {
-      const adv = minDt * this.effectiveSpeed(u);
+      const spd = this.effectiveSpeed(u);
+      avgSpd += spd;
+      const adv = minDt * spd;
       u.ctb = Math.max(0, u.ctb - adv);
       if (u.charging) u.charging.traveled += adv;
+      if (u.casting) u.casting.traveled += adv;
+    }
+    if (alive.length > 0) {
+      this.cycleClock += minDt * (avgSpd / alive.length);
+      this.cycleNum = 1 + Math.floor(this.cycleClock / CTB_TRACK);
     }
 
     alive.sort((a, b) => a.ctb - b.ctb || this.effectiveSpeed(b) - this.effectiveSpeed(a));
@@ -227,6 +343,18 @@ export class BattleSession {
       return actor;
     }
 
+    if (actor.casting) {
+      if (actor.casting.traveled >= 900) actor.stun = 0;
+      const cs = actor.casting;
+      actor.casting = null;
+      const tgt = this.getUnit(cs.targetId);
+      if (tgt && tgt.alive) {
+        this.executeAttack(actor, tgt, { ...cs.skill, ap: 0, mp: 0 });
+      }
+      this.finishTurn(actor, 0);
+      return actor;
+    }
+
     if (actor.stun > 0) {
       actor.stun--;
       this.addPopup(actor, '暈眩跳過', '#ffd666');
@@ -250,11 +378,32 @@ export class BattleSession {
       }
     }
 
+    // Unbroken Freeze chill backlash (+150 CTB) & Frost/Freeze natural decay
+    if (actor.freeze > 0) {
+      actor.freeze = 0;
+      actor.frost = 0;
+      actor.ctb += 150;
+      this.addPopup(actor, '寒氣反噬 +150', '#91d5ff');
+      this.log(`❄️ ${actor.name} 未能破冰，受寒氣反噬退條 +150！`);
+    } else if (actor.frost > 0) {
+      actor.frost--;
+    }
+
     if (actor.armorBreak > 0) actor.armorBreak--;
     if (actor.vulnerable > 0) actor.vulnerable--;
     if (actor.slowTurns > 0) actor.slowTurns--;
     if (actor.stealth > 0) actor.stealth--;
     if (actor.root > 0) actor.root--;
+    if (actor.physicalRoot > 0) actor.physicalRoot--;
+
+    // Natural cc_adapt decay after 3 quiet turns
+    if (actor.ccAdapt > 0) {
+      actor.ccQuietTurns = (actor.ccQuietTurns || 0) + 1;
+      if (actor.ccQuietTurns >= 3) {
+        actor.ccAdapt = 0;
+        actor.ccQuietTurns = 0;
+      }
+    }
 
     const spentAp = Math.max(0, startAp - actor.ap);
     this.finishTurn(actor, spentAp);
@@ -262,13 +411,14 @@ export class BattleSession {
   }
 
   finishTurn(actor, spentAp) {
-    if (actor.alive && !actor.charging) {
+    if (actor.alive && !actor.charging && !actor.casting) {
       actor.ctb = CTB_TRACK + spentAp * 120;
     }
     for (const u of this.units) {
       if (u.alive && u.id !== actor.id) {
         u.ctb = Math.max(0, u.ctb - PASSIVE_PULL);
         if (u.charging) u.charging.traveled += PASSIVE_PULL;
+        if (u.casting) u.casting.traveled += PASSIVE_PULL;
       }
     }
     this.checkWinner();
@@ -305,8 +455,20 @@ export class BattleSession {
     if (foes.length === 0) return;
 
     const occ = this.getOccupiedKeys(actor.id);
-    const mp = actor.root > 0 ? 0 : (actor.movePoints || 6);
+    const mp = this.effectiveMovePoints(actor);
     const reach = findReachableTiles(this.map, actor.coord, mp, occ, false);
+
+    // Meditate (【調息】 1 AP -> recover 25% max_mp + CHA*0.5, ends turn) if caster is out of MP
+    const hasMpSkills = (actor.skills || []).some(s => (s.mp || 0) > 0);
+    if (hasMpSkills && actor.curMp < 10 && actor.ap >= 1 && this.payFreezeBreakIfNeeded(actor, 1)) {
+      actor.ap -= 1;
+      const regen = Math.round(actor.maxMp * 0.25 + (actor.baseStats?.CHA || 15) * 0.5);
+      actor.curMp = Math.min(actor.maxMp, actor.curMp + regen);
+      this.animQueue.push({ type: 'vfx', shape: 'heal_pillar', fromCol: actor.col, fromRow: actor.row, toCol: actor.col, toRow: actor.row, color: '#69c0ff', size: 1.0 });
+      this.addPopup(actor, `調息 +${regen} MP`, '#69c0ff');
+      this.log(`🧘 ${actor.name} 施展【調息】回復 ${regen} MP 並結束本輪。`);
+      return;
+    }
 
     // Special Fleeing AI (Crystal Frog Intercept)
     if (actor.behaviorMode === 'flee') {
@@ -551,21 +713,96 @@ export class BattleSession {
     return path;
   }
 
-  moveUnit(u, newCoord, occ = null) {
-    if (coordKey(u.coord) === coordKey(newCoord)) return;
-    const t = this.map.tiles.get(coordKey(newCoord));
-    if (!t) return;
-    const path = this.findPath(u.coord, newCoord, occ);
-    if (path.length >= 2) {
-      this.animQueue.push({ type: 'move', unitId: u.id, path });
+  getTileByColRow(col, row) {
+    for (const t of this.map.tiles.values()) {
+      if (t.col === col && t.row === row) return t;
     }
-    u.coord = newCoord;
-    u.col = t.col;
-    u.row = t.row;
+    return null;
+  }
+
+  moveUnit(u, newCoord, occ = null, isForced = false) {
+    if (coordKey(u.coord) === coordKey(newCoord)) return;
+    const endT = this.map.tiles.get(coordKey(newCoord));
+    if (!endT) return;
+    const rawPath = this.findPath(u.coord, newCoord, occ);
+    if (rawPath.length < 2) return;
+
+    const finalPath = [rawPath[0]];
+    let prevTile = this.getTileByColRow(rawPath[0].col, rawPath[0].row);
+    let interceptedBy = null;
+    let climbed = false;
+
+    for (let i = 1; i < rawPath.length; i++) {
+      const step = rawPath[i];
+      const stepTile = this.getTileByColRow(step.col, step.row);
+      if (!stepTile) break;
+
+      // 400 Rule: Auto-Climb when active movement crosses ΔH >= +2 (costs 1 AP and ends movement)
+      if (!isForced && prevTile && (stepTile.height - prevTile.height) >= 2) {
+        if (u.ap < 1) break;
+        u.ap -= 1;
+        climbed = true;
+        finalPath.push(step);
+        prevTile = stepTile;
+        this.addPopup(u, '攀爬 -1 AP', '#ffe58f');
+        this.log(`🧗 ${u.name} 消耗 1 AP【攀爬】登上高台！`);
+        break;
+      }
+
+      finalPath.push(step);
+      prevTile = stepTile;
+
+      // 400 Rule: Active movement entering any hex adjacent to enemy Guard stance triggers intercept (|ΔH| < 2, non-stealth)
+      if (!isForced && u.stealth === 0) {
+        const guardFoe = this.units.find(f => {
+          if (!f.alive || f.faction === u.faction || f.stance !== 'guard') return false;
+          const ft = this.map.tiles.get(coordKey(f.coord));
+          if (!ft || Math.abs(ft.height - stepTile.height) >= 2) return false;
+          return hexDistance(f.coord, stepTile.coord) === 1;
+        });
+        if (guardFoe) {
+          // Keystone【電光石火】can spend 15 MP to phase through Guard
+          const canPhase = (u.keystones || []).includes('ks_agi_mag') && u.curMp >= 15;
+          if (canPhase) {
+            u.curMp -= 15;
+            this.addPopup(u, '雷閃穿線!', '#91d5ff');
+            this.log(`⚡ ${u.name} 消耗 15 MP 發動【電光石火】穿過 ${guardFoe.name} 的《堅守》警戒！`);
+          } else {
+            interceptedBy = guardFoe;
+            break;
+          }
+        }
+      }
+    }
+
+    if (finalPath.length < 2) return;
+    const landStep = finalPath[finalPath.length - 1];
+    const landTile = this.getTileByColRow(landStep.col, landStep.row);
+    if (!landTile) return;
+
+    this.animQueue.push({ type: 'move', unitId: u.id, path: finalPath });
+    u.coord = landTile.coord;
+    u.col = landTile.col;
+    u.row = landTile.row;
+
     if (u.bleed > 0) {
       const baseBleed = Math.max(8, Math.round((u.bleedPower || 60) * 0.25));
       const dmg = Math.max(4, Math.round(baseBleed * (1 - u.derived.status_res / 100)));
       this.applyRawDamage(u, dmg, `流血位移 -${dmg}`, '#ff7875', null);
+    }
+
+    // Resolve Guard intercept counter-attack exchange (isCounter = true, no secondary recursion)
+    if (interceptedBy && u.alive && interceptedBy.alive) {
+      this.addPopup(interceptedBy, '堅守攔截!', '#91d5ff');
+      this.log(`🛡️ ${interceptedBy.name} 發動《堅守》攔停了 ${u.name}，雙方互換一次普攻！`);
+      const counterSk = { id: 'counter_basic', name: '攔截反擊', kind: 'basic_attack', ap: 0, mp: 0, cd: 0, range: 1, mult: 0.9, isCounter: true };
+      this.executeAttack(interceptedBy, u, counterSk);
+      if (u.alive && interceptedBy.alive) {
+        this.executeAttack(u, interceptedBy, { ...counterSk, name: '反擊互換' });
+      }
+    }
+    if (climbed) {
+      u.ap = 0;
     }
   }
 
@@ -601,7 +838,8 @@ export class BattleSession {
     }
 
     const basePct = skill.heal_max_hp_pct || skill.heal_base_mult || 0.20;
-    const amt = Math.round(target.maxHp * basePct * (actor.derived.heal_shield_pct / 100) * healKsMult);
+    const freezeHealMult = target.freeze > 0 ? 0.5 : 1.0;
+    const amt = Math.round(target.maxHp * basePct * (actor.derived.heal_shield_pct / 100) * healKsMult * freezeHealMult);
     const actual = Math.min(target.maxHp - target.hp, amt);
     target.hp += actual;
     actor.stats.healDone += actual;
@@ -653,13 +891,14 @@ export class BattleSession {
     const isSpell = skill.kind === 'offensive_spell' || skill.kind === 'utility_spell';
     const isRanged = isSpell || (skill.range || 1) > 1;
     const aTilePre = this.map.tiles.get(coordKey(actor.coord));
-    let apCost = skill.ap || 1;
+    let apCost = skill.ap || 0;
     // Personality【高地獵手】: First ranged attack per turn from height >= +1 costs -1 AP (min 0)
-    if (isRanged && !actor.highgroundUsedThisTurn && aTilePre && aTilePre.height >= 1 && this.hasPersonality(actor, '高地獵手')) {
+    if (isRanged && apCost > 0 && !actor.highgroundUsedThisTurn && aTilePre && aTilePre.height >= 1 && this.hasPersonality(actor, '高地獵手')) {
       actor.highgroundUsedThisTurn = true;
       apCost = Math.max(0, apCost - 1);
       this.addPopup(actor, '高地省AP!', '#ffe58f');
     }
+    if (apCost > 0 && !this.payFreezeBreakIfNeeded(actor, apCost)) return;
     actor.ap = Math.max(0, actor.ap - apCost);
     actor.curMp -= (skill.mp || 0);
     if (skill.cd > 0) actor.cds[skill.id] = skill.cd;
@@ -704,6 +943,8 @@ export class BattleSession {
     for (const ef of targetKs) if (ef.dodgeBonus) extraDodge += ef.dodgeBonus;
     if (this.hasPersonality(target, '謹慎游擊')) extraDodge += 5;
     if (this.hasPersonality(target, '莽撞')) extraDodge -= 6;
+    if (target.frost > 0) extraDodge -= 6;
+    if (target.freeze > 0) extraDodge -= 20;
     const actorAccPenalty = this.hasPersonality(actor, '莽撞') ? 8 : 0;
     const effDodge = Math.max(0, target.derived.dodge_pct + bushBonus + extraDodge - (actor.derived.accuracy_pct - actorAccPenalty) * 0.5);
     if (this.rollChance(effDodge, target, true)) {
@@ -775,8 +1016,18 @@ export class BattleSession {
       shake: crit,
     });
 
+    const prevShield = target.shield || 0;
     this.applyRawDamage(target, finalDmg, crit ? `暴擊 ${finalDmg}!` : `-${finalDmg}`, crit ? '#ffcf52' : '#ff7875', actor);
     this.log(`${isSpell ? '🔮' : '⚔️'} ${actor.name} 以【${skill.name}】命中 ${target.name}（${fMult.toFixed(1)}×）造成 ${finalDmg} 傷害${crit ? '（暴擊！）' : ''}！`);
+
+    // 400 Rule: Casting hit setback (+80 CTB unless shield fully absorbed under【魔鎧霸體】)
+    if (target.alive && target.casting) {
+      const shieldBlocked = prevShield > 0 && target.shield > 0 && targetKs.some(ef => ef.shieldCcImmune);
+      if (!shieldBlocked) {
+        target.ctb += 80;
+        this.addPopup(target, '詠唱退條 +80', '#ffa940');
+      }
+    }
 
     // Post-hit keystone triggers
     for (const ef of actorKs) {
@@ -876,7 +1127,9 @@ export class BattleSession {
       if (!nt || nt.terrain === 'wall' || blocker) {
         collided = true;
         const wreckerMult = this.hasPersonality(source, '地形破壞狂') ? 1.30 : 1.0;
-        const colDmg = Math.round((20 + source.baseStats.STR * 0.8) * wreckerMult);
+        // 400 Finalized Collision Formula: round(20 + STR*0.8 + CON*0.4) * (1 - toughness)
+        const baseCol = 20 + (source.baseStats?.STR || 15) * 0.8 + (source.baseStats?.CON || 15) * 0.4;
+        const colDmg = Math.max(10, Math.round(baseCol * wreckerMult * (1 - (target.derived?.toughness_pct || 0) / 100)));
         this.applyRawDamage(target, colDmg, `撞牆 -${colDmg}`, '#ffa940', source);
         target.ctb += 100;
         this.log(`💥 ${target.name} 遭擊退撞擊，承受 ${colDmg} 碰撞傷並【失衡】！`);

@@ -2267,23 +2267,28 @@ function onBattleFinished() {
 function showPostBattleModal(report, matGain, growthSummary = []) {
   const isWin = report.winner === 'ally';
   const isEscaped = report.winner === 'escaped';
+  const isDraw = report.winner === 'draw';
   const isBoss = activeNode && activeNode.type === 'boss';
-  const salvagedMat = !isWin && !isEscaped ? Math.floor(runBag.materials * 0.30) : 0;
+  const salvagedMat = !isWin && !isEscaped && !isDraw ? Math.floor(runBag.materials * 0.30) : 0;
 
   document.getElementById('resTitle').textContent = isEscaped
     ? '🐸 結晶蛙逃走了！'
-    : isWin
-      ? (isBoss ? '👑 第 1 層層主討伐成功！' : '🏆 戰鬥勝利！')
-      : '🏃 戰敗緊急撤離';
+    : isDraw
+      ? '⏳ 達 20 戰場輪次・平局結束'
+      : isWin
+        ? (isBoss ? '👑 第 1 層層主討伐成功！' : '🏆 戰鬥勝利！')
+        : '🏃 戰敗緊急撤離';
 
   const growthLine = growthSummary.length > 0 ? ` 實戰成長：${growthSummary.join('、')}。` : '';
   document.getElementById('resSubtitle').textContent = isEscaped
     ? '結晶蛙趁著包圍網露出的空隙鑽入裂隙深處，沒能攔下牠的結晶戰利品。'
-    : isWin
-      ? (isBoss
-          ? `你成功擊倒了【誓木狂犬】，獲得界門材料 × ${matGain}！目前背包共累積 ${runBag.materials} 份界門材料。${growthLine}`
-          : `經歷 ${report.turns} 次行動擊退目標，獲得界門材料 × ${matGain}。${growthLine}`)
-      : `你們在危急關頭匆忙逃離了界門裂隙……混亂中護住了 30%（${salvagedMat} 份）界門材料帶回公會，已累積的實戰成長全數保留，其餘未撤離戰利品則遺落於裂隙之中。`;
+    : isDraw
+      ? `雙方鏖戰滿 20 戰場輪次未分勝負！本趟爬塔強制結束，你們可將先前已累積的 ${runBag.materials} 份界門材料全數帶回公會倉庫。`
+      : isWin
+        ? (isBoss
+            ? `你成功擊倒了【誓木狂犬】，獲得界門材料 × ${matGain}！目前背包共累積 ${runBag.materials} 份界門材料。${growthLine}`
+            : `經歷 ${report.turns} 次行動擊退目標，獲得界門材料 × ${matGain}。${growthLine}`)
+        : `你們在危急關頭匆忙逃離了界門裂隙……混亂中護住了 30%（${salvagedMat} 份）界門材料帶回公會，已累積的實戰成長全數保留，其餘未撤離戰利品則遺落於裂隙之中。`;
 
   const maxVal = Math.max(
     1,
@@ -2324,6 +2329,14 @@ function showPostBattleModal(report, matGain, growthSummary = []) {
       guildVault.bossClears++;
       openTown(`🎉 安全撤離成功！帶回 ${runBag.materials} 份界門材料${runBag.fruits > 0 ? `與 ${runBag.fruits} 顆界門靈果` : ''}存入公會倉庫！`);
     });
+  } else if (isDraw) {
+    actionsEl.innerHTML = `<button id="btnDrawToTown" class="pixel-btn gold">🏰 平局撤離，帶回 ${runBag.materials} 份材料回公會 ▸</button>`;
+    document.getElementById('btnDrawToTown').addEventListener('click', () => {
+      document.getElementById('resultModal').classList.remove('open');
+      guildVault.materials += runBag.materials;
+      guildVault.fruits += runBag.fruits;
+      openTown(`雙方鏖戰 20 輪平局撤離！先前累積的 ${runBag.materials} 份界門材料已全數存入公會倉庫。`);
+    });
   } else if (isWin || isEscaped) {
     actionsEl.innerHTML = `<button id="btnBackToMap" class="pixel-btn gold">返回爬塔路線圖 ▸</button>`;
     document.getElementById('btnBackToMap').addEventListener('click', () => {
@@ -2350,10 +2363,15 @@ function formatUnitHoverTooltip(u) {
   const sks = (u.skills || []).map(s => `【${s.name}】`).join(' ') || '基礎普攻';
   const tags = [];
   if (u.shield > 0) tags.push(`🛡️護盾 ${u.shield}`);
+  if (u.stance === 'guard') tags.push('🛡️堅守警戒');
+  if (u.casting) tags.push('🔮詠唱中');
   if (u.burn > 0) tags.push(`🔥點燃(${u.burn})`);
   if (u.bleed > 0) tags.push(`🩸流血(${u.bleed})`);
   if (u.poison > 0) tags.push(`☠️中毒×${u.poison}`);
+  if (u.frost > 0) tags.push('❄️結霜');
+  if (u.freeze > 0) tags.push('🧊冰凍');
   if (u.stun > 0) tags.push('💫暈眩');
+  if (u.ccAdapt > 0) tags.push(`抗控+${u.ccAdapt}`);
   if (u.armorBreak > 0) tags.push('破甲');
   const statusLine = tags.length > 0 ? `\n狀態：${tags.join(' ')}` : '';
   return `${u.name}（${BEHAVIOR_LABELS[u.behaviorMode] || (u.behaviorMode === 'flee' ? '全力逃竄' : u.behaviorMode)}）\n生命 ${u.hp}/${u.maxHp} ｜ 魔力 ${u.curMp}/${u.maxMp}\n物攻 ${d.phys_atk} / 魔攻 ${d.mag_atk} ｜ 物防 ${d.phys_def} / 魔防 ${d.mag_def}\n暴擊 ${d.crit_rate}% ｜ 閃避 ${d.dodge_pct}% ｜ 速度 ${d.ctb_speed}\n個性：${pers}\n技能：${sks}${statusLine}`;
@@ -2361,6 +2379,9 @@ function formatUnitHoverTooltip(u) {
 
 function syncPanels() {
   if (!battle) return;
+  if (activeNode) {
+    stageTitleEl.textContent = `🌲 第 1 層・第 ${activeNode.col + 1} 階｜${activeNode.label}（第 ${Math.min(20, battle.cycleNum || 1)} / 20 輪）`;
+  }
   const allies = battle.units.filter(u => u.faction === 'ally');
   const enemies = battle.units.filter(u => u.faction === 'enemy');
 
