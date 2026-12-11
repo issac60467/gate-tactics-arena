@@ -946,6 +946,7 @@ export class BattleSession {
       }
 
       let actedCount = 0;
+      let didCombatAction = false;
       let lastAttackTgt = null;
       let reservedWait = false;
       for (let pass = 0; pass < 4 && actor.alive && actor.ap >= 1 && !actor.casting && !actor.charging; pass++) {
@@ -1003,6 +1004,7 @@ export class BattleSession {
               this.executeAttack(actor, tgt, sk);
               lastAttackTgt = tgt;
             }
+            didCombatAction = true;
             actedCount++;
             firedThisPass = true;
             break;
@@ -1020,10 +1022,15 @@ export class BattleSession {
             : curFoes.sort((a, b) => hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord))[0];
           if (followTgt && this.canFollowUpBasic(actor, followTgt, followBasic)) {
             this.executeAttack(actor, followTgt, followBasic);
+            didCombatAction = true;
           }
         }
-        this.tryFlankRetreat(actor, this.units.filter(u => u.alive && u.faction !== actor.faction));
-        return;
+        // Only end turn here if unit actually attacked/healed/cast or already moved;
+        // if it ONLY cast self-only buffs (e.g. 卸力/心眼) without moving, fall through so it uses free move_points to advance!
+        if (didCombatAction || actor.movedThisTurn) {
+          this.tryFlankRetreat(actor, this.units.filter(u => u.alive && u.faction !== actor.faction));
+          return;
+        }
       }
       if (reservedWait) return;
     }

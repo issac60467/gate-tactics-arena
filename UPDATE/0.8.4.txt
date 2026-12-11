@@ -1,0 +1,17 @@
+====================================================================
+版本：v0.8.4｜日期：2026-12-12 01:16｜Commit：待提交
+主題：修復前排開完自身 buff 不使用免費步數推進之 Bug ＋ 修復自由配點「+」誤觸改名彈窗
+====================================================================
+■ 變更明細：
+  1. 【前排開完 buff 照常免費移動推進】（combat_engine.js）：
+     修正 Gambit 迴圈只放了純自身增益（如【卸力】【心眼】）就直接 return 跳過免費移動池的 Bug；
+     現在開完自身 buff 仍會消耗免費 `move_points` 往前排推進接敵，不再原地發呆整場。
+  2. 【自由配點誤觸改名修復】（app.js）：
+     修正配點 `+` 按鈕因共用 `.roster-rename-btn` 樣式而同時綁定改名彈窗的 Bug
+     （改為 `.roster-rename-btn:not(.btn-ev-plus)`），並補上配點／改名後即時自動存檔。
+  3. index.html 更新 `js/app.js?v=084` 破快取。
+■ 修改檔案：
+  - web/js/combat_engine.js / web/js/app.js / web/index.html
+  - UPDATE/0.8.4.txt（新增）
+■ 驗證結果：
+  - node --check 通過（combat_engine.js / app.js）。

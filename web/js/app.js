@@ -679,6 +679,7 @@ function renderRosterModal() {
     btn.addEventListener('click', () => {
       const h = guildRoster.find(x => x.id === btn.dataset.hid);
       if (h && allocateEvPoint(h, btn.dataset.stat)) {
+        saveGameProgress();
         renderRosterModal();
         renderTown();
       }
@@ -695,13 +696,14 @@ function renderRosterModal() {
     });
   });
 
-  grid.querySelectorAll('.roster-rename-btn').forEach(btn => {
+  grid.querySelectorAll('.roster-rename-btn:not(.btn-ev-plus)').forEach(btn => {
     btn.addEventListener('click', () => {
       const h = guildRoster.find(x => x.id === btn.dataset.hid);
       if (!h) return;
       const next = window.prompt('請輸入新的角色名稱（最多 10 字，登錄幽靈小隊時將自動匿名顯示為「陌生冒險家」）：', h.name);
       if (next && next.trim()) {
         h.name = next.trim().slice(0, 10);
+        saveGameProgress();
         renderRosterModal();
         renderTown();
       }
