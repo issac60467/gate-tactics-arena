@@ -763,56 +763,85 @@ export class BattleSession {
       return;
     }
 
-    // 0. Player Gambit rules (evaluated in strict priority order)
+    // 0. Player Gambit rules (evaluated in strict priority order, multi-action loop per docs/03 Sec 3)
     if (actor.faction === 'ally' && Array.isArray(actor.gambits) && actor.gambits.length > 0) {
-      for (const rule of actor.gambits) {
-        if (!rule.enabled) continue;
-        const rawSk = (actor.skills || []).find(s => s.id === rule.skillId);
-        if (!rawSk) continue;
-        const sk = applySkillBranches(rawSk, actor.skillBranches?.[rawSk.id]);
-        if (actor.curMp < (sk.mp || 0) || actor.cds[sk.id] > 0) continue;
-        if (actor.ap < sk.ap) {
-          if (actor.reserveApWhenReady) return;
-          continue;
-        }
-        const tgt = this.pickGambitTarget(rule.target, actor, foes, allies, sk);
-        if (!tgt) continue;
-        if (!this.checkGambitCondition(rule.condition, actor, tgt, foes, allies, sk)) continue;
+      let actedCount = 0;
+      let lastAttackTgt = null;
+      let reservedWait = false;
+      for (let pass = 0; pass < 4 && actor.alive && actor.ap >= 1 && !actor.casting && !actor.charging; pass++) {
+        const curFoes = this.units.filter(u => u.alive && u.faction !== actor.faction && u.stealth === 0);
+        const curAllies = this.units.filter(u => u.alive && u.faction === actor.faction);
+        if (curFoes.length === 0) break;
+        const curReach = actor.movedThisTurn
+          ? new Map([[coordKey(actor.coord), { cost: 0, path: [actor.coord], climb: false }]])
+          : findReachableTiles(this.map, actor.coord, mp, this.getOccupiedKeys(actor.id), false, moveOpts);
 
-        // Dedicated self-stance / self-buff branch (never attacks self!)
-        if (sk.self_only) {
-          this.castSelfBuff(actor, sk);
-          if (actor.ap >= 1) continue;
-          return;
-        }
+        let firedThisPass = false;
+        for (const rule of actor.gambits) {
+          if (!rule.enabled) continue;
+          const rawSk = (actor.skills || []).find(s => s.id === rule.skillId);
+          if (!rawSk) continue;
+          const sk = applySkillBranches(rawSk, actor.skillBranches?.[rawSk.id]);
+          if (actor.curMp < (sk.mp || 0) || actor.cds[sk.id] > 0) continue;
+          if (actor.ap < sk.ap) {
+            if (actor.reserveApWhenReady) { reservedWait = true; break; }
+            continue;
+          }
+          const tgt = this.pickGambitTarget(rule.target, actor, curFoes, curAllies, sk);
+          if (!tgt) continue;
+          if (!this.checkGambitCondition(rule.condition, actor, tgt, curFoes, curAllies, sk)) continue;
 
-        const isHeal = sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult || sk.shield_max_hp_pct || sk.pull_ctb || sk.purify);
-        const range = Math.max(1, sk.range || 1) + (actor.aimBonusRange || 0);
-        const dest = this.pickBestTileInRange(actor, tgt, reach, range, isHeal || !!sk.arc);
-        if (dest) {
-          this.moveUnit(actor, dest, occ);
-          if (isHeal) {
-            this.castHeal(actor, tgt, sk);
-          } else if (sk.casting_track && !actor.casting) {
-            // 400 Rule: Enter Casting bar before release
-            actor.ap = Math.max(0, actor.ap - sk.ap);
-            actor.curMp = Math.max(0, actor.curMp - (sk.mp || 0));
-            if (sk.cd > 0) actor.cds[sk.id] = sk.cd;
-            actor.casting = { skill: sk, targetId: tgt.id, traveled: 0 };
-            actor.ctb = sk.casting_track;
-            this.notifyTacticalTrigger(actor);
-            this.addPopup(actor, `詠唱【${sk.name}】`, '#b37feb');
-            this.log(`🔮 ${actor.name} 開始詠唱【${sk.name}】（${sk.casting_track} 軌距）！`);
-          } else {
-            this.executeAttack(actor, tgt, sk);
+          // Dedicated self-stance / self-buff branch (never attacks self!)
+          if (sk.self_only) {
+            this.castSelfBuff(actor, sk);
+            actedCount++;
+            firedThisPass = true;
+            break;
           }
-          const followBasic = this.buildBasicAttackSkill(actor);
-          if (!actor.casting && !actor.reserveApWhenReady && !isHeal && this.canFollowUpBasic(actor, tgt, followBasic)) {
-            this.executeAttack(actor, tgt, followBasic);
+
+          const isHeal = sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult || sk.shield_max_hp_pct || sk.pull_ctb || sk.purify || sk.id === 'sk_420_4');
+          const range = Math.max(1, sk.range || 1) + (actor.aimBonusRange || 0);
+          const dest = this.pickBestTileInRange(actor, tgt, curReach, range, isHeal || !!sk.arc);
+          if (dest) {
+            this.moveUnit(actor, dest, this.getOccupiedKeys(actor.id));
+            if (isHeal) {
+              this.castHeal(actor, tgt, sk);
+            } else if (sk.casting_track && !actor.casting) {
+              // 400 Rule: Enter Casting bar before release
+              actor.ap = Math.max(0, actor.ap - sk.ap);
+              actor.curMp = Math.max(0, actor.curMp - (sk.mp || 0));
+              if (sk.cd > 0) actor.cds[sk.id] = sk.cd;
+              actor.casting = { skill: sk, targetId: tgt.id, traveled: 0 };
+              actor.ctb = sk.casting_track;
+              this.notifyTacticalTrigger(actor);
+              this.addPopup(actor, `詠唱【${sk.name}】`, '#b37feb');
+              this.log(`🔮 ${actor.name} 開始詠唱【${sk.name}】（${sk.casting_track} 軌距）！`);
+            } else {
+              this.executeAttack(actor, tgt, sk);
+              lastAttackTgt = tgt;
+            }
+            actedCount++;
+            firedThisPass = true;
+            break;
           }
-          return;
         }
+        if (reservedWait || !firedThisPass) break;
       }
+
+      if (actedCount > 0) {
+        if (!reservedWait && !actor.casting && !actor.charging && !actor.reserveApWhenReady && actor.ap >= 1) {
+          const followBasic = this.buildBasicAttackSkill(actor);
+          const curFoes = this.units.filter(u => u.alive && u.faction !== actor.faction && u.stealth === 0);
+          const followTgt = (lastAttackTgt && lastAttackTgt.alive)
+            ? lastAttackTgt
+            : curFoes.sort((a, b) => hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord))[0];
+          if (followTgt && this.canFollowUpBasic(actor, followTgt, followBasic)) {
+            this.executeAttack(actor, followTgt, followBasic);
+          }
+        }
+        return;
+      }
+      if (reservedWait) return;
     }
 
     // 1. Default Healing fallback for non-gambit units (e.g. monsters)
@@ -1865,12 +1894,16 @@ export class BattleSession {
       }
     }
     let rem = dmg;
+    let shieldAbsorbed = 0;
     if (target.shield > 0 && rem > 0) {
-      const absorbed = Math.min(target.shield, rem);
-      target.shield -= absorbed;
-      rem -= absorbed;
+      shieldAbsorbed = Math.min(target.shield, rem);
+      target.shield -= shieldAbsorbed;
+      rem -= shieldAbsorbed;
     }
+    const prevHp = target.hp;
     target.hp = Math.max(0, target.hp - rem);
+    const actualHpLost = Math.max(0, prevHp - target.hp);
+    const effectiveDmg = shieldAbsorbed + actualHpLost;
     // Affix【絕境擦邊】: 25% chance to survive lethal hit with 1 HP (once per battle)
     if (target.hp <= 0 && target.alive && !target.luckyGrazeUsed && this.hasAffix(target, 'aff_lucky_graze') && Math.random() < 0.25) {
       target.luckyGrazeUsed = true;
@@ -1878,8 +1911,8 @@ export class BattleSession {
       this.addPopup(target, '絕境擦邊 1 HP!', '#ffd666');
       this.log(`✨ ${target.name} 觸發【絕境擦邊】驚險保留 1 HP！`);
     }
-    target.stats.dmgTaken += dmg;
-    if (source) source.stats.dmgDealt += dmg;
+    target.stats.dmgTaken += effectiveDmg;
+    if (source) source.stats.dmgDealt += effectiveDmg;
     this.addPopup(target, label, color);
     if (target.hp <= 0 && target.alive) {
       target.alive = false;
