@@ -832,18 +832,36 @@ export class BattleSession {
         this.executeAttack(actor, target, { id: 'basic_attack', name: '普攻', kind: 'basic_attack', ap: 1, mp: 0, cd: 0, range: 1, mult: 0.9 });
       }
     } else if (mp > 0) {
+      // docs/03 Sec 5-6: Risk-weighted advance routing (prevents flank assassins from diving solo into 3+ foes)
+      const RISK_COEFF = { vanguard: 0.2, hold_line: 0.4, snipe: 1.0, flank: 1.2, kite: 1.3, support: 1.5 };
+      const R = RISK_COEFF[actor.behaviorMode] ?? 0.6;
       let bestTile = actor.coord;
-      let bestDist = hexDistance(actor.coord, target.coord);
+      let bestScore = -1e9;
       for (const [k] of reach.entries()) {
         const t = this.map.tiles.get(k);
         if (!t) continue;
         const d = hexDistance(t.coord, target.coord);
-        if (d < bestDist) {
-          bestDist = d;
+        const adjFoes = foes.filter(f => hexDistance(t.coord, f.coord) <= 1).length;
+        const nearFoes = foes.filter(f => hexDistance(t.coord, f.coord) <= 2).length;
+        let sc = -d * 10;
+        if (actor.behaviorMode === 'flank') {
+          // Wing routing (top/bottom edges) + strong anti-surround penalty
+          if (t.row <= 2 || t.row >= 10) sc += 18;
+          if (t.terrain === 'bush') sc += 10;
+          sc -= adjFoes * 32 * R;
+          if (nearFoes >= 2) sc -= (nearFoes - 1) * 20 * R;
+        } else if (actor.behaviorMode === 'snipe' || actor.behaviorMode === 'kite' || actor.behaviorMode === 'support') {
+          sc = t.height * 16 - Math.abs(d - 5) * 6 - adjFoes * 35 * R - nearFoes * 14 * R;
+        } else if (actor.behaviorMode === 'hold_line') {
+          sc += t.height * 8 + Math.min(adjFoes, 2) * 8;
+        }
+        if (sc > bestScore) {
+          bestScore = sc;
           bestTile = t.coord;
         }
       }
       this.moveUnit(actor, bestTile, occ);
+      const bestDist = hexDistance(actor.coord, target.coord);
       const guardCost = this.hasPersonality(actor, '銅牆鐵壁') ? 0 : 1;
       if (actor.ap >= guardCost && bestDist <= 2) {
         actor.ap -= guardCost;
@@ -860,6 +878,9 @@ export class BattleSession {
     const tTile = this.map.tiles.get(coordKey(target.coord));
     const occ = this.getOccupiedKeys(actor.id);
     occ.delete(coordKey(target.coord));
+    const foes = this.units.filter(u => u.alive && u.faction !== actor.faction && u.stealth === 0);
+    const RISK_COEFF = { vanguard: 0.2, hold_line: 0.4, snipe: 1.0, flank: 1.2, kite: 1.3, support: 1.5 };
+    const R = RISK_COEFF[actor.behaviorMode] ?? 0.6;
 
     let bestCoord = null;
     let bestScore = -1e9;
@@ -872,14 +893,27 @@ export class BattleSession {
       if (baseRange > 1 && !ignoreLoS && !hasDirectLoS(this.map, tile.coord, target.coord, occ, false)) continue;
 
       let score = 0;
+      const isFlank = actor.behaviorMode === 'flank';
       if (baseRange === 1) {
         const fm = facingMultiplier(tile.coord, target.coord, target.facing);
-        if (fm >= 1.5) score += 40;
-        else if (fm >= 1.3) score += 22;
+        if (fm >= 1.5) score += isFlank ? 50 : 35;
+        else if (fm >= 1.3) score += isFlank ? 30 : 20;
       }
       score += tile.height * 18;
-      if (tile.terrain === 'bush') score += 10;
-      if (actor.behaviorMode === 'snipe' || actor.behaviorMode === 'kite') score += dist * 5;
+      if (tile.terrain === 'bush') score += 12;
+      if (isFlank && (tile.row <= 2 || tile.row >= 10)) score += 15;
+      if (actor.behaviorMode === 'snipe' || actor.behaviorMode === 'kite') score += dist * 6;
+
+      // docs/03 Sec 5-6: Anti-focus-fire surround penalty scaled by mode Risk Coefficient R
+      const adjFoes = foes.filter(f => hexDistance(tile.coord, f.coord) <= 1).length;
+      const nearFoes = foes.filter(f => hexDistance(tile.coord, f.coord) <= 2).length;
+      if (R >= 1.0) {
+        if (adjFoes > 1) score -= (adjFoes - 1) * 26 * R;
+        if (nearFoes >= 3) score -= (nearFoes - 2) * 18 * R;
+      } else if (actor.behaviorMode === 'hold_line') {
+        score += Math.min(adjFoes, 3) * 8;
+      }
+
       if (score > bestScore) {
         bestScore = score;
         bestCoord = tile.coord;

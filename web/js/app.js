@@ -290,6 +290,12 @@ function openTavern(fromTown = false) {
   const repLv = getGuildRepLevel();
   const repTitle = GUILD_REP_CURVES[repLv - 1]?.title || 'Lv.1 落魄公會';
   document.querySelector('#sceneTavern h2').textContent = `🍺 邊境酒館（${repTitle}）`;
+  const oddsEl = document.getElementById('tavernOddsBar');
+  if (oddsEl) {
+    const c = GUILD_REP_CURVES[Math.max(0, Math.min(GUILD_REP_CURVES.length - 1, repLv - 1))];
+    const sText = c.s > 0 ? `S 級 ${c.s}%` : 'S 級 0%（聲望 Lv.3 解鎖）';
+    oddsEl.textContent = `目前招募機率：D ${c.d}% ｜ C ${c.c}% ｜ B ${c.b}% ｜ A ${c.a}% ｜ ${sText}`;
+  }
   if (fromTown) {
     tavernRefreshesLeft = 2;
     const usedNames = new Set(guildRoster.map(h => h.name));
