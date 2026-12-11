@@ -1974,8 +1974,11 @@ function renderGambitEditor() {
     const selfSk = isSelfBuffSkill(curSk);
     const pullSk = isPullCtbSkill(curSk);
     const allySk = isAllySupportSkill(curSk);
-    const condPool = selfSk ? SELF_GAMBIT_CONDITIONS : (allySk ? ALLY_GAMBIT_CONDITIONS : ENEMY_GAMBIT_CONDITIONS);
-    const tgtPool = selfSk ? SELF_GAMBIT_TARGETS : (pullSk ? PULL_GAMBIT_TARGETS : (allySk ? ALLY_GAMBIT_TARGETS : ENEMY_GAMBIT_TARGETS));
+    const isAoe = !!(curSk && curSk.aoe_radius > 0);
+    const rawCondPool = selfSk ? SELF_GAMBIT_CONDITIONS : (allySk ? ALLY_GAMBIT_CONDITIONS : ENEMY_GAMBIT_CONDITIONS);
+    const rawTgtPool = selfSk ? SELF_GAMBIT_TARGETS : (pullSk ? PULL_GAMBIT_TARGETS : (allySk ? ALLY_GAMBIT_TARGETS : ENEMY_GAMBIT_TARGETS));
+    const condPool = isAoe ? rawCondPool : rawCondPool.filter(c => !c.id.startsWith('aoe_'));
+    const tgtPool = isAoe ? rawTgtPool : rawTgtPool.filter(t => t.id !== 'max_aoe_enemies');
     if (!condPool.some(c => c.id === r.condition)) r.condition = condPool[0].id;
     if (!tgtPool.some(t => t.id === r.target)) r.target = tgtPool[0].id;
 
@@ -2041,8 +2044,11 @@ function renderGambitEditor() {
       const selfSk = isSelfBuffSkill(nextSk);
       const pullSk = isPullCtbSkill(nextSk);
       const allySk = isAllySupportSkill(nextSk);
-      const condPool = selfSk ? SELF_GAMBIT_CONDITIONS : (allySk ? ALLY_GAMBIT_CONDITIONS : ENEMY_GAMBIT_CONDITIONS);
-      const tgtPool = selfSk ? SELF_GAMBIT_TARGETS : (pullSk ? PULL_GAMBIT_TARGETS : (allySk ? ALLY_GAMBIT_TARGETS : ENEMY_GAMBIT_TARGETS));
+      const isAoe = !!(nextSk && nextSk.aoe_radius > 0);
+      const rawCondPool = selfSk ? SELF_GAMBIT_CONDITIONS : (allySk ? ALLY_GAMBIT_CONDITIONS : ENEMY_GAMBIT_CONDITIONS);
+      const rawTgtPool = selfSk ? SELF_GAMBIT_TARGETS : (pullSk ? PULL_GAMBIT_TARGETS : (allySk ? ALLY_GAMBIT_TARGETS : ENEMY_GAMBIT_TARGETS));
+      const condPool = isAoe ? rawCondPool : rawCondPool.filter(c => !c.id.startsWith('aoe_'));
+      const tgtPool = isAoe ? rawTgtPool : rawTgtPool.filter(t => t.id !== 'max_aoe_enemies');
       if (!condPool.some(c => c.id === h.gambits[ri].condition)) h.gambits[ri].condition = condPool[0].id;
       if (!tgtPool.some(t => t.id === h.gambits[ri].target)) h.gambits[ri].target = tgtPool[0].id;
       syncLiveBattleGambits(h);
