@@ -23,6 +23,8 @@ export class BattleSession {
   constructor(hmap, units, options = {}) {
     this.map = hmap;
     this.options = options;
+    this.groundObjects = []; // { id, kind: 'axe'|'trap', ownerId, faction, coord, col, row, expiresCycle, power }
+    this.groundZones = [];   // { id, kind, ownerId, faction, centerCoord, col, row, radius, expiresCycle, power, reflectUsed, shotsCycle, shotsCount }
     this.units = units.map(u => {
       const startHp = typeof u.hp === 'number' ? Math.min(u.derived.max_hp, Math.max(1, u.hp)) : u.derived.max_hp;
       const startMp = typeof u.curMp === 'number' ? Math.min(u.derived.max_mp, Math.max(0, u.curMp)) : u.derived.max_mp;
@@ -402,6 +404,68 @@ export class BattleSession {
     actor.movePenalty = 0;
 
     // 423【殉道聖光】: Turn-start discharge of stored martyrPool across self + radius 2 injured allies
+    // Expire outdated ground objects & formations
+    this.groundObjects = this.groundObjects.filter(o => this.cycleNum <= o.expiresCycle);
+    this.groundZones = this.groundZones.filter(z => this.cycleNum <= z.expiresCycle);
+    if (actor.root > 0) actor.root--;
+
+    // 418【裂地飛斧】Phase 2: Auto-leap to recover embedded battle-axe at start of owner's turn
+    const myAxeIdx = this.groundObjects.findIndex(o => o.kind === 'axe' && o.ownerId === actor.id);
+    if (myAxeIdx >= 0 && actor.root === 0 && actor.stun === 0) {
+      const axe = this.groundObjects[myAxeIdx];
+      const occ = this.getOccupiedKeys(actor.id);
+      const axeKey = coordKey(axe.coord);
+      let landCoord = !occ.has(axeKey) ? axe.coord : null;
+      if (!landCoord) {
+        for (const d of HEX_DIRS) {
+          const adj = { q: axe.coord.q + d.q, r: axe.coord.r + d.r, s: axe.coord.s + d.s };
+          const ak = coordKey(adj);
+          const at = this.map.tiles.get(ak);
+          if (at && at.terrain !== 'wall' && !occ.has(ak)) { landCoord = adj; break; }
+        }
+      }
+      if (landCoord) {
+        this.groundObjects.splice(myAxeIdx, 1);
+        this.moveUnit(actor, landCoord, occ);
+        const brs = actor.skillBranches?.['sk_418_2'] || [];
+        if (brs.includes('sk_418_2_b1')) {
+          actor.cds['sk_418_2'] = 0; // [質變] 回收重製
+          this.addPopup(actor, '🪓 拔斧重置CD!', '#ffd666');
+        } else {
+          this.addPopup(actor, '🪓 回收戰斧!', '#ffa940');
+        }
+        this.log(`🪓 ${actor.name} 二段撲擊回收插地戰斧${brs.includes('sk_418_2_b1') ? '並立即重置【裂地飛斧】冷卻' : ''}！`);
+        if (brs.includes('sk_418_2_b2') && actor.alive) {
+          // [強化] 拔斧連斬: radius-1 cleave around landing hex
+          const adjFoes = this.units.filter(f => f.alive && f.faction !== actor.faction && hexDistance(actor.coord, f.coord) <= 1);
+          for (const foe of adjFoes) {
+            this.executeAttack(actor, foe, { id: 'axe_cleave', name: '拔斧連斬', kind: 'attack_skill', ap: 0, mp: 0, cd: 0, range: 1, mult: 0.85, isCounter: true }, true);
+          }
+        }
+      }
+    }
+
+    // Apply start-of-turn Ground Zone effects (sanctuary shield, mirage_mist heal, thunder_jail dmg)
+    for (const z of this.groundZones) {
+      if (hexDistance(actor.coord, z.centerCoord) > z.radius) continue;
+      if (z.kind === 'sanctuary' && actor.faction === z.faction) {
+        const sh = Math.max(15, Math.round(actor.maxHp * 0.14 * (z.power || 1)));
+        actor.shield = Math.max(actor.shield, sh);
+        this.addPopup(actor, `庇護盾 +${sh}`, '#ffd666');
+      } else if (z.kind === 'mirage_mist' && actor.faction === z.faction) {
+        const hAmt = Math.min(actor.maxHp - actor.hp, Math.round(actor.maxHp * 0.06));
+        if (hAmt > 0) {
+          actor.hp += hAmt;
+          this.addPopup(actor, `水霧 +${hAmt}`, '#87e8de');
+        }
+      } else if (z.kind === 'thunder_jail' && actor.faction !== z.faction && !actor.flying && !this.hasAffix(actor, 'aff_levitate_boots')) {
+        const lDmg = Math.max(12, Math.round((z.power || 60) * 0.45 * (100 / (100 + actor.derived.mag_def))));
+        const owner = this.getUnit(z.ownerId);
+        this.applyRawDamage(actor, lDmg, `雷獄 -${lDmg}`, '#91d5ff', owner);
+        if (!actor.alive) { this.finishTurn(actor, 0); return actor; }
+      }
+    }
+
     if (this.hasKeystone(actor, 'ks_con_cha') && actor.martyrPool > 0) {
       const pool = actor.martyrPool;
       actor.martyrPool = 0;
@@ -856,6 +920,12 @@ export class BattleSession {
     } else if (sk.id === 'sk_421_3') {
       actor.stance = 'overwatch';
       note = `進入【戒備射擊】態勢，敵方放招時搶先斷法射擊！`;
+    } else if (sk.id === 'sk_405_3') {
+      this.placeGroundZone(actor, 'arcane_amp', actor.coord, 1, 2, 0.25);
+      note = `展開【奧術增幅陣】（半徑 1 環友軍法傷 +25%）！`;
+    } else if (sk.id === 'sk_416_4') {
+      this.placeGroundZone(actor, 'bagua', actor.coord, 1, 2, 1);
+      note = `展開【八卦陣】（反彈首發敵方遠程投射物）！`;
     } else {
       actor.stance = sk.id;
     }
@@ -1252,8 +1322,31 @@ export class BattleSession {
     return null;
   }
 
+  placeGroundZone(actor, kind, centerCoord, radius, baseCycles, power = 1) {
+    const ext = this.hasAffix(actor, 'aff_formation_extend') ? 1 : 0;
+    const t = this.map.tiles.get(coordKey(centerCoord));
+    if (!t) return;
+    // Replace same owner+kind zone to avoid clutter
+    this.groundZones = this.groundZones.filter(z => !(z.ownerId === actor.id && z.kind === kind));
+    this.groundZones.push({
+      id: `gz_${actor.id}_${kind}_${this.turnCount}`,
+      kind,
+      ownerId: actor.id,
+      faction: actor.faction,
+      centerCoord,
+      col: t.col,
+      row: t.row,
+      radius,
+      expiresCycle: this.cycleNum + baseCycles + ext,
+      power,
+      reflectUsed: false,
+      shotsCycle: this.cycleNum,
+      shotsCount: 0,
+    });
+  }
+
   moveUnit(u, newCoord, occ = null, isForced = false) {
-    if (!isForced && u.stance === 'turret') return; // 407【重座砲台】: rooted while in turret stance
+    if (!isForced && (u.stance === 'turret' || u.root > 0)) return; // 407【重座砲台】or【定身】: cannot actively move
     if (coordKey(u.coord) === coordKey(newCoord)) return;
     const endT = this.map.tiles.get(coordKey(newCoord));
     if (!endT) return;
@@ -1284,6 +1377,46 @@ export class BattleSession {
 
       finalPath.push(step);
       prevTile = stepTile;
+
+      // Ground Objects trigger on step (enemy crushes battle-axe OR triggers snare trap)
+      const stepKey = coordKey(stepTile.coord);
+      const axeIdx = this.groundObjects.findIndex(o => o.kind === 'axe' && o.faction !== u.faction && coordKey(o.coord) === stepKey);
+      if (axeIdx >= 0 && !u.flying) {
+        this.groundObjects.splice(axeIdx, 1);
+        this.addPopup(u, '踩碎戰斧!', '#ffa940');
+        this.log(`💥 ${u.name} 踏碎了敵方插在地上的戰斧！`);
+      }
+      const trapIdx = this.groundObjects.findIndex(o => o.kind === 'trap' && o.faction !== u.faction && coordKey(o.coord) === stepKey);
+      if (trapIdx >= 0 && !u.flying && !this.hasAffix(u, 'aff_levitate_boots')) {
+        const trap = this.groundObjects.splice(trapIdx, 1)[0];
+        const owner = this.getUnit(trap.ownerId);
+        const tDmg = Math.max(15, Math.round((trap.power || 60) * 0.75 * (100 / (100 + u.derived.phys_def))));
+        u.root = Math.max(u.root || 0, 2);
+        this.applyRawDamage(u, tDmg, `🪤 束縛 -${tDmg}`, '#ff7875', owner);
+        this.log(`🪤 ${u.name} 誤踩【束縛陷阱】，承受 ${tDmg} 傷害並陷入【定身】2 輪！`);
+        break;
+      }
+
+      // Ground Zones trigger on entry (thunder_jail step dmg, fire_warn suppressive shot)
+      for (const z of this.groundZones) {
+        if (z.faction === u.faction) continue;
+        if (z.kind === 'thunder_jail' && !u.flying && !this.hasAffix(u, 'aff_levitate_boots') && hexDistance(stepTile.coord, z.centerCoord) <= z.radius) {
+          const lDmg = Math.max(10, Math.round((z.power || 60) * 0.35 * (100 / (100 + u.derived.mag_def))));
+          this.applyRawDamage(u, lDmg, `雷獄 -${lDmg}`, '#91d5ff', this.getUnit(z.ownerId));
+          if (!u.alive) break;
+        }
+        if (z.kind === 'fire_warn' && hexDistance(stepTile.coord, z.centerCoord) <= z.radius) {
+          if (z.shotsCycle !== this.cycleNum) { z.shotsCycle = this.cycleNum; z.shotsCount = 0; }
+          const owner = this.getUnit(z.ownerId);
+          if (owner && owner.alive && z.shotsCount < 2) {
+            z.shotsCount++;
+            this.log(`🎯 ${u.name} 踏入【火力警告】警戒區，遭到 ${owner.name} 壓制射擊！`);
+            this.executeAttack(owner, u, { id: 'fire_warn_shot', name: '火力警告', kind: 'basic_attack', ap: 0, mp: 0, cd: 0, range: 6, mult: 0.80, isCounter: true }, true);
+            if (!u.alive) break;
+          }
+        }
+      }
+      if (!u.alive) break;
 
       // 400 Rule: Active movement entering any hex adjacent to enemy Guard stance triggers intercept (|ΔH| < 2, non-stealth, non-flying)
       if (!isForced && u.stealth === 0 && !u.flying) {
@@ -1409,6 +1542,9 @@ export class BattleSession {
       const shAmt = Math.round(target.maxHp * skill.shield_max_hp_pct * (actor.derived.heal_shield_pct / 100) * healKsMult);
       target.shield = Math.max(target.shield, shAmt);
       actor.stats.shieldDone += shAmt;
+      if (skill.id === 'sk_409_2') {
+        this.placeGroundZone(actor, 'sanctuary', target.coord, 1, 2, (actor.derived.heal_shield_pct || 100) / 100);
+      }
       if (skill.id === 'sk_409_3') { actor.stance = 'guard'; actor.oathWallActive = true; }
       if (skill.self_only) target.stance = 'guard';
       this.animQueue.push({ type: 'vfx', shape: 'shield_dome', fromCol: actor.col, fromRow: actor.row, toCol: target.col, toRow: target.row, color: '#91d5ff', size: 1.15 });
@@ -1600,8 +1736,24 @@ export class BattleSession {
     const bushBonus = tTile && tTile.terrain === 'bush' ? 10 : 0;
     const actorKs = this.getKeystoneEffects(actor);
     const targetKs = this.getKeystoneEffects(target);
+    // 416【八卦陣】: Reflect first enemy ranged projectile targeting an ally inside bagua zone (max 1 global reflection)
+    if (isRanged && !skill.isReflected && !isAoeSplash) {
+      const bagua = this.groundZones.find(z => z.kind === 'bagua' && z.faction === target.faction && !z.reflectUsed && hexDistance(target.coord, z.centerCoord) <= z.radius);
+      if (bagua) {
+        bagua.reflectUsed = true;
+        this.addPopup(target, '☯️ 八卦反彈!', '#87e8de');
+        this.log(`☯️ ${actor.name} 的遠程【${skill.name}】被【八卦陣】原路反彈！`);
+        this.executeAttack(target, actor, { ...skill, ap: 0, mp: 0, cd: 0, isReflected: true, isCounter: true }, true);
+        return;
+      }
+    }
+
     let extraDodge = 0;
     for (const ef of targetKs) if (ef.dodgeBonus) extraDodge += ef.dodgeBonus;
+    // 403【煙霧彈】: +25% dodge inside smoke zone
+    if (this.groundZones.some(z => z.kind === 'smoke' && hexDistance(target.coord, z.centerCoord) <= z.radius)) {
+      extraDodge += 25;
+    }
     if (this.hasPersonality(target, '謹慎游擊')) extraDodge += 5;
     if (this.hasPersonality(target, '莽撞')) extraDodge -= 6;
     if (tTile && tTile.terrain === 'bush' && this.hasAffix(target, 'aff_mist_cloak')) extraDodge += 8;
@@ -1669,6 +1821,10 @@ export class BattleSession {
     }
     // 420【斬將奪旗】: +35% if target already took ally damage this cycle
     if (skill.id === 'sk_420_2' && target.hitCycle === this.cycleNum) mult *= 1.35;
+    // 405【奧術增幅陣】: Allies standing inside gain +25% spell damage
+    if (isSpell && this.groundZones.some(z => z.kind === 'arcane_amp' && z.faction === actor.faction && hexDistance(actor.coord, z.centerCoord) <= z.radius)) {
+      mult *= 1.25;
+    }
     // 420【全軍出擊】rally +15%
     if (actor.rallyTurns > 0) mult *= 1.15;
     // 423【奧術超載】for offensive spells
@@ -1752,6 +1908,10 @@ export class BattleSession {
     if (!isSpell && target.stance === 'guard') drMult *= 0.75;
     if (!isSpell && target.stance === 'shield_brace') drMult *= 0.75;
     if (skill.isCounter && this.hasAffix(target, 'aff_graceful_step')) drMult *= 0.70;
+    // 415【鏡花水月】: Allies inside mirage mist take -15% damage
+    if (this.groundZones.some(z => z.kind === 'mirage_mist' && z.faction === target.faction && hexDistance(target.coord, z.centerCoord) <= z.radius)) {
+      drMult *= 0.85;
+    }
     // 402【卸力】: 25% damage reduction on direct hits
     if (target.stance === 'deflect') drMult *= 0.75;
     // 407【穿甲破陣箭】: 2.0x damage against active shield
@@ -1952,6 +2112,70 @@ export class BattleSession {
           m.ctb = Math.max(0, m.ctb - 50);
         }
         this.log(`🚩 ${actor.name}【斬將奪旗】斬殺目標，激勵友軍回魔並拉條！`);
+      }
+      // Ground Zone & Object deployments on attack skills (403 煙霧彈, 411 雷獄, 414 束縛陷阱, 415 鏡花水月, 418 裂地飛斧, 421 火力警告)
+      if (!isAoeSplash) {
+        if (skill.id === 'sk_403_3') {
+          this.placeGroundZone(actor, 'smoke', target.coord, 1, 2, 1);
+          this.log(`💨 ${actor.name} 投擲【煙霧彈】，展開半徑 1 環煙霧區（2 輪）！`);
+        } else if (skill.id === 'sk_411_3') {
+          this.placeGroundZone(actor, 'thunder_jail', target.coord, 2, 2, actor.derived.mag_atk);
+          this.log(`⚡ ${actor.name} 展開【雷獄】半徑 2 環雷爆地帶（2 輪）！`);
+        } else if (skill.id === 'sk_415_1') {
+          this.placeGroundZone(actor, 'mirage_mist', target.coord, 1, 2, 1);
+          this.log(`🌊 ${actor.name} 展開【鏡花水月】迷幻水霧（2 輪）！`);
+        } else if (skill.id === 'sk_421_2') {
+          this.placeGroundZone(actor, 'fire_warn', target.coord, 2, 2, actor.derived.phys_atk);
+          this.log(`🎯 ${actor.name} 標記【火力警告】半徑 2 環警戒區（2 輪）！`);
+        } else if (skill.id === 'sk_414_1') {
+          const ext = this.hasAffix(actor, 'aff_formation_extend') ? 1 : 0;
+          // Place snare trap on an adjacent open hex next to target (or target hex if dead)
+          const occ = this.getOccupiedKeys(null);
+          let trapTile = !target.alive ? this.map.tiles.get(coordKey(target.coord)) : null;
+          if (!trapTile) {
+            for (const d of HEX_DIRS) {
+              const adj = { q: target.coord.q + d.q, r: target.coord.r + d.r, s: target.coord.s + d.s };
+              const at = this.map.tiles.get(coordKey(adj));
+              if (at && at.terrain !== 'wall' && !occ.has(coordKey(adj))) { trapTile = at; break; }
+            }
+          }
+          if (trapTile) {
+            this.groundObjects.push({
+              id: `trap_${actor.id}_${this.turnCount}`,
+              kind: 'trap',
+              ownerId: actor.id,
+              faction: actor.faction,
+              coord: trapTile.coord,
+              col: trapTile.col,
+              row: trapTile.row,
+              expiresCycle: this.cycleNum + 3 + ext,
+              power: Math.max(actor.derived.phys_atk, actor.derived.mag_atk),
+            });
+            this.log(`🪤 ${actor.name} 在戰場佈下【束縛陷阱】！`);
+          }
+        } else if (skill.id === 'sk_418_2') {
+          // 418【裂地飛斧】: Knock back enemies within 1 hex of impact & plant recoverable 🪓 battle-axe!
+          const around = this.units.filter(f => f.alive && f.faction !== actor.faction && f.id !== target.id && hexDistance(target.coord, f.coord) <= 1);
+          for (const foe of around) {
+            this.applyKnockback(foe, hexDirectionIndex(target.coord, foe.coord), 1, actor);
+          }
+          const tObj = this.map.tiles.get(coordKey(target.coord));
+          if (tObj && tObj.terrain !== 'wall') {
+            this.groundObjects = this.groundObjects.filter(o => !(o.kind === 'axe' && o.ownerId === actor.id));
+            this.groundObjects.push({
+              id: `axe_${actor.id}_${this.turnCount}`,
+              kind: 'axe',
+              ownerId: actor.id,
+              faction: actor.faction,
+              coord: tObj.coord,
+              col: tObj.col,
+              row: tObj.row,
+              expiresCycle: this.cycleNum + 2,
+              power: actor.derived.phys_atk,
+            });
+            this.log(`🪓 ${actor.name} 的重斧深深插在地上（下輪可二段撲擊回收）！`);
+          }
+        }
       }
       if (skill.knockback) {
         this.applyKnockback(target, hexDirectionIndex(actor.coord, target.coord), skill.knockback, actor);

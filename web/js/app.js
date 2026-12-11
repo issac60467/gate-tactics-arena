@@ -48,6 +48,7 @@ import {
 import {
   buildHexMap,
   coordKey,
+  hexDistance,
   mutateHexMap,
   offsetToCube,
 } from './hex_engine.js';
@@ -3013,6 +3014,40 @@ function draw(now = performance.now()) {
     }
 
     drawTileArtDetails(t, x, y, now);
+
+    // Render active Ground Zones (formations / smoke / thunder jail / warning zone)
+    if (battle.groundZones && battle.groundZones.length > 0) {
+      const zoneColors = {
+        smoke: 'rgba(180, 190, 195, 0.34)',
+        arcane_amp: 'rgba(179, 127, 235, 0.30)',
+        sanctuary: 'rgba(255, 214, 102, 0.28)',
+        thunder_jail: 'rgba(105, 192, 255, 0.30)',
+        mirage_mist: 'rgba(135, 232, 222, 0.28)',
+        bagua: 'rgba(115, 209, 61, 0.26)',
+        fire_warn: 'rgba(255, 120, 117, 0.24)',
+      };
+      for (const z of battle.groundZones) {
+        if (hexDistance(t.coord, z.centerCoord) <= z.radius) {
+          traceHex(x, y, HEX_R - 3);
+          ctx.fillStyle = zoneColors[z.kind] || 'rgba(255,255,255,0.2)';
+          ctx.fill();
+        }
+      }
+    }
+
+    // Render Ground Objects (🪓 embedded battle-axe / 🪤 snare trap)
+    if (battle.groundObjects && battle.groundObjects.length > 0) {
+      for (const obj of battle.groundObjects) {
+        if (coordKey(obj.coord) === k) {
+          ctx.save();
+          ctx.font = 'bold 18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(obj.kind === 'axe' ? '🪓' : '🪤', x, y + 2);
+          ctx.restore();
+        }
+      }
+    }
 
     if (k === hoverKey && isPrep) {
       traceHex(x, y, HEX_R - 2);
