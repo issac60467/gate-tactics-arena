@@ -228,13 +228,16 @@
 
   <!-- Detailed Gambit Editor Modal -->
   <div id="gambitModal" class="modal-backdrop">
-    <div class="event-book" style="width:min(680px, 94vw);">
+    <div class="event-book" style="width:min(940px, 95vw);">
       <div class="event-header">
         <div class="event-title">⚙️ 小隊戰術規則（Gambit）</div>
         <button id="btnCloseGambit" class="pixel-btn">✕ 完成</button>
       </div>
       <div id="gambitHeroTabs" class="gambit-tabs"></div>
-      <div id="gambitEditorBody" class="gambit-body"></div>
+      <div class="gambit-layout">
+        <aside id="gambitHeroCard" class="gambit-hero-card"></aside>
+        <div id="gambitEditorBody" class="gambit-body" style="flex:1; min-width:0;"></div>
+      </div>
     </div>
   </div>
 

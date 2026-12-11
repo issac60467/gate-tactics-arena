@@ -932,3 +932,77 @@ body {
   flex-wrap: wrap;
   font-size: 12px;
 }
+
+/* ================= GAMBIT SIDEBAR HERO CARD ================= */
+.gambit-layout {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+@media (max-width: 780px) {
+  .gambit-layout { flex-direction: column; }
+  .gambit-hero-card { width: 100% !important; }
+}
+.gambit-hero-card {
+  width: 232px;
+  flex-shrink: 0;
+  background: #e6dac0;
+  border: 2px solid #b59d78;
+  border-radius: 5px;
+  padding: 10px;
+  color: var(--parchment-ink);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gambit-hero-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #cbb692;
+  padding-bottom: 8px;
+}
+.gambit-hero-head img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  background: #d8ccb1;
+  border: 1.5px solid #9c7d54;
+  border-radius: 4px;
+}
+.gambit-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px 8px;
+  background: #efe5cf;
+  border: 1px solid #cbb692;
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 11px;
+}
+.gambit-stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.gambit-derived-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 3px 8px;
+  font-size: 11px;
+  color: #4a3a26;
+}
+.gambit-tag-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.gambit-mini-tag {
+  background: #d9c8a3;
+  border: 1px solid #9c7d54;
+  border-radius: 3px;
+  padding: 1px 6px;
+  font-size: 11px;
+  color: #3a2a18;
+}

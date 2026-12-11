@@ -1834,6 +1834,55 @@ function renderGambitEditor() {
   });
 
   const h = playerSquad[gambitActiveHeroIdx];
+  const cardEl = document.getElementById('gambitHeroCard');
+  if (cardEl) {
+    const spriteUrl = h.appearance
+      ? renderPaperDollDataUrl(h.appearance, h.equipment)
+      : (h.sprite || '');
+    const wpObj = WEAPON_TYPES.find(w => w.id === (h.equipment?.weapon?.weaponType || h.weaponType || 'greatsword'));
+    const wpLabel = wpObj ? wpObj.label : '重劍／巨斧';
+    const d = h.derived || computeCombatStats(h.baseStats, h.equipment);
+    const statRows = STAT_KEYS.map(k => {
+      const val = h.baseStats?.[k] || 0;
+      return `<div class="gambit-stat-row"><span><b>${k}</b> ${val}</span><span style="color:#7a5828;font-weight:bold;">${gradeStat(val)}</span></div>`;
+    }).join('');
+    const persTags = (h.personalities || []).map(p => {
+      const pObj = PERSONALITIES.find(x => x.name === p);
+      const tip = pObj ? pObj.desc.replace(/"/g, '&quot;') : '';
+      return `<span class="gambit-mini-tag" title="${tip}">${p}</span>`;
+    }).join('');
+    const ksTags = (h.keystones || []).map(kid => {
+      const kObj = CORE_KEYSTONES.find(x => x.id === kid);
+      if (!kObj) return '';
+      const tip = (kObj.desc || '').replace(/"/g, '&quot;');
+      return `<span class="gambit-mini-tag" style="background:#e6d5f5;border-color:#8a63b5;" title="${tip}">✦ ${kObj.name}</span>`;
+    }).join('');
+    cardEl.innerHTML = `
+      <div class="gambit-hero-head">
+        ${spriteUrl ? `<img src="${spriteUrl}" alt="${h.name}" />` : ''}
+        <div>
+          <div style="font-size:14px;font-weight:bold;color:#2b2118;">${h.name}</div>
+          <div style="font-size:11px;color:#6e522e;">${h.rarityLabel || ''}</div>
+          <div style="font-size:11px;color:#3d5239;margin-top:2px;">⚔️ ${wpLabel}</div>
+        </div>
+      </div>
+      <div class="gambit-stat-grid">${statRows}</div>
+      <div class="gambit-derived-list">
+        <span>生命：<b>${h.hp ?? d.max_hp}/${d.max_hp}</b></span>
+        <span>魔力：<b>${h.curMp ?? d.max_mp}/${d.max_mp}</b></span>
+        <span>物攻：<b>${d.phys_atk}</b></span>
+        <span>魔攻：<b>${d.mag_atk}</b></span>
+        <span>物防：<b>${d.phys_def}</b></span>
+        <span>魔防：<b>${d.mag_def}</b></span>
+        <span>暴擊：<b>${d.crit_rate.toFixed(1)}%</b></span>
+        <span>閃避：<b>${d.dodge_pct.toFixed(1)}%</b></span>
+        <span>速度：<b>${d.ctb_speed}</b></span>
+        <span>移動：<b>${d.move_points} 步</b></span>
+      </div>
+      ${persTags ? `<div><div style="font-size:11px;color:#5a452e;margin-bottom:3px;">個性特性：</div><div class="gambit-tag-wrap">${persTags}</div></div>` : ''}
+      ${ksTags ? `<div><div style="font-size:11px;color:#5a452e;margin-bottom:3px;">核心天賦：</div><div class="gambit-tag-wrap">${ksTags}</div></div>` : ''}
+    `;
+  }
   const bodyEl = document.getElementById('gambitEditorBody');
 
   const modeOpts = Object.entries(BEHAVIOR_LABELS)
