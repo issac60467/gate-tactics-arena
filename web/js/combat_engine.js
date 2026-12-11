@@ -417,6 +417,56 @@ export class BattleSession {
       }
     }
 
+    // 411【磁極雙星】: Start-of-turn magnetic attraction & collision blast
+    if (actor.magneticLink && this.cycleNum <= actor.magneticLink.expiresCycle) {
+      const ml = actor.magneticLink;
+      const ua = this.getUnit(ml.aId);
+      const ub = this.getUnit(ml.bId);
+      if (ua && ua.alive && ub && ub.alive) {
+        if (hexDistance(ua.coord, ub.coord) > 1) {
+          this.applyKnockback(ua, hexDirectionIndex(ua.coord, ub.coord), 1, actor, true);
+          this.applyKnockback(ub, hexDirectionIndex(ub.coord, ua.coord), 1, actor, true);
+        }
+        if (hexDistance(ua.coord, ub.coord) <= 1) {
+          const bDmg = Math.max(20, Math.round(actor.derived.mag_atk * 0.9 * (100 / (100 + ua.derived.mag_def))));
+          this.applyRawDamage(ua, bDmg, `磁爆 -${bDmg}`, '#91d5ff', actor);
+          this.applyRawDamage(ub, bDmg, `磁爆 -${bDmg}`, '#91d5ff', actor);
+          ua.ctb += 100; ub.ctb += 100;
+          actor.magneticLink = null;
+          this.log(`🧲 ${ua.name} 與 ${ub.name} 遭【磁極雙星】吸撞引爆，各承受 ${bDmg} 雷傷並【失衡】！`);
+        }
+      } else {
+        actor.magneticLink = null;
+      }
+    }
+
+    // 414【先知溯時】: Start-of-turn 0-AP tactical rewind if anchored ally lost >= 15% HP
+    if (actor.timeAnchor) {
+      const anc = actor.timeAnchor;
+      actor.timeAnchor = null;
+      const t = this.getUnit(anc.targetId);
+      if (t && t.alive && t.hp < anc.hp - Math.round(t.maxHp * 0.15)) {
+        const occ = this.getOccupiedKeys(t.id);
+        let dst = anc.coord;
+        let dt = this.map.tiles.get(coordKey(dst));
+        if (!dt || dt.terrain === 'wall' || occ.has(coordKey(dst))) {
+          for (const d of HEX_DIRS) {
+            const alt = { q: anc.coord.q + d.q, r: anc.coord.r + d.r, s: anc.coord.s + d.s };
+            const at = this.map.tiles.get(coordKey(alt));
+            if (at && at.terrain !== 'wall' && !occ.has(coordKey(alt))) { dst = alt; dt = at; break; }
+          }
+        }
+        if (dt) { t.coord = dst; t.col = dt.col; t.row = dt.row; }
+        const restored = Math.max(0, anc.hp - t.hp);
+        t.hp = Math.min(t.maxHp, anc.hp);
+        t.curMp = Math.min(t.maxMp, anc.mp);
+        actor.stats.healDone += restored;
+        this.animQueue.push({ type: 'vfx', shape: 'heal_pillar', fromCol: t.col, fromRow: t.row, toCol: t.col, toRow: t.row, color: '#87e8de', size: 1.3 });
+        this.addPopup(t, `⏳ 溯時 +${restored}`, '#87e8de');
+        this.log(`⏳ ${actor.name} 觸發【先知溯時】將 ${t.name} 倒帶回快照位置並復原 ${restored} HP！`);
+      }
+    }
+
     // 403【追殺印記】& 411【奔雷閃】: Start-of-turn 0-AP teleport behind marked target
     if (actor.pendingTeleport && actor.root === 0 && actor.stun === 0) {
       const pt = actor.pendingTeleport;
@@ -615,6 +665,56 @@ export class BattleSession {
         actor.flying = false;
         if (actor.stance === 'hover') actor.stance = null;
         this.log(`🍃 ${actor.name} 結束【馭風凌空】安全降落地面。`);
+      }
+    }
+
+    // 411【磁極雙星】: Start-of-turn magnetic attraction & collision blast
+    if (actor.magneticLink && this.cycleNum <= actor.magneticLink.expiresCycle) {
+      const ml = actor.magneticLink;
+      const ua = this.getUnit(ml.aId);
+      const ub = this.getUnit(ml.bId);
+      if (ua && ua.alive && ub && ub.alive) {
+        if (hexDistance(ua.coord, ub.coord) > 1) {
+          this.applyKnockback(ua, hexDirectionIndex(ua.coord, ub.coord), 1, actor, true);
+          this.applyKnockback(ub, hexDirectionIndex(ub.coord, ua.coord), 1, actor, true);
+        }
+        if (hexDistance(ua.coord, ub.coord) <= 1) {
+          const bDmg = Math.max(20, Math.round(actor.derived.mag_atk * 0.9 * (100 / (100 + ua.derived.mag_def))));
+          this.applyRawDamage(ua, bDmg, `磁爆 -${bDmg}`, '#91d5ff', actor);
+          this.applyRawDamage(ub, bDmg, `磁爆 -${bDmg}`, '#91d5ff', actor);
+          ua.ctb += 100; ub.ctb += 100;
+          actor.magneticLink = null;
+          this.log(`🧲 ${ua.name} 與 ${ub.name} 遭【磁極雙星】吸撞引爆，各承受 ${bDmg} 雷傷並【失衡】！`);
+        }
+      } else {
+        actor.magneticLink = null;
+      }
+    }
+
+    // 414【先知溯時】: Start-of-turn 0-AP tactical rewind if anchored ally lost >= 15% HP
+    if (actor.timeAnchor) {
+      const anc = actor.timeAnchor;
+      actor.timeAnchor = null;
+      const t = this.getUnit(anc.targetId);
+      if (t && t.alive && t.hp < anc.hp - Math.round(t.maxHp * 0.15)) {
+        const occ = this.getOccupiedKeys(t.id);
+        let dst = anc.coord;
+        let dt = this.map.tiles.get(coordKey(dst));
+        if (!dt || dt.terrain === 'wall' || occ.has(coordKey(dst))) {
+          for (const d of HEX_DIRS) {
+            const alt = { q: anc.coord.q + d.q, r: anc.coord.r + d.r, s: anc.coord.s + d.s };
+            const at = this.map.tiles.get(coordKey(alt));
+            if (at && at.terrain !== 'wall' && !occ.has(coordKey(alt))) { dst = alt; dt = at; break; }
+          }
+        }
+        if (dt) { t.coord = dst; t.col = dt.col; t.row = dt.row; }
+        const restored = Math.max(0, anc.hp - t.hp);
+        t.hp = Math.min(t.maxHp, anc.hp);
+        t.curMp = Math.min(t.maxMp, anc.mp);
+        actor.stats.healDone += restored;
+        this.animQueue.push({ type: 'vfx', shape: 'heal_pillar', fromCol: t.col, fromRow: t.row, toCol: t.col, toRow: t.row, color: '#87e8de', size: 1.3 });
+        this.addPopup(t, `⏳ 溯時 +${restored}`, '#87e8de');
+        this.log(`⏳ ${actor.name} 觸發【先知溯時】將 ${t.name} 倒帶回快照位置並復原 ${restored} HP！`);
       }
     }
 
@@ -1682,6 +1782,14 @@ export class BattleSession {
       return;
     }
 
+    // 414【先知溯時】: Snapshot anchor on target ally (or lowest-HP ally)
+    if (skill.id === 'sk_414_4') {
+      actor.timeAnchor = { targetId: target.id, coord: target.coord, col: target.col, row: target.row, hp: target.hp, mp: target.curMp };
+      this.addPopup(target, '⏳ 時間錨點!', '#87e8de');
+      this.log(`⏳ ${actor.name} 為 ${target.name} 打下【先知溯時】時間錨點（HP ${target.hp}）！`);
+      return;
+    }
+
     // 420【全軍出擊】: Team-wide rally within radius 4 (-120 CTB & +15% dmg for 1 turn)
     if (skill.id === 'sk_420_4') {
       const mates = this.units.filter(a => a.alive && a.faction === actor.faction && hexDistance(actor.coord, a.coord) <= 4);
@@ -1920,6 +2028,14 @@ export class BattleSession {
     }
     // 420【斬將奪旗】: +35% if target already took ally damage this cycle
     if (skill.id === 'sk_420_2' && target.hitCycle === this.cycleNum) mult *= 1.35;
+    // 413【滅殺炮】: Consume all remaining AP (+35% per extra AP) & +25% if allied formation exists
+    if (!isAoeSplash && skill.id === 'sk_413_4') {
+      const extraAp = Math.max(0, actor.ap);
+      actor.ap = 0;
+      mult *= (1 + extraAp * 0.35);
+      if (this.groundZones.some(z => z.faction === actor.faction)) mult *= 1.25;
+      this.addPopup(actor, `💥 滅殺炮 (${extraAp + (skill.ap || 1)} AP)!`, '#ff4d4f');
+    }
     // 405【奧術增幅陣】: Allies standing inside gain +25% spell damage
     if (isSpell && this.groundZones.some(z => z.kind === 'arcane_amp' && z.faction === actor.faction && hexDistance(actor.coord, z.centerCoord) <= z.radius)) {
       mult *= 1.25;
@@ -2135,6 +2251,26 @@ export class BattleSession {
       target.hitCycle = this.cycleNum;
       // 419【炎鎧魔劍】melee burn
       if (!isRanged && actor.flameBladeTurns > 0) target.burn = Math.max(target.burn || 0, 2);
+      // 411【磁極雙星】: Bind target (Pole A) + nearest second foe within 3 hexes (Pole B)
+      if (!isAoeSplash && skill.id === 'sk_411_4' && target.alive) {
+        const poleB = this.units
+          .filter(f => f.alive && f.faction !== actor.faction && f.id !== target.id && hexDistance(target.coord, f.coord) <= 3)
+          .sort((a, b) => hexDistance(target.coord, a.coord) - hexDistance(target.coord, b.coord))[0];
+        if (poleB) {
+          actor.magneticLink = { aId: target.id, bId: poleB.id, expiresCycle: this.cycleNum + 2 };
+          this.addPopup(target, '🧲 A極!', '#91d5ff');
+          this.addPopup(poleB, '🧲 B極!', '#ff7875');
+          this.log(`🧲 ${actor.name} 以【磁極雙星】將 ${target.name} 與 ${poleB.name} 綁定磁力連結（2 輪）！`);
+        }
+      }
+      // 414【先知溯時】when triggered via offensive fallback: anchor lowest-HP ally
+      if (!isAoeSplash && skill.id === 'sk_414_4') {
+        const ally = this.units.filter(a => a.alive && a.faction === actor.faction).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+        if (ally) {
+          actor.timeAnchor = { targetId: ally.id, coord: ally.coord, col: ally.col, row: ally.row, hp: ally.hp, mp: ally.curMp };
+          this.addPopup(ally, '⏳ 時間錨點!', '#87e8de');
+        }
+      }
       // 403【追殺印記】& 411【奔雷閃】: plant delayed 0-AP teleport mark
       if (!isAoeSplash && (skill.id === 'sk_403_2' || skill.id === 'sk_411_1') && target.alive) {
         actor.pendingTeleport = { kind: skill.id === 'sk_411_1' ? 'thunder' : 'stalk', targetId: target.id };
