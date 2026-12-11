@@ -408,6 +408,50 @@ export class BattleSession {
     this.groundObjects = this.groundObjects.filter(o => this.cycleNum <= o.expiresCycle);
     this.groundZones = this.groundZones.filter(z => this.cycleNum <= z.expiresCycle);
     if (actor.root > 0) actor.root--;
+    if (actor.hoverTurns > 0) {
+      actor.hoverTurns--;
+      if (actor.hoverTurns === 0 && !actor.isSummon) {
+        actor.flying = false;
+        if (actor.stance === 'hover') actor.stance = null;
+        this.log(`🍃 ${actor.name} 結束【馭風凌空】安全降落地面。`);
+      }
+    }
+
+    // 403【追殺印記】& 411【奔雷閃】: Start-of-turn 0-AP teleport behind marked target
+    if (actor.pendingTeleport && actor.root === 0 && actor.stun === 0) {
+      const pt = actor.pendingTeleport;
+      actor.pendingTeleport = null;
+      const tgt = this.getUnit(pt.targetId);
+      if (tgt && tgt.alive) {
+        const behindDir = (tgt.facing + 3) % 6;
+        const d = HEX_DIRS[behindDir];
+        const occ = this.getOccupiedKeys(actor.id);
+        let dst = { q: tgt.coord.q + d.q, r: tgt.coord.r + d.r, s: tgt.coord.s + d.s };
+        let dt = this.map.tiles.get(coordKey(dst));
+        if (!dt || dt.terrain === 'wall' || occ.has(coordKey(dst))) {
+          dt = null;
+          for (const dir of HEX_DIRS) {
+            const alt = { q: tgt.coord.q + dir.q, r: tgt.coord.r + dir.r, s: tgt.coord.s + dir.s };
+            const at = this.map.tiles.get(coordKey(alt));
+            if (at && at.terrain !== 'wall' && !occ.has(coordKey(alt))) { dst = alt; dt = at; break; }
+          }
+        }
+        if (dt) {
+          actor.coord = dst; actor.col = dt.col; actor.row = dt.row;
+          actor.facing = hexDirectionIndex(actor.coord, tgt.coord);
+          this.animQueue.push({ type: 'vfx', shape: 'orb_bolt', fromCol: actor.col, fromRow: actor.row, toCol: tgt.col, toRow: tgt.row, color: pt.kind === 'thunder' ? '#91d5ff' : '#b37feb', size: 1.2 });
+          this.addPopup(actor, pt.kind === 'thunder' ? '⚡ 奔雷瞬移!' : '🥷 追殺背閃!', '#b37feb');
+          this.log(`⚡ ${actor.name} 發動【${pt.kind === 'thunder' ? '奔雷閃' : '追殺印記'}】0 AP 瞬移至 ${tgt.name} 正背後！`);
+          if (pt.kind === 'thunder') {
+            const blastFoes = this.units.filter(f => f.alive && f.faction !== actor.faction && hexDistance(actor.coord, f.coord) <= 1);
+            for (const bf of blastFoes) {
+              const lDmg = Math.max(15, Math.round(actor.derived.mag_atk * 0.85 * (100 / (100 + bf.derived.mag_def))));
+              this.applyRawDamage(bf, lDmg, `奔雷閃 -${lDmg}`, '#91d5ff', actor);
+            }
+          }
+        }
+      }
+    }
 
     // 418【裂地飛斧】Phase 2: Auto-leap to recover embedded battle-axe at start of owner's turn
     const myAxeIdx = this.groundObjects.findIndex(o => o.kind === 'axe' && o.ownerId === actor.id);
@@ -565,6 +609,50 @@ export class BattleSession {
     if (actor.slowTurns > 0) actor.slowTurns--;
     if (actor.stealth > 0) actor.stealth--;
     if (actor.root > 0) actor.root--;
+    if (actor.hoverTurns > 0) {
+      actor.hoverTurns--;
+      if (actor.hoverTurns === 0 && !actor.isSummon) {
+        actor.flying = false;
+        if (actor.stance === 'hover') actor.stance = null;
+        this.log(`🍃 ${actor.name} 結束【馭風凌空】安全降落地面。`);
+      }
+    }
+
+    // 403【追殺印記】& 411【奔雷閃】: Start-of-turn 0-AP teleport behind marked target
+    if (actor.pendingTeleport && actor.root === 0 && actor.stun === 0) {
+      const pt = actor.pendingTeleport;
+      actor.pendingTeleport = null;
+      const tgt = this.getUnit(pt.targetId);
+      if (tgt && tgt.alive) {
+        const behindDir = (tgt.facing + 3) % 6;
+        const d = HEX_DIRS[behindDir];
+        const occ = this.getOccupiedKeys(actor.id);
+        let dst = { q: tgt.coord.q + d.q, r: tgt.coord.r + d.r, s: tgt.coord.s + d.s };
+        let dt = this.map.tiles.get(coordKey(dst));
+        if (!dt || dt.terrain === 'wall' || occ.has(coordKey(dst))) {
+          dt = null;
+          for (const dir of HEX_DIRS) {
+            const alt = { q: tgt.coord.q + dir.q, r: tgt.coord.r + dir.r, s: tgt.coord.s + dir.s };
+            const at = this.map.tiles.get(coordKey(alt));
+            if (at && at.terrain !== 'wall' && !occ.has(coordKey(alt))) { dst = alt; dt = at; break; }
+          }
+        }
+        if (dt) {
+          actor.coord = dst; actor.col = dt.col; actor.row = dt.row;
+          actor.facing = hexDirectionIndex(actor.coord, tgt.coord);
+          this.animQueue.push({ type: 'vfx', shape: 'orb_bolt', fromCol: actor.col, fromRow: actor.row, toCol: tgt.col, toRow: tgt.row, color: pt.kind === 'thunder' ? '#91d5ff' : '#b37feb', size: 1.2 });
+          this.addPopup(actor, pt.kind === 'thunder' ? '⚡ 奔雷瞬移!' : '🥷 追殺背閃!', '#b37feb');
+          this.log(`⚡ ${actor.name} 發動【${pt.kind === 'thunder' ? '奔雷閃' : '追殺印記'}】0 AP 瞬移至 ${tgt.name} 正背後！`);
+          if (pt.kind === 'thunder') {
+            const blastFoes = this.units.filter(f => f.alive && f.faction !== actor.faction && hexDistance(actor.coord, f.coord) <= 1);
+            for (const bf of blastFoes) {
+              const lDmg = Math.max(15, Math.round(actor.derived.mag_atk * 0.85 * (100 / (100 + bf.derived.mag_def))));
+              this.applyRawDamage(bf, lDmg, `奔雷閃 -${lDmg}`, '#91d5ff', actor);
+            }
+          }
+        }
+      }
+    }
     if (actor.physicalRoot > 0) actor.physicalRoot--;
 
     // Natural cc_adapt decay after 3 quiet turns
@@ -923,6 +1011,17 @@ export class BattleSession {
     } else if (sk.id === 'sk_405_3') {
       this.placeGroundZone(actor, 'arcane_amp', actor.coord, 1, 2, 0.25);
       note = `展開【奧術增幅陣】（半徑 1 環友軍法傷 +25%）！`;
+    } else if (sk.id === 'sk_412_3') {
+      actor.flying = true;
+      actor.stance = 'hover';
+      actor.hoverTurns = 2;
+      note = `施展【馭風凌空】升空懸浮（2 輪，免疫純近戰主動攻擊）！`;
+    } else if (sk.id === 'sk_417_2') {
+      const foes = this.units.filter(f => f.alive && f.faction !== actor.faction);
+      const nearest = foes.sort((a, b) => hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord))[0];
+      if (nearest) actor.insightTargetId = nearest.id;
+      actor.stance = 'insight';
+      note = `凝神開啟【心眼】，鎖定 ${nearest ? nearest.name : '目標'} 下擊必定暴擊！`;
     } else if (sk.id === 'sk_416_4') {
       this.placeGroundZone(actor, 'bagua', actor.coord, 1, 2, 1);
       note = `展開【八卦陣】（反彈首發敵方遠程投射物）！`;
@@ -1346,7 +1445,7 @@ export class BattleSession {
   }
 
   moveUnit(u, newCoord, occ = null, isForced = false) {
-    if (!isForced && (u.stance === 'turret' || u.root > 0)) return; // 407【重座砲台】or【定身】: cannot actively move
+    if (!isForced && (u.stance === 'turret' || u.stance === 'hover' || u.root > 0)) return; // 407【重座砲台】/ 412【馭風凌空】/【定身】
     if (coordKey(u.coord) === coordKey(newCoord)) return;
     const endT = this.map.tiles.get(coordKey(newCoord));
     if (!endT) return;
@@ -2036,6 +2135,38 @@ export class BattleSession {
       target.hitCycle = this.cycleNum;
       // 419【炎鎧魔劍】melee burn
       if (!isRanged && actor.flameBladeTurns > 0) target.burn = Math.max(target.burn || 0, 2);
+      // 403【追殺印記】& 411【奔雷閃】: plant delayed 0-AP teleport mark
+      if (!isAoeSplash && (skill.id === 'sk_403_2' || skill.id === 'sk_411_1') && target.alive) {
+        actor.pendingTeleport = { kind: skill.id === 'sk_411_1' ? 'thunder' : 'stalk', targetId: target.id };
+        this.addPopup(target, skill.id === 'sk_411_1' ? '⚡ 雷印!' : '🎯 追殺印記!', '#b37feb');
+      }
+      // 408【大地抓握】: apply 2 turns Root (blocks active movement & teleport)
+      if (skill.id === 'sk_408_3' && target.alive) {
+        target.root = Math.max(target.root || 0, 2);
+        this.addPopup(target, '🪨 定身 2 輪!', '#d48806');
+      }
+      // 401【躍擊】& 416【梯雲蹤】: leap to open tile adjacent to target & stagger nearby foes
+      if (!isAoeSplash && (skill.id === 'sk_401_5' || skill.id === 'sk_416_3') && actor.alive) {
+        const occ = this.getOccupiedKeys(actor.id);
+        let land = null;
+        for (const d of HEX_DIRS) {
+          const alt = { q: target.coord.q + d.q, r: target.coord.r + d.r, s: target.coord.s + d.s };
+          const at = this.map.tiles.get(coordKey(alt));
+          if (at && at.terrain !== 'wall' && !occ.has(coordKey(alt))) { land = alt; break; }
+        }
+        if (land) this.moveUnit(actor, land, occ);
+        for (const nf of this.units.filter(f => f.alive && f.faction !== actor.faction && hexDistance(actor.coord, f.coord) <= 1)) {
+          nf.ctb += 60;
+        }
+      }
+      // 415【深海歸墟】: pull all foes inside radius 2 toward center by 1 hex
+      if (!isAoeSplash && skill.id === 'sk_415_4') {
+        const pulled = this.units.filter(f => f.alive && f.faction !== actor.faction && f.id !== target.id && hexDistance(target.coord, f.coord) <= 2);
+        for (const pf of pulled) {
+          this.applyKnockback(pf, hexDirectionIndex(pf.coord, target.coord), 1, actor, true);
+        }
+        this.log(`🌊 ${actor.name}【深海歸墟】降下潮汐，將範圍內敵軍全體拉向中心！`);
+      }
       // 418【裂脈斷生斬】: 2 turns Grievous (-50% heal) + 3 turns Bleed
       if (skill.id === 'sk_418_3') {
         target.grievous = Math.max(target.grievous || 0, 2);
