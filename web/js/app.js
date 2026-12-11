@@ -7,6 +7,14 @@
  */
 import { BattleSession } from './combat_engine.js';
 import {
+  ARMOR_CLASSES,
+  EQUIP_SLOTS,
+  FORGE_TIERS,
+  WEAPON_TYPES,
+  forgeEquipment,
+  formatEquipSummary,
+} from './forge_engine.js';
+import {
   ALLY_GAMBIT_CONDITIONS,
   ALLY_GAMBIT_TARGETS,
   BEHAVIOR_DESCS,
@@ -23,6 +31,7 @@ import {
   generateTavernBatch,
   gradeStat,
   isAllySupportSkill,
+  refreshHeroStats,
   respecEvPoints,
 } from './formulas.js';
 import {
@@ -102,7 +111,9 @@ let guildVault = {
   materials: 0,
   fruits: 0,
   bossClears: 0,
+  inventory: [],
 };
+let equipModalHeroId = null;
 
 let monsterDb = {};
 let eventManifest = [];
@@ -404,14 +415,18 @@ function loadGameProgress() {
       materials: data.vault?.materials || 0,
       fruits: data.vault?.fruits || 0,
       bossClears: data.vault?.bossClears || 0,
+      inventory: Array.isArray(data.vault?.inventory) ? data.vault.inventory : [],
     };
     guildRoster = data.roster.map(h => {
       const app = h.appearance || generateHumanAppearance(h.baseStats || {});
-      return {
+      const hero = {
         ...h,
         appearance: app,
+        equipment: h.equipment || { weapon: null, armor: null, helmet: null, boots: null, accessory: null },
         sprite: renderPaperDollDataUrl(app),
       };
+      refreshHeroStats(hero, false);
+      return hero;
     });
     const byId = new Map(guildRoster.map(h => [h.id, h]));
     playerSquad = (data.squadIds || []).map(id => byId.get(id)).filter(Boolean);
@@ -439,6 +454,7 @@ function renderTown() {
   document.getElementById('vaultFruitBadge').textContent = `🍎 庫存靈果：${guildVault.fruits}`;
   document.getElementById('vaultClearBadge').textContent = `👑 層主討伐：${guildVault.bossClears} 次`;
   document.getElementById('townRosterTitle').textContent = `公會成員與編隊（${guildRoster.length} / ${MAX_GUILD_ROSTER}）`;
+  document.getElementById('townForgeTitle').textContent = `魔導作坊（倉庫 ${guildVault.inventory.length} 件）`;
 
   const enterBtn = document.getElementById('btnTownEnterGate');
   enterBtn.disabled = playerSquad.length !== 5;
@@ -538,13 +554,18 @@ function renderRosterModal() {
           <button class="pixel-btn sm ${inSquad ? '' : 'gold'} btn-roster-toggle" data-hid="${h.id}" ${!inSquad && playerSquad.length >= 5 ? 'disabled' : ''}>
             ${inSquad ? '移出出戰小隊' : '編入出戰小隊'}
           </button>
-          ${evAllocated > 0 ? `<button class="pixel-btn sm btn-ev-respec" data-hid="${h.id}">↺ 免費洗點</button>` : ''}
+          <button class="pixel-btn sm btn-roster-equip" data-hid="${h.id}">🛡️ 裝備</button>
+          ${evAllocated > 0 ? `<button class="pixel-btn sm btn-ev-respec" data-hid="${h.id}">↺ 洗點</button>` : ''}
           ${guildVault.fruits > 0 ? `<button class="pixel-btn sm btn-roster-fruit" data-hid="${h.id}">🍎 靈果 (+3)</button>` : ''}
           ${!inSquad && guildRoster.length > 5 ? `<button class="pixel-btn sm btn-roster-fire" data-hid="${h.id}" style="margin-left:auto;">解雇</button>` : ''}
         </div>
       </div>
     `;
   }).join('');
+
+  grid.querySelectorAll('.btn-roster-equip').forEach(btn => {
+    btn.addEventListener('click', () => openEquipModal(btn.dataset.hid));
+  });
 
   grid.querySelectorAll('.btn-ev-plus').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -660,7 +681,201 @@ document.getElementById('btnTownRoster').addEventListener('click', openRosterMod
     renderTown();
   });
 document.getElementById('btnTownGambit').addEventListener('click', openGambitEditor);
+document.getElementById('btnTownForge').addEventListener('click', openForgeModal);
 document.getElementById('btnTownTavern').addEventListener('click', () => openTavern(true));
+
+// ================= ARCANE FORGE MODAL =================
+function initForgeSelectors() {
+  const slotSel = document.getElementById('forgeSlotSel');
+  slotSel.innerHTML = EQUIP_SLOTS.map(s => `<option value="${s.id}">${s.label}</option>`).join('');
+  const tierSel = document.getElementById('forgeTierSel');
+  tierSel.innerHTML = FORGE_TIERS.map(t => `<option value="${t.tier}">${t.name}（耗 ${t.cost} 材）</option>`).join('');
+  updateForgeSubSelector();
+}
+
+function updateForgeSubSelector() {
+  const slot = document.getElementById('forgeSlotSel').value;
+  const wrap = document.getElementById('forgeSubWrap');
+  const subSel = document.getElementById('forgeSubSel');
+  if (slot === 'weapon') {
+    wrap.style.display = 'inline';
+    subSel.innerHTML = WEAPON_TYPES.map(w => `<option value="${w.id}">${w.label}</option>`).join('');
+  } else if (slot === 'armor' || slot === 'helmet' || slot === 'boots') {
+    wrap.style.display = 'inline';
+    subSel.innerHTML = ARMOR_CLASSES.map(a => `<option value="${a.id}">${a.label}</option>`).join('');
+  } else {
+    wrap.style.display = 'none';
+  }
+}
+
+function openForgeModal() {
+  if (!document.getElementById('forgeSlotSel').options.length) initForgeSelectors();
+  document.getElementById('forgeOutput').style.display = 'none';
+  renderForgeModal();
+  document.getElementById('forgeModal').classList.add('open');
+}
+
+function renderForgeModal() {
+  document.getElementById('forgeMatInfo').textContent = `📦 界門材料：${guildVault.materials}`;
+  document.getElementById('forgeInvCount').textContent = String(guildVault.inventory.length);
+  const tierVal = Number(document.getElementById('forgeTierSel').value || 1);
+  const tCfg = FORGE_TIERS.find(t => t.tier === tierVal) || FORGE_TIERS[0];
+  document.getElementById('btnDoForge').disabled = guildVault.materials < tCfg.cost;
+
+  const listEl = document.getElementById('forgeInvList');
+  if (guildVault.inventory.length === 0) {
+    listEl.innerHTML = '<div style="font-size:12px; color:#6b5539; padding:8px;">倉庫尚無未裝備物品，消耗界門材料鍛造第一件神裝吧！</div>';
+    return;
+  }
+  listEl.innerHTML = guildVault.inventory.map(eq => `
+    <div class="gear-card" style="border-left-color:${eq.tierColor};">
+      <div>
+        <div style="font-weight:bold;">${eq.name}</div>
+        <div style="color:#5a452e; margin-top:2px;">${formatEquipSummary(eq)}</div>
+      </div>
+      <button class="pixel-btn sm btn-salvage-gear" data-eqid="${eq.id}">拆解 (+${Math.max(2, Math.round((FORGE_TIERS[eq.tier - 1]?.cost || 10) * 0.3))})</button>
+    </div>
+  `).join('');
+
+  listEl.querySelectorAll('.btn-salvage-gear').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = guildVault.inventory.findIndex(x => x.id === btn.dataset.eqid);
+      if (idx === -1) return;
+      const eq = guildVault.inventory[idx];
+      const refund = Math.max(2, Math.round((FORGE_TIERS[eq.tier - 1]?.cost || 10) * 0.3));
+      guildVault.inventory.splice(idx, 1);
+      guildVault.materials += refund;
+      saveGameProgress();
+      renderForgeModal();
+      renderTown();
+    });
+  });
+}
+
+document.getElementById('forgeSlotSel').addEventListener('change', updateForgeSubSelector);
+document.getElementById('forgeTierSel').addEventListener('change', renderForgeModal);
+document.getElementById('btnDoForge').addEventListener('click', () => {
+  const slot = document.getElementById('forgeSlotSel').value;
+  const sub = document.getElementById('forgeSubSel').value;
+  const tier = Number(document.getElementById('forgeTierSel').value || 1);
+  const tCfg = FORGE_TIERS.find(t => t.tier === tier) || FORGE_TIERS[0];
+  if (guildVault.materials < tCfg.cost) return;
+
+  guildVault.materials -= tCfg.cost;
+  const item = forgeEquipment({
+    slot,
+    tier,
+    weaponType: slot === 'weapon' ? sub : 'greatsword',
+    armorClass: slot !== 'weapon' && slot !== 'accessory' ? sub : 'leather',
+  });
+  guildVault.inventory.unshift(item);
+  saveGameProgress();
+
+  const out = document.getElementById('forgeOutput');
+  out.style.display = 'block';
+  out.innerHTML = `✨ 鍛造完成！獲得 <b>${item.name}</b>：${formatEquipSummary(item)}`;
+  renderForgeModal();
+  renderTown();
+});
+document.getElementById('btnCloseForge').addEventListener('click', () => {
+  document.getElementById('forgeModal').classList.remove('open');
+  renderTown();
+});
+
+// ================= HERO 5-SLOT EQUIPMENT MODAL =================
+function openEquipModal(heroId) {
+  equipModalHeroId = heroId;
+  renderEquipModal();
+  document.getElementById('equipModal').classList.add('open');
+}
+
+function renderEquipModal() {
+  const h = guildRoster.find(x => x.id === equipModalHeroId);
+  if (!h) return;
+  if (!h.equipment) h.equipment = { weapon: null, armor: null, helmet: null, boots: null, accessory: null };
+
+  const naked = {};
+  for (const k of STAT_KEYS) naked[k] = (h.baseStats[k] || 0) + (h.evStats?.[k] || 0);
+
+  document.getElementById('equipModalTitle').textContent = `🛡️ ${h.name}・5 部位裝備配置`;
+  const skTags = h.skills.map(s => `<span class="skill-tag" data-skill-tip="${formatSkillTooltip(s).replace(/"/g, '&quot;')}">${s.name}</span>`).join(' ');
+
+  const slotsHtml = EQUIP_SLOTS.map(sl => {
+    const cur = h.equipment[sl.id];
+    const compatInv = guildVault.inventory.filter(eq => eq.slot === sl.id);
+    const selectHtml = compatInv.length > 0
+      ? `<select class="pixel-select eq-pick-sel" data-slot="${sl.id}" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;font-size:12px;">
+           <option value="">-- 從倉庫換裝 (${compatInv.length}件) --</option>
+           ${compatInv.map(eq => `<option value="${eq.id}">${eq.name} [${formatEquipSummary(eq, naked)}]</option>`).join('')}
+         </select>`
+      : `<span style="font-size:11px; color:#7a654a;">倉庫無此部位裝備</span>`;
+
+    return `
+      <div class="equip-slot-row">
+        <div style="flex:1; min-width:220px;">
+          <b>${sl.label}</b>：${cur ? `<span style="color:#5c3a16;font-weight:bold;">${cur.name}</span>` : '<span style="color:#7a654a;">未裝備</span>'}
+          <div style="font-size:11px; color:#5a452e; margin-top:2px;">${cur ? formatEquipSummary(cur, naked) : '—'}</div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          ${selectHtml}
+          ${cur ? `<button class="pixel-btn sm btn-unequip-slot" data-slot="${sl.id}">卸下</button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const bodyEl = document.getElementById('equipBody');
+  bodyEl.innerHTML = `
+    <div class="equip-hero-top">
+      <img src="${h.sprite}" alt="${h.name}" />
+      <div style="flex:1; font-size:12px; line-height:1.6;">
+        <b style="font-size:15px;">${h.name}</b> ｜ HP ${h.derived.max_hp} ｜ 物攻 ${h.derived.phys_atk} / 魔攻 ${h.derived.mag_atk} ｜ 物防 ${h.derived.phys_def} / 魔防 ${h.derived.mag_def} ｜ 速度 ${h.derived.ctb_speed}<br/>
+        <div style="margin-top:4px; display:flex; flex-wrap:wrap; gap:4px; align-items:center;">當前武器對應技能：${skTags}</div>
+      </div>
+    </div>
+    <div class="equip-slots-list">${slotsHtml}</div>
+  `;
+
+  bodyEl.querySelectorAll('.eq-pick-sel').forEach(sel => {
+    sel.addEventListener('change', () => {
+      const slot = sel.dataset.slot;
+      const eqId = sel.value;
+      if (!eqId) return;
+      const idx = guildVault.inventory.findIndex(x => x.id === eqId);
+      if (idx === -1) return;
+      const [picked] = guildVault.inventory.splice(idx, 1);
+      if (h.equipment[slot]) guildVault.inventory.unshift(h.equipment[slot]);
+      h.equipment[slot] = picked;
+      refreshHeroStats(h, slot === 'weapon');
+      saveGameProgress();
+      renderEquipModal();
+      renderRosterModal();
+      renderTown();
+    });
+  });
+
+  bodyEl.querySelectorAll('.btn-unequip-slot').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const slot = btn.dataset.slot;
+      if (!h.equipment[slot]) return;
+      guildVault.inventory.unshift(h.equipment[slot]);
+      h.equipment[slot] = null;
+      refreshHeroStats(h, slot === 'weapon');
+      saveGameProgress();
+      renderEquipModal();
+      renderRosterModal();
+      renderTown();
+    });
+  });
+
+  bindSkillTooltips(bodyEl);
+}
+
+document.getElementById('btnCloseEquip').addEventListener('click', () => {
+  document.getElementById('equipModal').classList.remove('open');
+  renderRosterModal();
+  renderTown();
+});
 
 // ================= SCENE 3: HORIZONTAL 13-STAGE TOWER MAP =================
 function buildFloor1Graph() {

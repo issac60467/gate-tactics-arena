@@ -74,7 +74,13 @@
         <button id="btnTownRoster" class="town-card">
           <div class="town-card-icon">👥</div>
           <div id="townRosterTitle" class="town-card-title">公會成員與編隊（5 / 30）</div>
-          <div class="town-card-desc">查看全部公會成員、自由挑選 5 人組隊、自由改名與餵食靈果</div>
+          <div class="town-card-desc">查看成員、編組 5 人、改名、自由配點、穿戴裝備與餵果</div>
+        </button>
+
+        <button id="btnTownForge" class="town-card">
+          <div class="town-card-icon">🔨</div>
+          <div id="townForgeTitle" class="town-card-title">魔導作坊（鍛造裝備）</div>
+          <div class="town-card-desc">消耗界門材料打造 T1–T5 武器防具，穿戴即時改變外觀與流派</div>
         </button>
 
         <button id="btnTownGambit" class="town-card">
@@ -86,7 +92,7 @@
         <button id="btnTownTavern" class="town-card">
           <div class="town-card-icon">🍺</div>
           <div class="town-card-title">前往邊境酒館</div>
-          <div class="town-card-desc">物色新一批流浪冒險者加入公會名冊（最多收編 30 人）</div>
+          <div class="town-card-desc">物色新一批流浪冒險者加入公會名冊（最多 30 人）</div>
         </button>
       </div>
 
@@ -320,6 +326,41 @@
         <div id="rosterFruitInfo" style="margin-left:auto; font-size:12px; color:#5a452e;"></div>
       </div>
       <div id="rosterGrid" class="roster-grid"></div>
+    </div>
+  </div>
+
+  <!-- Arcane Forge Modal -->
+  <div id="forgeModal" class="modal-backdrop">
+    <div class="event-book" style="width:min(760px, 95vw);">
+      <div class="event-header">
+        <div class="event-title">🔨 魔導作坊・裝備鍛造</div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span id="forgeMatInfo" style="font-size:13px; font-weight:bold; color:#6b4416;">📦 界門材料：0</span>
+          <button id="btnCloseForge" class="pixel-btn">✕ 離開作坊</button>
+        </div>
+      </div>
+      <div class="forge-controls">
+        <label>裝備部位：<select id="forgeSlotSel" class="pixel-select"></select></label>
+        <label id="forgeSubWrap">細分類型：<select id="forgeSubSel" class="pixel-select"></select></label>
+        <label>鍛造檔位：<select id="forgeTierSel" class="pixel-select"></select></label>
+        <button id="btnDoForge" class="pixel-btn gold">🔨 開始鍛造</button>
+      </div>
+      <div id="forgeOutput" class="event-result" style="margin-bottom:12px;"></div>
+      <div style="font-size:13px; font-weight:bold; color:#4a351d; margin-bottom:6px;">
+        📦 倉庫未裝備物品（<span id="forgeInvCount">0</span> 件）— 可至「公會成員與編隊」穿戴：
+      </div>
+      <div id="forgeInvList" class="forge-inv-list"></div>
+    </div>
+  </div>
+
+  <!-- Hero 5-Slot Equipment Modal -->
+  <div id="equipModal" class="modal-backdrop">
+    <div class="event-book" style="width:min(720px, 94vw);">
+      <div class="event-header">
+        <div id="equipModalTitle" class="event-title">🛡️ 角色裝備配置</div>
+        <button id="btnCloseEquip" class="pixel-btn">✕ 完成</button>
+      </div>
+      <div id="equipBody"></div>
     </div>
   </div>
 

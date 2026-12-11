@@ -80,6 +80,7 @@ export function generateHumanAppearance(stats = {}) {
     beard,
     tunic,
     armorType: inferStarterArmor(stats),
+    helmetType: 'none',
     weaponType: inferStarterWeapon(stats),
   };
 }
@@ -217,7 +218,40 @@ function renderFrontHair(a) {
   return `<path d="M42 50 Q40 24 64 22 Q87 24 84 48 Q75 37 68 40 L64 34 L56 41 Q49 38 42 50 Z" fill="${c}" stroke="#2b1e14" stroke-width="2.8"/>`;
 }
 
+function renderHelmet(a) {
+  if (!a.helmetType || a.helmetType === 'none') return '';
+  if (a.helmetType === 'plate') {
+    return `
+      <path d="M41 44 Q42 18 64 17 Q86 18 87 44 Q75 37 64 38 Q53 37 41 44 Z" fill="#9aa4ad" stroke="#2b1e14" stroke-width="2.8"/>
+      <rect x="61" y="16" width="6" height="22" rx="2" fill="#d4a853" stroke="#2b1e14" stroke-width="1.8"/>
+    `;
+  }
+  if (a.helmetType === 'leather') {
+    return `
+      <path d="M39 48 Q40 19 64 18 Q88 19 88 46 Q74 34 64 35 Q52 34 39 48 Z" fill="#5e462e" stroke="#2b1e14" stroke-width="2.8"/>
+      <path d="M40 42 Q64 34 87 42" fill="none" stroke="#c7a454" stroke-width="2.2"/>
+    `;
+  }
+  if (a.helmetType === 'robe') {
+    return `
+      <path d="M34 38 Q64 28 94 38 Q78 44 64 43 Q50 44 34 38 Z" fill="#4f3d66" stroke="#2b1e14" stroke-width="2.6"/>
+      <path d="M47 35 L64 8 L81 35 Z" fill="#5e4978" stroke="#2b1e14" stroke-width="2.6"/>
+      <path d="M47 33 Q64 37 81 33" fill="none" stroke="#e6b85c" stroke-width="2.5"/>
+    `;
+  }
+  return '';
+}
+
 function renderWeapon(a) {
+  if (a.weaponType === 'polearm') {
+    return `
+      <g>
+        <line x1="92" y1="22" x2="86" y2="114" stroke="#6b4423" stroke-width="4" stroke-linecap="round"/>
+        <polygon points="92,10 99,28 85,28" fill="#cbd5dc" stroke="#2b1e14" stroke-width="2.4"/>
+        <rect x="86" y="27" width="12" height="4" rx="1" fill="#d4a853" stroke="#2b1e14" stroke-width="1.6"/>
+      </g>
+    `;
+  }
   if (a.weaponType === 'greatsword') {
     return `
       <g transform="translate(86, 48) rotate(12)">
@@ -286,6 +320,8 @@ export function renderPaperDollDataUrl(appearance) {
       ${renderEyesAndFace(a)}
       <!-- Layer 5: Front Hair -->
       ${renderFrontHair(a)}
+      <!-- Layer 6: Helmet -->
+      ${renderHelmet(a)}
       <!-- Layer 7: Held Weapon -->
       ${renderWeapon(a)}
     </svg>

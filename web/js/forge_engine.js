@@ -1,0 +1,162 @@
+/**
+ * Gate Tactics Arena — Arcane Forge & 5-Slot Equipment Engine (0-Token)
+ * Follows docs/formulas/04: 6 Weapon Types, 3 Armor Classes (slot-based AGI penalty),
+ * T1-T5 forging tiers, 1 Base Stat + up to 2 Derived + up to 1 Special Affix (20 full pool).
+ */
+
+export const EQUIP_SLOTS = [
+  { id: 'weapon', label: '⚔️ 武器' },
+  { id: 'armor', label: '🛡️ 護甲' },
+  { id: 'helmet', label: '🪖 頭盔' },
+  { id: 'boots', label: '👢 鞋履' },
+  { id: 'accessory', label: '💍 飾品' },
+];
+
+export const WEAPON_TYPES = [
+  { id: 'greatsword', label: '重劍／巨斧', desc: '純力／高爆發近戰劈斬' },
+  { id: 'shield_sword', label: '單手劍盾', desc: '穩健前排格擋與盾擊' },
+  { id: 'polearm', label: '長槍／戰戟', desc: '射程 2 格的近戰穿刺與壓制' },
+  { id: 'dagger', label: '雙匕首', desc: '高敏淬毒與側翼背刺' },
+  { id: 'bow', label: '戰弓／重弩', desc: '超遠程狙擊與曲射壓制' },
+  { id: 'staff', label: '魔導法杖', desc: '元素法術與聖光治療' },
+];
+
+export const ARMOR_CLASSES = [
+  { id: 'plate', label: '重鎧', agiPenalty: { armor: -8, helmet: -3, boots: -4 } },
+  { id: 'leather', label: '皮甲', agiPenalty: { armor: 0, helmet: 0, boots: 0 } },
+  { id: 'robe', label: '法袍', agiPenalty: { armor: 0, helmet: 0, boots: 0 } },
+];
+
+export const FORGE_TIERS = [
+  { tier: 1, name: 'T1 邊境精鐵', cost: 10, baseRange: [4, 7], derivedCount: 1, weakChance: 0.0, strongChance: 0.0, color: '#a8b5a6' },
+  { tier: 2, name: 'T2 裂隙鋼鍛', cost: 22, baseRange: [8, 12], derivedCount: 2, weakChance: 0.20, strongChance: 0.0, color: '#7cc97e' },
+  { tier: 3, name: 'T3 魔導秘銀', cost: 40, baseRange: [13, 18], derivedCount: 2, weakChance: 0.35, strongChance: 0.12, color: '#6bc4ff' },
+  { tier: 4, name: 'T4 界門星鐵', cost: 65, baseRange: [19, 25], derivedCount: 2, weakChance: 0.40, strongChance: 0.25, color: '#c78aff' },
+  { tier: 5, name: 'T5 裂隙傳奇', cost: 100, baseRange: [26, 34], derivedCount: 2, weakChance: 0.55, strongChance: 0.45, color: '#ffd65a' },
+];
+
+export const SPECIAL_AFFIXES = [
+  // Weapon (2 strong + 2 weak)
+  { id: 'aff_tempo_breaker', name: '勢大力沉', slot: 'weapon', tier: 'strong', reqStat: 'STR', reqVal: 60, weapons: ['greatsword', 'polearm'], desc: '命中蓄力／詠唱中敵人時施加【氣機受挫】（跑條速度 -25%）。' },
+  { id: 'aff_pierce_eye', name: '鷹眼貫空', slot: 'weapon', tier: 'strong', reqStat: 'PER', reqVal: 60, weapons: ['bow'], desc: '遠程射擊暴擊時無視目標 25% 物理防禦。' },
+  { id: 'aff_shadow_break', name: '破影一擊', slot: 'weapon', tier: 'weak', reqStat: 'AGI', reqVal: 45, weapons: ['dagger', 'bow'], desc: '側背命中時額外造成【失衡】（CTB +100）。' },
+  { id: 'aff_toxic_edge', name: '淬毒之刃', slot: 'weapon', tier: 'weak', reqStat: 'AGI', reqVal: 45, weapons: ['dagger', 'polearm', 'shield_sword'], desc: '普攻與物理技命中額外疊加 1 層【中毒】。' },
+  // Armor (2 strong + 2 weak)
+  { id: 'aff_iron_charge', name: '橫衝直撞', slot: 'armor', tier: 'strong', reqStat: 'STR', reqVal: 60, desc: '主動位移或擊退造成的碰撞傷害大幅提升 +35%。' },
+  { id: 'aff_fortress_plate', name: '不動如山', slot: 'armor', tier: 'strong', reqStat: 'CON', reqVal: 60, desc: '免疫敵方【擊退】與【拉拽】強制位移。' },
+  { id: 'aff_thorns_shell', name: '荊棘反甲', slot: 'armor', tier: 'weak', reqStat: 'CON', reqVal: 45, desc: '承受近戰攻擊時反彈 15% 傷害。' },
+  { id: 'aff_mist_cloak', name: '迷霧披風', slot: 'armor', tier: 'weak', reqStat: 'AGI', reqVal: 45, desc: '處於草叢時額外獲得 +8% 閃避率。' },
+  // Helmet (2 strong + 2 weak)
+  { id: 'aff_mana_echo', name: '魔力迴響', slot: 'helmet', tier: 'strong', reqStat: 'MAG', reqVal: 60, desc: '施放法術後有 30% 機率不進入冷卻。' },
+  { id: 'aff_tactical_foresight', name: '戰術預判', slot: 'helmet', tier: 'strong', reqStat: 'PER', reqVal: 60, desc: '每輪首次受單體攻擊時臨時 +25% 閃避，閃避成功拉條 -100。' },
+  { id: 'aff_formation_extend', name: '陣地精通', slot: 'helmet', tier: 'weak', reqStat: 'MAG', reqVal: 45, desc: '自身法陣與障礙物持續時間 +1 輪。' },
+  { id: 'aff_lucky_graze', name: '絕境擦邊', slot: 'helmet', tier: 'weak', reqStat: 'PER', reqVal: 45, desc: '受到致命傷時有 25% 機率保留 1 HP。' },
+  // Boots (2 strong + 2 weak)
+  { id: 'aff_acrobat_boots', name: '飛簷走壁', slot: 'boots', tier: 'strong', reqStat: 'AGI', reqVal: 60, desc: '跨上高台免耗 AP，高處向下移動更省步數。' },
+  { id: 'aff_iron_root_boots', name: '鐵履紮根', slot: 'boots', tier: 'strong', reqStat: 'STR', reqVal: 60, desc: '原地未移動時近戰無視 20% 物防，受擊退格數 -1。' },
+  { id: 'aff_levitate_boots', name: '浮空魔靴', slot: 'boots', tier: 'weak', reqStat: 'MAG', reqVal: 45, desc: '無視淺灘與地面異常之步數懲罰與踏入傷。' },
+  { id: 'aff_graceful_step', name: '優雅步履', slot: 'boots', tier: 'weak', reqStat: 'CHA', reqVal: 45, desc: '施放治療／輔助後獲得 +2 移動步數並減免攔截傷 30%。' },
+  // Accessory (2 strong + 2 weak)
+  { id: 'aff_edict_relay', name: '聖諭傳導', slot: 'accessory', tier: 'strong', reqStat: 'CHA', reqVal: 60, desc: '單體增益／拉條技能 50% 濺射給半徑 2 格內最近友軍。' },
+  { id: 'aff_steady_focus', name: '處變不驚', slot: 'accessory', tier: 'strong', reqStat: 'MAG', reqVal: 60, desc: '詠唱受擊退條減半，被打斷時返還 100% MP。' },
+  { id: 'aff_field_med', name: '戰場慈悲', slot: 'accessory', tier: 'weak', reqStat: 'CHA', reqVal: 45, desc: '治療溢出量轉為等額護盾（上限 30% HP）。' },
+  { id: 'aff_stance_extend', name: '久勢不墜', slot: 'accessory', tier: 'weak', reqStat: 'CON', reqVal: 45, desc: '回合制【態勢】持續時間 +1 輪。' },
+];
+
+const DERIVED_POOL = [
+  { key: 'phys_atk', label: '物攻', scale: [4, 7] },
+  { key: 'mag_atk', label: '魔攻', scale: [4, 7] },
+  { key: 'phys_def', label: '物防', scale: [3, 6] },
+  { key: 'mag_def', label: '魔防', scale: [3, 6] },
+  { key: 'max_hp', label: '最大生命', scale: [18, 34] },
+  { key: 'crit_rate', label: '暴擊%', scale: [1.5, 3.0] },
+  { key: 'dodge_pct', label: '閃避%', scale: [1.5, 2.8] },
+  { key: 'ctb_speed', label: '速度', scale: [4, 8] },
+];
+
+const STAT_KEYS = ['STR', 'AGI', 'CON', 'PER', 'MAG', 'CHA'];
+
+function randInt(lo, hi) {
+  return lo + Math.floor(Math.random() * (hi - lo + 1));
+}
+function pick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+export function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armorClass = 'leather' }) {
+  const tCfg = FORGE_TIERS.find(t => t.tier === tier) || FORGE_TIERS[0];
+
+  // 1 Base Stat
+  const baseStatKey = pick(STAT_KEYS);
+  const baseStatVal = randInt(tCfg.baseRange[0], tCfg.baseRange[1]);
+
+  // 1-2 Derived Stats
+  const dPool = [...DERIVED_POOL].sort(() => Math.random() - 0.5).slice(0, tCfg.derivedCount);
+  const derivedBonuses = {};
+  for (const d of dPool) {
+    const raw = (d.scale[0] + Math.random() * (d.scale[1] - d.scale[0])) * tier;
+    derivedBonuses[d.key] = d.key.includes('pct') || d.key === 'crit_rate' ? Number(raw.toFixed(1)) : Math.round(raw);
+  }
+
+  // Armor class innate bonus & heavy armor AGI penalty
+  let agiPenalty = 0;
+  if (slot === 'armor' || slot === 'helmet' || slot === 'boots') {
+    const ac = ARMOR_CLASSES.find(a => a.id === armorClass) || ARMOR_CLASSES[1];
+    agiPenalty = ac.agiPenalty[slot] || 0;
+    if (armorClass === 'plate') derivedBonuses.phys_def = (derivedBonuses.phys_def || 0) + tier * 4;
+    if (armorClass === 'robe') derivedBonuses.mag_def = (derivedBonuses.mag_def || 0) + tier * 4;
+  }
+
+  // Optional Special Affix (0 or 1)
+  let specialAffix = null;
+  const roll = Math.random();
+  let wantTier = null;
+  if (roll < tCfg.strongChance) wantTier = 'strong';
+  else if (roll < tCfg.strongChance + tCfg.weakChance) wantTier = 'weak';
+  if (wantTier) {
+    const candidates = SPECIAL_AFFIXES.filter(a => {
+      if (a.slot !== slot || a.tier !== wantTier) return false;
+      if (slot === 'weapon' && a.weapons && !a.weapons.includes(weaponType)) return false;
+      return true;
+    });
+    if (candidates.length > 0) specialAffix = { ...pick(candidates) };
+  }
+
+  const slotLabel = slot === 'weapon'
+    ? (WEAPON_TYPES.find(w => w.id === weaponType)?.label || '武器')
+    : (slot === 'armor' || slot === 'helmet' || slot === 'boots')
+      ? `${ARMOR_CLASSES.find(a => a.id === armorClass)?.label || ''}${EQUIP_SLOTS.find(s => s.id === slot)?.label.slice(2) || ''}`
+      : '界門飾品';
+
+  const prefix = specialAffix ? `【${specialAffix.name}】` : '';
+  return {
+    id: `eq_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
+    name: `${prefix}${tCfg.name.split(' ')[1]}${slotLabel}`,
+    tier,
+    tierColor: tCfg.color,
+    slot,
+    weaponType: slot === 'weapon' ? weaponType : null,
+    armorClass: (slot === 'armor' || slot === 'helmet' || slot === 'boots') ? armorClass : null,
+    baseStat: { key: baseStatKey, val: baseStatVal },
+    derivedBonuses,
+    agiPenalty,
+    specialAffix,
+  };
+}
+
+export function formatEquipSummary(eq, nakedStats = null) {
+  if (!eq) return '空槽位';
+  const parts = [`${eq.baseStat.key} +${eq.baseStat.val}`];
+  for (const [k, v] of Object.entries(eq.derivedBonuses || {})) {
+    const lbl = DERIVED_POOL.find(d => d.key === k)?.label || k;
+    parts.push(`${lbl} +${v}`);
+  }
+  if (eq.agiPenalty < 0) parts.push(`重甲扣敏 ${eq.agiPenalty}`);
+  if (eq.specialAffix) {
+    const a = eq.specialAffix;
+    const active = nakedStats ? (nakedStats[a.reqStat] || 0) >= a.reqVal : null;
+    const tag = active === null ? `(${a.reqStat} ${a.reqVal})` : active ? '✅已啟動' : `🔒需裸體 ${a.reqStat} ${a.reqVal}`;
+    parts.push(`★${a.name}${tag}`);
+  }
+  return parts.join(' ｜ ');
+}
