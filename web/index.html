@@ -248,7 +248,7 @@
   <div id="campfireModal" class="modal-backdrop">
     <div class="event-book" style="width:min(520px, 92vw);">
       <div class="event-header">
-        <div id="campTitle" class="event-title">🔥 營火休整</div>
+        <div id="campTitle" class="event-title">⛺ 休息處</div>
       </div>
       <div id="campDesc" class="event-story" style="margin-bottom:14px;">
         溫暖的營火驅散了密林的寒意。你可以在這裡包紮傷口、調整小隊戰術規則，再繼續深入界門。
@@ -402,18 +402,20 @@
     </div>
   </div>
 
-  <!-- In-Game Adventurer Codex (Player-Facing Encyclopedia) -->
+  <!-- In-Game Adventurer Codex (7 Layered Chapters) -->
   <div id="codexModal" class="modal-backdrop">
-    <div class="event-book" style="width:min(700px, 94vw);">
+    <div class="event-book" style="width:min(840px, 95vw);">
       <div class="event-header">
-        <div class="event-title">📖 邊境冒險者手冊</div>
+        <div class="event-title">📖 邊境冒險者手冊（完整百科）</div>
         <button id="btnCloseCodex" class="pixel-btn">✕ 關閉</button>
       </div>
-      <div id="codexTabs" class="gambit-tabs">
-        <button class="gambit-tab active" data-tab="stats">📊 六維與素質</button>
-        <button class="gambit-tab" data-tab="combat">⚔️ 戰場與地形</button>
-        <button class="gambit-tab" data-tab="status">🔥 異常與狀態</button>
-        <button class="gambit-tab" data-tab="tower">🌲 界門與營火</button>
+      <div id="codexTabs" class="gambit-tabs" style="flex-wrap:wrap;">
+        <button class="gambit-tab active" data-tab="stats">📊 六維與養成</button>
+        <button class="gambit-tab" data-tab="combat">⚔️ 戰場與 CTB</button>
+        <button class="gambit-tab" data-tab="status">🔥 異常與淨化</button>
+        <button class="gambit-tab" data-tab="talents">✨ 天賦與個性</button>
+        <button class="gambit-tab" data-tab="forge">⚒️ 鍛造與 20 詞綴</button>
+        <button class="gambit-tab" data-tab="tower">⛺ 爬塔與酒館</button>
         <button class="gambit-tab" data-tab="skills">📜 技能圖鑑（90 招）</button>
       </div>
       <div id="codexBody" class="codex-body"></div>
@@ -423,6 +425,6 @@
   <!-- Global Floating Skill Tooltip -->
   <div id="skillTooltip" class="skill-tooltip"></div>
 
-  <script type="module" src="js/app.js?v=081"></script>
+  <script type="module" src="js/app.js?v=082"></script>
 </body>
 </html>

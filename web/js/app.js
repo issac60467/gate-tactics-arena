@@ -10,6 +10,7 @@ import {
   ARMOR_CLASSES,
   EQUIP_SLOTS,
   FORGE_TIERS,
+  SPECIAL_AFFIXES,
   WEAPON_TYPES,
   forgeEquipment,
   formatEquipSummary,
@@ -1194,8 +1195,8 @@ function buildFloor1Graph() {
   for (let c = 0; c < 13; c++) {
     const x = startX + c * colSpacing;
     if (c === 11) {
-      // Stage 12: Fixed Safe Campfire
-      cols.push([{ id: 'n_11_1', col: 11, lane: 1, x, y: laneYs[1], type: 'safe_camp', label: '安全營火', icon: '🔥', next: ['n_12_1'] }]);
+      // Stage 12: Fixed Safe Rest Tent
+      cols.push([{ id: 'n_11_1', col: 11, lane: 1, x, y: laneYs[1], type: 'safe_camp', label: '安全休息處', icon: '⛺', next: ['n_12_1'] }]);
       continue;
     }
     if (c === 12) {
@@ -1213,19 +1214,18 @@ function buildFloor1Graph() {
         const r = Math.random();
         if (c >= 4) {
           if (r < 0.34) type = 'battle';
-          else if (r < 0.62) type = 'event';
-          else if (r < 0.82) type = 'elite';
-          else type = 'campfire';
+          else if (r < 0.64) type = 'event';
+          else if (r < 0.84) type = 'elite';
+          else type = (c === 10) ? 'event' : 'campfire'; // Never put rest right before Stage 12 safe rest
         } else {
           type = r < 0.58 ? 'battle' : 'event';
         }
       }
-      // Guarantee at least 1 event or campfire on col 10 (stage 11)
       const meta = {
         battle: { icon: '⚔️', label: '魔物' },
         elite: { icon: '💀', label: '菁英' },
         event: { icon: '❓', label: '事件' },
-        campfire: { icon: '🔥', label: '營火' },
+        campfire: { icon: '⛺', label: '休息處' },
       }[type];
       colNodes.push({
         id: `n_${c}_${lane}`,
@@ -1256,6 +1256,29 @@ function buildFloor1Graph() {
       // Optionally branch to adjacent lane
       if (n.lane > 0 && Math.random() < 0.45) n.next.push(nxt[n.lane - 1].id);
       if (n.lane < 2 && Math.random() < 0.45) n.next.push(nxt[n.lane + 1].id);
+    }
+  }
+
+  // Enforce zero consecutive Rest Sites (⛺->⛺) and zero consecutive Elites (💀->💀) along any connected edge
+  const nodeById = new Map();
+  for (const col of cols) for (const n of col) nodeById.set(n.id, n);
+  for (let c = 0; c < 11; c++) {
+    for (const n of cols[c]) {
+      if (n.type !== 'campfire' && n.type !== 'elite') continue;
+      for (const nxtId of n.next) {
+        const dst = nodeById.get(nxtId);
+        if (!dst) continue;
+        const clashRest = n.type === 'campfire' && (dst.type === 'campfire' || dst.type === 'safe_camp');
+        const clashElite = n.type === 'elite' && dst.type === 'elite';
+        if (clashRest || clashElite) {
+          if (dst.type === 'safe_camp') {
+            n.type = 'event'; n.icon = '❓'; n.label = '事件';
+          } else {
+            const rep = Math.random() < 0.5 ? { type: 'battle', icon: '⚔️', label: '魔物' } : { type: 'event', icon: '❓', label: '事件' };
+            dst.type = rep.type; dst.icon = rep.icon; dst.label = rep.label;
+          }
+        }
+      }
     }
   }
 
@@ -1446,10 +1469,10 @@ function enterTowerNode(nid) {
 
 // ================= CAMPFIRE MODAL (REST VS. TRAIN) =================
 function openCampfireModal(isSafe) {
-  document.getElementById('campTitle').textContent = isSafe ? '🔥 第 12 階・安全休息處' : '🔥 營火休整';
+  document.getElementById('campTitle').textContent = isSafe ? '⛺ 第 12 階・安全休息處' : '⛺ 休息處';
   document.getElementById('campDesc').textContent = isSafe
-    ? '這裡是層主領域前的安全營地，不會遭到任何突襲。選擇「紮營休整」或「潛心修練」，再迎接第 13 階的【誓木狂犬】！'
-    : '溫暖的營火驅散了密林的寒意。你可以在「紮營休整」與「潛心修練」之間擇一進行，並隨時免費調整戰術規則。';
+    ? '這裡是層主領域前的安全帳棚休息處，不會遭到任何突襲。選擇「紮營休整」或「潛心修練」，再迎接第 13 階的【誓木狂犬】！'
+    : '簡陋的旅人帳棚能暫時遮蔽密林的寒意。你可以在「紮營休整」與「潛心修練」之間擇一進行，並隨時免費調整戰術規則。';
   document.getElementById('btnCampRest').disabled = false;
   document.getElementById('btnCampTrain').disabled = false;
   const fruitBtn = document.getElementById('btnCampFruit');
@@ -1469,7 +1492,7 @@ document.getElementById('btnCampRest').addEventListener('click', () => {
   document.getElementById('btnCampTrain').disabled = true;
   const res = document.getElementById('campResult');
   res.style.display = 'block';
-  res.textContent = '✨ 全隊在營火旁休整完畢，回復了 40% 生命與 50% 魔力！';
+  res.textContent = '✨ 全隊在休息處帳棚內休整完畢，回復了 40% 生命與 50% 魔力！';
   renderTowerMap();
 });
 
@@ -1486,7 +1509,7 @@ document.getElementById('btnCampTrain').addEventListener('click', () => {
   document.getElementById('btnCampTrain').disabled = true;
   const res = document.getElementById('campResult');
   res.style.display = 'block';
-  res.textContent = `💪 全隊在營火旁潛心演武！獲得成長：${summaries.join('、') || '全隊皆已達潛力上限'}`;
+  res.textContent = `💪 全隊在休息處潛心演武！獲得成長：${summaries.join('、') || '全隊皆已達潛力上限'}`;
   renderTowerMap();
 });
 
@@ -3354,11 +3377,86 @@ function renderCodexSkillsTab() {
   renderList();
 }
 
+function renderCodexDynamicTab(tab) {
+  const bodyEl = document.getElementById('codexBody');
+  if (tab === 'talents') {
+    const ksList = CORE_KEYSTONES.map(k => {
+      const reqStr = k.reqStats
+        ? Object.entries(k.reqStats).map(([s, v]) => `${s}≥${v}`).join(' + ')
+        : `${k.reqStat}≥${k.reqVal}`;
+      return `<div style="padding:5px 0;border-bottom:1px dashed #cbb692;"><b>✨ ${k.name}</b> <span style="font-size:11px;color:#6e522e;">（裸體門檻：${reqStr}）</span><br/><span style="font-size:12px;">${k.desc}</span></div>`;
+    }).join('');
+    const persList = PERSONALITIES.map(p =>
+      `<div style="padding:4px 0;border-bottom:1px dashed #cbb692;"><b>${p.rare ? '🌟 ' : '• '}【${p.name}】</b>${p.negative ? ' <span style="color:#a82a2a;font-size:11px;">(雙面刃)</span>' : ''}：${p.desc}</div>`
+    ).join('');
+    bodyEl.innerHTML = `
+      <div class="codex-section">
+        <h4>核心天賦盤（全 21 顆｜槽位解鎖：裸體總和 80 / 170 / 260）</h4>
+        <div style="font-size:12px;margin-bottom:6px;">依角色前三高裸體素質自動浮現候選天賦，可在公會免費切換。</div>
+        ${ksList}
+      </div>
+      <div class="codex-section">
+        <h4>純戰鬥個性字典（全 10 種）</h4>
+        ${persList}
+      </div>
+    `;
+    return;
+  }
+  if (tab === 'forge') {
+    const tierRows = [
+      `<tr><td><b>T0 破銅爛鐵</b></td><td>初心者自帶</td><td>+1</td><td>0（拆解 0）</td><td>0%</td></tr>`,
+      ...FORGE_TIERS.map(t => `<tr><td><b style="color:${t.color};background:#232b24;padding:1px 5px;border-radius:3px;">${t.name}</b></td><td>Lv.${t.reqRepLv}</td><td>+${t.baseRange[0]}～${t.baseRange[1]}</td><td>${t.cost} 材（拆解 +${Math.round(t.cost * 0.3)}）</td><td>${Math.round((t.weakChance + t.strongChance) * 100)}%</td></tr>`),
+    ].join('');
+    const slotLabels = { weapon: '⚔️ 武器', armor: '🛡️ 護甲', helmet: '🪖 頭盔', boots: '👢 鞋履', accessory: '💍 飾品' };
+    const affList = SPECIAL_AFFIXES.map(a =>
+      `<div style="padding:4px 0;border-bottom:1px dashed #cbb692;"><b>${slotLabels[a.slot] || ''}【${a.name}】</b> <span style="font-size:11px;color:${a.tier === 'strong' ? '#7a2fa0' : '#2d6a2e'};">[${a.tier === 'strong' ? '強詞' : '弱詞'}｜裸體 ${a.reqStat}≥${a.reqVal}]</span>：${a.desc}</div>`
+    ).join('');
+    bodyEl.innerHTML = `
+      <div class="codex-section">
+        <h4>T0～T7 鍛造品質階梯（對應 7 區／公會聲望 Lv.1–7）</h4>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;">
+          <thead><tr style="border-bottom:2px solid #9c7d54;text-align:left;"><th>品質</th><th>解鎖</th><th>基礎素質</th><th>材料</th><th>詞綴率</th></tr></thead>
+          <tbody>${tierRows}</tbody>
+        </table>
+        <div style="font-size:11px;color:#5a452e;margin-top:6px;">※ 物理武器不出魔攻、法杖不出物攻；重鎧分部位減敏（甲 -8 / 盔 -3 / 鞋 -4）。</div>
+      </div>
+      <div class="codex-section">
+        <h4>5 部位特殊詞綴總表（全 20 條｜1:1 裸體承載：強詞 60 / 弱詞 45）</h4>
+        ${affList}
+      </div>
+    `;
+    return;
+  }
+  if (tab === 'tower') {
+    const repRows = GUILD_REP_CURVES.map(c =>
+      `<tr><td><b>${c.title}</b></td><td>${c.d}%</td><td>${c.c}%</td><td>${c.b}%</td><td>${c.a}%</td><td>${c.s > 0 ? c.s + '%' : '🔒未解鎖'}</td></tr>`
+    ).join('');
+    bodyEl.innerHTML = `
+      <div class="codex-section">
+        <h4>橫向 13 階界門爬塔與 ⛺ 休息處</h4>
+        • <b>第 1–11 階</b>：自由選擇推進路線（⚔️ 魔物／💀 菁英／❓ 事件／⛺ 休息處），相鄰路線絕不連出兩個休息處或兩個菁英。<br/>
+        • <b>第 12 階（安全休息處）</b>：層主前的絕對安全帳棚，可於「紮營休整（回 40% 血 / 50% 魔）」與「潛心修練（全隊 +2 成長點）」二選一。<br/>
+        • <b>第 13 階（層主頭目）</b>：擊敗【誓木狂犬】安全帶回全部界門材料與靈果；若不幸戰敗撤退，仍可保底帶回 <b>30% 材料</b>與本趟已累積之實戰成長！
+      </div>
+      <div class="codex-section">
+        <h4>邊境酒館・公會聲望招募機率表（防 F5 重刷鎖定）</h4>
+        <div style="font-size:12px;margin-bottom:5px;">首輪創始酒館保底 1 名 A 級（僅限該名）；遊戲中每次出征歸來自動換新一批冒險者。</div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead><tr style="border-bottom:2px solid #9c7d54;text-align:left;"><th>聲望等級</th><th>D 級</th><th>C 級</th><th>B 級</th><th>A 級</th><th>S 級</th></tr></thead>
+          <tbody>${repRows}</tbody>
+        </table>
+      </div>
+    `;
+    return;
+  }
+  bodyEl.innerHTML = CODEX_PAGES[tab] || CODEX_PAGES.stats;
+}
+
 function openCodex(tab = 'stats') {
   if (tab === 'skills') {
     renderCodexSkillsTab();
   } else {
-    document.getElementById('codexBody').innerHTML = CODEX_PAGES[tab] || CODEX_PAGES.stats;
+    renderCodexDynamicTab(tab);
   }
   document.querySelectorAll('#codexTabs .gambit-tab').forEach(b => {
     b.classList.toggle('active', b.dataset.tab === tab);
