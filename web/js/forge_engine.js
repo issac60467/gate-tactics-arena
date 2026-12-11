@@ -28,11 +28,13 @@ export const ARMOR_CLASSES = [
 ];
 
 export const FORGE_TIERS = [
-  { tier: 1, name: 'T1 邊境精鐵', cost: 25, reqRepLv: 1, baseRange: [1, 2], derivedCount: 1, weakChance: 0.20, strongChance: 0.00, color: '#a8b5a6' },
-  { tier: 2, name: 'T2 裂隙鋼鍛', cost: 70, reqRepLv: 1, baseRange: [2, 4], derivedCount: 2, weakChance: 0.30, strongChance: 0.05, color: '#7cc97e' },
-  { tier: 3, name: 'T3 魔導秘銀', cost: 180, reqRepLv: 2, baseRange: [4, 6], derivedCount: 2, weakChance: 0.35, strongChance: 0.15, color: '#6bc4ff' },
-  { tier: 4, name: 'T4 界門星鐵', cost: 450, reqRepLv: 3, baseRange: [5, 7], derivedCount: 2, weakChance: 0.35, strongChance: 0.30, color: '#c78aff' },
-  { tier: 5, name: 'T5 裂隙傳奇', cost: 1000, reqRepLv: 4, baseRange: [7, 9], derivedCount: 2, weakChance: 0.30, strongChance: 0.50, color: '#ffd65a' },
+  { tier: 1, name: 'T1 粗製凡品', quality: '粗製凡品', cost: 25, reqRepLv: 1, baseRange: [0, 2], derivedCount: 1, weakChance: 0.15, strongChance: 0.00, color: '#a8b5a6' },
+  { tier: 2, name: 'T2 精鍛良兵', quality: '精鍛良兵', cost: 70, reqRepLv: 2, baseRange: [1, 3], derivedCount: 2, weakChance: 0.25, strongChance: 0.05, color: '#7cc97e' },
+  { tier: 3, name: 'T3 百鍊名器', quality: '百鍊名器', cost: 180, reqRepLv: 3, baseRange: [3, 5], derivedCount: 2, weakChance: 0.30, strongChance: 0.15, color: '#6bc4ff' },
+  { tier: 4, name: 'T4 秘銀珍品', quality: '秘銀珍品', cost: 450, reqRepLv: 4, baseRange: [5, 7], derivedCount: 2, weakChance: 0.35, strongChance: 0.25, color: '#c78aff' },
+  { tier: 5, name: 'T5 無雙寶具', quality: '無雙寶具', cost: 1000, reqRepLv: 5, baseRange: [6, 8], derivedCount: 2, weakChance: 0.35, strongChance: 0.35, color: '#ff9c6e' },
+  { tier: 6, name: 'T6 傳世聖兵', quality: '傳世聖兵', cost: 2200, reqRepLv: 6, baseRange: [8, 10], derivedCount: 2, weakChance: 0.30, strongChance: 0.50, color: '#ff6b6b' },
+  { tier: 7, name: 'T7 絕世神兵', quality: '絕世神兵', cost: 4500, reqRepLv: 7, baseRange: [10, 12], derivedCount: 2, weakChance: 0.25, strongChance: 0.65, color: '#ffd65a' },
 ];
 
 export const SPECIAL_AFFIXES = [
@@ -147,7 +149,7 @@ export function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armo
   const prefix = specialAffix ? `【${specialAffix.name}】` : '';
   return {
     id: `eq_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
-    name: `${prefix}${tCfg.name.split(' ')[1]}${slotLabel}`,
+    name: `${prefix}${tCfg.quality}・${slotLabel}`,
     tier,
     tierColor: tCfg.color,
     slot,
@@ -162,16 +164,16 @@ export function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armo
 
 export function makeStarterEquipment(weaponType = 'greatsword', armorClass = 'leather') {
   const wNames = {
-    greatsword: 'T0 初心者生鏽巨劍',
-    shield_sword: 'T0 初心者木盾鐵劍',
-    polearm: 'T0 初心者白蠟木槍',
-    dagger: 'T0 初心者舊短匕',
-    bow: 'T0 初心者獵人短弓',
-    staff: 'T0 初心者學徒木杖',
-    mace: 'T0 初心者學徒木杖',
+    greatsword: '破銅爛鐵・生鏽巨劍',
+    shield_sword: '破銅爛鐵・木盾鐵劍',
+    polearm: '破銅爛鐵・白蠟木槍',
+    dagger: '破銅爛鐵・舊短匕',
+    bow: '破銅爛鐵・獵人短弓',
+    staff: '破銅爛鐵・學徒木杖',
+    mace: '破銅爛鐵・學徒木杖',
   };
   const wStat = { greatsword: 'STR', shield_sword: 'CON', polearm: 'STR', dagger: 'AGI', bow: 'PER', staff: 'MAG', mace: 'CHA' };
-  const aNames = { plate: 'T0 初心者舊鐵甲', leather: 'T0 初心者破舊皮衣', robe: 'T0 初心者學徒布袍' };
+  const aNames = { plate: '破銅爛鐵・舊鐵甲', leather: '破銅爛鐵・破舊皮衣', robe: '破銅爛鐵・學徒布袍' };
   const aStat = { plate: 'CON', leather: 'AGI', robe: 'MAG' };
   const wt = weaponType === 'mace' ? 'staff' : weaponType;
 
@@ -235,7 +237,8 @@ export function sanitizeEquipment(eq) {
 
 export function formatEquipSummary(eq, nakedStats = null) {
   if (!eq) return '空槽位';
-  const parts = [`${eq.baseStat.key} +${eq.baseStat.val}`];
+  const parts = [];
+  if (eq.baseStat && eq.baseStat.val > 0) parts.push(`${eq.baseStat.key} +${eq.baseStat.val}`);
   for (const [k, v] of Object.entries(eq.derivedBonuses || {})) {
     const lbl = DERIVED_POOL.find(d => d.key === k)?.label || k;
     parts.push(`${lbl} +${v}`);
