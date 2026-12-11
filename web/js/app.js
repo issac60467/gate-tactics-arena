@@ -2797,6 +2797,14 @@ function syncPanels() {
   battleLogEl.innerHTML = battle.logs.map(l => `<div>${l}</div>`).join('');
 }
 
+function isAllyDeployTile(t) {
+  if (!t || t.terrain === 'wall') return false;
+  if (t.col === 2) return t.row >= 2 && t.row <= 10;
+  if (t.col === 3) return t.row >= 3 && t.row <= 9;
+  if (t.col === 4) return t.row >= 5 && t.row <= 7;
+  return false;
+}
+
 function drawForestBackdrop(now) {
   // Drifting forest fireflies / sunlit spores over the forest backdrop
   ctx.save();
@@ -2952,9 +2960,9 @@ function draw(now = performance.now()) {
     ctx.strokeStyle = pal.stroke;
     ctx.stroke();
 
-    if (isPrep && sel && sel.faction === 'ally' && (t.col === 2 || t.col === 3) && t.row >= 2 && t.row <= 10 && t.terrain !== 'wall') {
+    if (isPrep && isAllyDeployTile(t)) {
       traceHex(x, y, HEX_R - 3);
-      ctx.fillStyle = 'rgba(120, 225, 130, 0.18)';
+      ctx.fillStyle = sel && sel.faction === 'ally' ? 'rgba(120, 225, 130, 0.24)' : 'rgba(120, 225, 130, 0.14)';
       ctx.fill();
     }
 
@@ -3094,7 +3102,7 @@ canvas.addEventListener('click', e => {
   }
   const sel = battle.getUnit(selectedUnitId);
   if (battle.turnCount === 0 && !isRunning && sel && sel.faction === 'ally') {
-    if ((t.col === 2 || t.col === 3) && t.row >= 2 && t.row <= 10 && t.terrain !== 'wall') {
+    if (isAllyDeployTile(t)) {
       sel.coord = t.coord;
       sel.col = t.col;
       sel.row = t.row;
