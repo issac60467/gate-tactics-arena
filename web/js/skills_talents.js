@@ -30,7 +30,7 @@ export const SKILL_LIBRARY = [
   // === Pure MAG & CHA / Staff & Mace ===
   { id: 's_bolt', name: '裂隙奧彈', weapons: ['staff', 'mace'], reqStats: { MAG: 10 }, weight: 4, kind: 'offensive_spell', ap: 1, mp: 6, cd: 0, range: 5, direct: true, mult: 1.25, desc: '發射直射魔導彈，對 5 格內敵人造成 125% 魔法傷。' },
   { id: 's_heal', name: '聖光治癒', weapons: ['staff', 'mace'], reqStats: { CHA: 10 }, weight: 4, kind: 'utility_spell', ap: 2, mp: 10, cd: 1, range: 4, heal_base_mult: 0.11, desc: '引導聖光為 4 格內 1 名友軍回復 11% 最大生命（吃魅力加成）。' },
-  { id: 's_frost_bolt', name: '寒霜魔箭', weapons: ['staff', 'mace'], reqStats: { MAG: 16 }, weight: 5, kind: 'offensive_spell', ap: 2, mp: 10, cd: 2, range: 4, direct: true, mult: 1.18, slow_pct: 0.22, slow_turns: 2, desc: '冰霜魔箭造成 118% 魔法傷並使目標緩速 22%（2 輪）。' },
+  { id: 's_frost_bolt', name: '寒霜魔箭', weapons: ['staff', 'mace'], reqStats: { MAG: 16 }, weight: 5, kind: 'offensive_spell', ap: 2, mp: 10, cd: 2, range: 4, direct: true, mult: 1.18, frost_turns: 1, slow_pct: 0.22, slow_turns: 2, desc: '冰霜魔箭造成 118% 魔法傷，附加【結霜】（1 輪）並緩速 22%（2 輪）。' },
   { id: 's_flame_orb', name: '熾炎火球', weapons: ['staff', 'mace'], reqStats: { MAG: 20 }, weight: 6, kind: 'offensive_spell', ap: 2, mp: 12, cd: 2, range: 4, arc: true, mult: 1.25, burn_turns: 3, desc: '曲射烈焰火球造成 125% 魔法傷並附加【點燃】（每輪 5% 最大生命，3 輪）。' },
   { id: 's_aegis_prayer', name: '聖盾庇護', weapons: ['staff', 'mace'], reqStats: { CHA: 18 }, weight: 5, kind: 'utility_spell', ap: 1, mp: 10, cd: 2, range: 4, shield_max_hp_pct: 0.12, desc: '為 4 格內 1 名友軍施加 12% 最大生命之聖光護盾（吃魅力加成）。' },
 
