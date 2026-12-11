@@ -1708,6 +1708,9 @@ export class BattleSession {
     }
     let def = isSpell ? target.derived.mag_def : target.derived.phys_def;
     if (!isSpell && target.armorBreak > 0) def = Math.round(def * 0.75);
+    // Rare gear penetration (phys_pen_pct / mag_pen_pct from weapons & accessories, cap 60%)
+    const gearPen = isSpell ? (actor.derived?.mag_pen_pct || 0) : (actor.derived?.phys_pen_pct || 0);
+    if (gearPen > 0) def = Math.round(def * (1 - Math.min(0.60, gearPen / 100)));
     // 407【穿甲破陣箭】: STR-scaled armor pen up to 45%
     if (skill.id === 'sk_407_2') {
       const pen = Math.min(0.45, 0.15 + (actor.baseStats?.STR || 15) * 0.003);

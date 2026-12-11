@@ -66,13 +66,15 @@ export const SPECIAL_AFFIXES = [
 ];
 
 const DERIVED_POOL = [
-  { key: 'phys_atk', label: '物攻', scale: [3, 7] },
-  { key: 'mag_atk', label: '魔攻', scale: [3, 7] },
-  { key: 'phys_def', label: '物防', scale: [3, 6] },
-  { key: 'mag_def', label: '魔防', scale: [3, 6] },
-  { key: 'crit_rate', label: '暴擊%', scale: [1.5, 3.0] },
-  { key: 'dodge_pct', label: '閃避%', scale: [1.5, 2.8] },
-  { key: 'ctb_speed', label: '速度', scale: [3, 7] },
+  { key: 'phys_atk', label: '物攻', scale: [3, 7], weight: 1.0 },
+  { key: 'mag_atk', label: '魔攻', scale: [3, 7], weight: 1.0 },
+  { key: 'phys_def', label: '物防', scale: [3, 6], weight: 1.0 },
+  { key: 'mag_def', label: '魔防', scale: [3, 6], weight: 1.0 },
+  { key: 'crit_rate', label: '暴擊%', scale: [1.5, 3.0], weight: 1.0 },
+  { key: 'dodge_pct', label: '閃避%', scale: [1.5, 2.8], weight: 1.0 },
+  { key: 'ctb_speed', label: '速度', scale: [3, 7], weight: 1.0 },
+  { key: 'phys_pen_pct', label: '★物穿%', scale: [1.5, 3.0], weight: 0.35, rare: true, slots: ['weapon', 'accessory'] },
+  { key: 'mag_pen_pct', label: '★法穿%', scale: [1.5, 3.0], weight: 0.35, rare: true, slots: ['weapon', 'accessory'] },
 ];
 
 const WEAPON_STAT_POOLS = {
@@ -101,15 +103,28 @@ export function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armo
   const baseStatKey = pick(baseStatPool);
   const baseStatVal = randInt(tCfg.baseRange[0], tCfg.baseRange[1]);
 
-  // 1-2 Derived Stats (no max_hp/max_mp per docs/formulas/04; filter phys vs mag on weapons)
+  // 1-2 Derived Stats (no max_hp/max_mp per docs/formulas/04; rare phys/mag pen exclusive to weapon/accessory)
   const filteredDerived = DERIVED_POOL.filter(d => {
+    if (d.slots && !d.slots.includes(slot)) return false;
     if (slot === 'weapon') {
-      if (weaponType === 'staff' && d.key === 'phys_atk') return false;
-      if (weaponType !== 'staff' && d.key === 'mag_atk') return false;
+      if (weaponType === 'staff' && (d.key === 'phys_atk' || d.key === 'phys_pen_pct')) return false;
+      if (weaponType !== 'staff' && (d.key === 'mag_atk' || d.key === 'mag_pen_pct')) return false;
     }
     return true;
   });
-  const dPool = [...filteredDerived].sort(() => Math.random() - 0.5).slice(0, tCfg.derivedCount);
+  // Weighted draw without replacement so rare penetration affixes stay genuinely rare (~1/3 weight)
+  const remPool = [...filteredDerived];
+  const dPool = [];
+  for (let i = 0; i < tCfg.derivedCount && remPool.length > 0; i++) {
+    const totalW = remPool.reduce((s, x) => s + (x.weight || 1), 0);
+    let rW = Math.random() * totalW;
+    let idx = 0;
+    for (; idx < remPool.length - 1; idx++) {
+      rW -= (remPool[idx].weight || 1);
+      if (rW <= 0) break;
+    }
+    dPool.push(remPool.splice(idx, 1)[0]);
+  }
   const derivedBonuses = {};
   for (const d of dPool) {
     const raw = (d.scale[0] + Math.random() * (d.scale[1] - d.scale[0])) * tier;

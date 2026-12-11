@@ -1,0 +1,21 @@
+====================================================================
+版本：v0.8.8｜日期：2026-12-12 01:32｜Commit：待提交
+主題：物穿／法穿移出基礎素質，改為武器與飾品專屬稀有衍生詞條（★物穿% / ★法穿%）
+====================================================================
+■ 對照規格：
+  - docs/formulas/03_六大基礎素質與戰鬥衍生公式.txt（第 17 項：穿透改由裝備提供）
+  - docs/formulas/04_職業技能_魔導鍛造與詞綴系統.txt（武器與飾品稀有穿透詞條）
+■ 變更明細：
+  1. 移除 MAG 免費附帶的基礎 `mag_pen_pct`，使 STR 與 MAG 達成 100% 公平對稱。
+  2. 於 forge_engine.js 新增兩條稀有衍生詞條（權重 0.35，約一般詞條 1/3 稀有度）：
+     - `★物穿%`（`phys_pen_pct`）：僅出現於物理武器與飾品（1.5%～3.0% × Tier）。
+     - `★法穿%`（`mag_pen_pct`）：僅出現於魔導法杖與飾品（1.5%～3.0% × Tier）。
+  3. 於 combat_engine.js `executeAttack()` 正式接入 `phys_pen_pct / mag_pen_pct` 防禦穿透（上限 60%）。
+  4. 同步更新 `docs/formulas/03`、`docs/formulas/04`、《冒險者手冊》與 `index.html?v=088`。
+■ 修改檔案：
+  - docs/formulas/03_六大基礎素質與戰鬥衍生公式.txt
+  - docs/formulas/04_職業技能_魔導鍛造與詞綴系統.txt
+  - web/js/formulas.js / web/js/forge_engine.js / web/js/combat_engine.js / web/js/app.js / web/index.html
+  - UPDATE/0.8.8.txt（新增）
+■ 驗證結果：
+  - node --check 通過（formulas.js / forge_engine.js / combat_engine.js / app.js）。

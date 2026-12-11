@@ -251,14 +251,15 @@ export function computeCombatStats(s) {
   const dodge_pct = Number(Math.max(0.0, Math.min(70.0, eag * 0.45)).toFixed(1));
   const toughness_pct = Number(Math.min(55.7, eco * 0.53).toFixed(1));
   const accuracy_pct = Number((epe * 0.55).toFixed(1));
-  const mag_pen_pct = Number(Math.min(49.4, ema * 0.47).toFixed(1));
+  const phys_pen_pct = 0;
+  const mag_pen_pct = 0;
   const leadership_ally_dmg_pct = Number(Math.min(44.1, ech * 0.42).toFixed(1));
   const move_points = s.AGI >= 30 ? 8 : 6;
 
   return {
     phys_atk, mag_atk, phys_def, mag_def, max_hp, max_mp, ctb_speed,
     crit_rate, phys_crit_dmg, mag_crit_dmg, status_res, heal_shield_pct, mp_regen,
-    block_pct, dodge_pct, toughness_pct, accuracy_pct, mag_pen_pct, leadership_ally_dmg_pct,
+    block_pct, dodge_pct, toughness_pct, accuracy_pct, phys_pen_pct, mag_pen_pct, leadership_ally_dmg_pct,
     move_points,
   };
 }
