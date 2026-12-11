@@ -73,8 +73,8 @@ const DERIVED_POOL = [
   { key: 'crit_rate', label: '暴擊%', scale: [1.5, 3.0], weight: 1.0 },
   { key: 'dodge_pct', label: '閃避%', scale: [1.5, 2.8], weight: 1.0 },
   { key: 'ctb_speed', label: '速度', scale: [3, 7], weight: 1.0 },
-  { key: 'phys_pen_pct', label: '★物穿%', scale: [1.5, 3.0], weight: 0.35, rare: true, slots: ['weapon', 'accessory'] },
-  { key: 'mag_pen_pct', label: '★法穿%', scale: [1.5, 3.0], weight: 0.35, rare: true, slots: ['weapon', 'accessory'] },
+  { key: 'phys_pen_pct', label: '★物穿%', scale: [1.0, 2.0], weight: 0.35, rare: true, slots: ['weapon', 'accessory'] },
+  { key: 'mag_pen_pct', label: '★法穿%', scale: [1.0, 2.0], weight: 0.35, rare: true, slots: ['weapon', 'accessory'] },
 ];
 
 const WEAPON_STAT_POOLS = {
