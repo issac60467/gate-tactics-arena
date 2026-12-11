@@ -42,10 +42,12 @@ class GateDevHandler(http.server.SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     os.makedirs(LOG_DIR, exist_ok=True)
     socketserver.TCPServer.allow_reuse_address = True
-    with socketserver.TCPServer(("127.0.0.1", PORT), GateDevHandler) as httpd:
-        print(f"界門裂隙 試玩伺服器已啟動：http://localhost:{PORT}")
-        print(f"（測試版戰報將靜默記錄於：{TELEMETRY_FILE}）")
-        print("關閉此視窗即可停止伺服器。")
+    try:
+        httpd = socketserver.TCPServer(("127.0.0.1", PORT), GateDevHandler)
+    except OSError:
+        # Already running in background — exit cleanly
+        raise SystemExit(0)
+    with httpd:
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

@@ -166,6 +166,7 @@ let currentAnim = null;
 let screenShakeFrames = 0;
 let turnWaitFrames = 0;
 let rafId = null;
+let bgIntervalId = null;
 
 // ================= DOM REFS =================
 const sceneIntro = document.getElementById('sceneIntro');
@@ -1830,11 +1831,35 @@ function startBattleLoop() {
   document.getElementById('btnPauseBattle').style.display = 'inline-block';
   document.getElementById('btnPauseBattle').textContent = '⏸ 暫停';
   document.getElementById('btnEditGambit').disabled = true;
-  hintBarEl.textContent = '戰鬥進行中…';
+  hintBarEl.textContent = '戰鬥進行中…（切去其他分頁也會在背景繼續自動打完）';
+
+  if (bgIntervalId) clearInterval(bgIntervalId);
+  bgIntervalId = setInterval(() => {
+    if (!document.hidden || !isRunning || !battle || battle.winner) return;
+    // Drain visual queues and step combat cleanly while tab is hidden
+    battle.animQueue.length = 0;
+    currentAnim = null;
+    vfx.clear();
+    battle.stepTurn();
+    for (const u of battle.units) {
+      const vs = visualState.get(u.id);
+      const t = currentMap?.tiles.get(coordKey(u.coord));
+      if (vs && t) {
+        const p = hexToPixel(u.col, u.row, t.height);
+        vs.x = p.x; vs.y = p.y; vs.hopY = 0; vs.lungeX = 0; vs.lungeY = 0;
+      }
+    }
+    syncPanels();
+    if (battle.winner) onBattleFinished();
+  }, 320);
 }
 
 function stopBattleLoop() {
   isRunning = false;
+  if (bgIntervalId) {
+    clearInterval(bgIntervalId);
+    bgIntervalId = null;
+  }
   document.getElementById('btnPauseBattle').style.display = 'none';
 }
 
