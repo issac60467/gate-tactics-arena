@@ -388,6 +388,7 @@ export class BattleSession {
     actor.highgroundUsedThisTurn = false;
     actor.chosenUsedThisTurn = false;
     actor.movedThisTurn = false;
+    actor.aimBonusRange = 0;
     actor.hitPullAccum = 0;
     actor.absorbPullAccum = 0;
     actor.quickExitReady = false;
@@ -529,14 +530,24 @@ export class BattleSession {
     this.checkWinner();
   }
 
-  checkGambitCondition(cond, actor, target, foes, allies) {
+  hasAnyAilment(u) {
+    return !!(u && (u.bleed > 0 || u.poison > 0 || u.armorBreak > 0 || u.slowTurns > 0 || u.frost > 0 || u.freeze > 0 || u.stun > 0));
+  }
+
+  checkGambitCondition(cond, actor, target, foes, allies, sk = null) {
     if (cond === 'always') return true;
     if (cond === 'ally_hp_lt_65') return allies.some(a => a.hp / a.maxHp < 0.65);
     if (cond === 'ally_hp_lt_40') return allies.some(a => a.hp / a.maxHp < 0.40);
-    if (cond === 'enemy_hp_lt_50') return target && target.hp / target.maxHp < 0.50;
-    if (cond === 'enemy_charging') return foes.some(f => !!f.charging);
+    if (cond === 'ally_has_ailment') return allies.some(a => this.hasAnyAilment(a));
+    if (cond === 'enemy_hp_lt_50') return !!(target && target.hp / target.maxHp < 0.50);
+    if (cond === 'enemy_charging') return foes.some(f => !!(f.charging || f.casting));
+    if (cond === 'enemy_has_ailment') return !!(target && this.hasAnyAilment(target));
+    if (cond === 'enemy_has_shield') return !!(target && target.shield > 0);
     if (cond === 'enemy_in_range') {
-      if (target && target.faction !== actor.faction) return hexDistance(actor.coord, target.coord) <= 2;
+      if (target && target.faction !== actor.faction) {
+        const effRange = Math.max(1, sk?.range || 1) + (actor.aimBonusRange || 0);
+        return hexDistance(actor.coord, target.coord) <= effRange;
+      }
       return foes.some(f => hexDistance(actor.coord, f.coord) <= 4);
     }
     if (cond === 'self_hp_lt_65') return actor.hp / actor.maxHp < 0.65;
@@ -544,18 +555,88 @@ export class BattleSession {
     return true;
   }
 
-  pickGambitTarget(targetRule, actor, foes, allies) {
-    if (targetRule === 'self') return actor;
+  pickGambitTarget(targetRule, actor, foes, allies, sk = null) {
+    if (targetRule === 'self' || sk?.self_only) return actor;
+    // docs/03 Sec 4: Pull-CTB auto-excludes self, stunned, and CTB <= 150
+    if (sk?.pull_ctb) {
+      const valid = allies.filter(a => a.id !== actor.id && a.stun <= 0 && a.ctb > 150);
+      if (valid.length === 0) return null;
+      if (targetRule === 'casting_ally') {
+        const ch = valid.find(a => a.charging || a.casting);
+        if (ch) return ch;
+      }
+      if (targetRule === 'slowest_ally') return [...valid].sort((a, b) => b.ctb - a.ctb)[0];
+      if (targetRule === 'lowest_hp_ally') return [...valid].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+      return [...valid].sort((a, b) => Math.max(b.derived.phys_atk, b.derived.mag_atk) - Math.max(a.derived.phys_atk, a.derived.mag_atk))[0];
+    }
+    // docs/03 Sec 9: Purify auto-excludes clean allies
+    if (sk?.purify || targetRule === 'ally_has_ailment') {
+      const sick = allies.filter(a => this.hasAnyAilment(a));
+      return sick.sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] || null;
+    }
     if (targetRule === 'lowest_hp_ally') {
       return [...allies].sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] || null;
     }
+    if (targetRule === 'highest_atk_ally') {
+      return [...allies].sort((a, b) => Math.max(b.derived.phys_atk, b.derived.mag_atk) - Math.max(a.derived.phys_atk, a.derived.mag_atk))[0] || null;
+    }
+    if (targetRule === 'slowest_ally') {
+      return [...allies].sort((a, b) => b.ctb - a.ctb)[0] || null;
+    }
+    if (targetRule === 'charging_enemy') {
+      const ch = foes.filter(f => f.charging || f.casting);
+      if (ch.length > 0) return ch.sort((a, b) => hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord))[0];
+      return null;
+    }
     if (targetRule === 'lowest_hp_enemy') {
       return [...foes].sort((a, b) => a.hp - b.hp)[0] || null;
+    }
+    if (targetRule === 'highest_atk_enemy') {
+      return [...foes].sort((a, b) => Math.max(b.derived.phys_atk, b.derived.mag_atk) - Math.max(a.derived.phys_atk, a.derived.mag_atk))[0] || null;
+    }
+    if (targetRule === 'lowest_def_enemy') {
+      return [...foes].sort((a, b) => (a.derived.phys_def + a.derived.mag_def) - (b.derived.phys_def + b.derived.mag_def))[0] || null;
     }
     if (targetRule === 'highest_threat') {
       return [...foes].sort((a, b) => (b.boss ? 2 : 0) - (a.boss ? 2 : 0) || b.maxHp - a.maxHp)[0] || null;
     }
     return [...foes].sort((a, b) => hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord))[0] || null;
+  }
+
+  castSelfBuff(actor, sk) {
+    if (!this.payFreezeBreakIfNeeded(actor, sk.ap)) return false;
+    actor.ap = Math.max(0, actor.ap - sk.ap);
+    actor.curMp = Math.max(0, actor.curMp - (sk.mp || 0));
+    if (sk.cd > 0) actor.cds[sk.id] = sk.cd;
+    actor.stats.skillsUsed[sk.name] = (actor.stats.skillsUsed[sk.name] || 0) + 1;
+    let note = `施展【${sk.name}】進入增益態勢！`;
+    if (sk.id === 'sk_404_1' || sk.id === 'sk_407_3') {
+      actor.aimBonusRange = 1;
+      actor.stance = sk.id === 'sk_404_1' ? 'aim' : 'turret';
+      note = `進入【${sk.name}】態勢（射程 +1）！`;
+    } else if (sk.id === 'sk_402_1') {
+      actor.stance = 'guard';
+      const sh = Math.round(actor.maxHp * 0.12);
+      actor.shield = Math.max(actor.shield, sh);
+      actor.stats.shieldDone += sh;
+      note = `展開【卸力】減傷 25% 並進入警戒！`;
+    } else if (sk.id === 'sk_403_4') {
+      actor.stealth = 2;
+      note = `施展【暗影潛行】隱匿身形（2 輪）！`;
+    } else if (sk.id === 'sk_408_1' || sk.id === 'sk_409_4' || sk.id === 'sk_419_2') {
+      const sh = sk.id === 'sk_409_4'
+        ? Math.round((actor.baseStats?.CON || 20) * 6 * (1 + (actor.derived?.heal_shield_pct || 0) / 100))
+        : Math.round(actor.maxHp * 0.22);
+      actor.shield = Math.max(actor.shield, sh);
+      actor.stats.shieldDone += sh;
+      note = `展開【${sk.name}】獲得 ${sh} 點護盾！`;
+    } else {
+      actor.stance = sk.id;
+    }
+    this.animQueue.push({ type: 'vfx', shape: 'shield_dome', fromCol: actor.col, fromRow: actor.row, toCol: actor.col, toRow: actor.row, color: '#ffd666', size: 1.05 });
+    this.addPopup(actor, `✦ ${sk.name}`, '#ffd666');
+    this.log(`✨ ${actor.name} ${note}`);
+    return true;
   }
 
   runUnitAI(actor) {
@@ -622,12 +703,19 @@ export class BattleSession {
           if (actor.reserveApWhenReady) return;
           continue;
         }
-        const tgt = this.pickGambitTarget(rule.target, actor, foes, allies);
+        const tgt = this.pickGambitTarget(rule.target, actor, foes, allies, sk);
         if (!tgt) continue;
-        if (!this.checkGambitCondition(rule.condition, actor, tgt, foes, allies)) continue;
+        if (!this.checkGambitCondition(rule.condition, actor, tgt, foes, allies, sk)) continue;
+
+        // Dedicated self-stance / self-buff branch (never attacks self!)
+        if (sk.self_only) {
+          this.castSelfBuff(actor, sk);
+          if (actor.ap >= 1) continue;
+          return;
+        }
 
         const isHeal = sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult || sk.shield_max_hp_pct || sk.pull_ctb || sk.purify);
-        const range = Math.max(1, sk.range || 1);
+        const range = Math.max(1, sk.range || 1) + (actor.aimBonusRange || 0);
         const dest = this.pickBestTileInRange(actor, tgt, reach, range, isHeal || !!sk.arc);
         if (dest) {
           this.moveUnit(actor, dest, occ);

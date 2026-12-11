@@ -49,15 +49,18 @@ export const BEHAVIOR_DESCS = {
 
 export const ENEMY_GAMBIT_CONDITIONS = [
   { id: 'always', label: '隨時（冷卻好就放）' },
-  { id: 'enemy_in_range', label: '敵人在射程內' },
+  { id: 'enemy_in_range', label: '敵人在本招射程內' },
   { id: 'enemy_hp_lt_50', label: '目標敵人血量 < 50%' },
   { id: 'enemy_charging', label: '敵方正在蓄力／詠唱' },
+  { id: 'enemy_has_ailment', label: '目標帶有異常（流血／中毒等）' },
+  { id: 'enemy_has_shield', label: '目標持有護盾' },
   { id: 'self_hp_gt_40', label: '自身血量 > 40%' },
 ];
 
 export const ALLY_GAMBIT_CONDITIONS = [
   { id: 'ally_hp_lt_65', label: '我方有人血量 < 65%' },
   { id: 'ally_hp_lt_40', label: '我方有人血量 < 40%' },
+  { id: 'ally_has_ailment', label: '我方有人帶有異常狀態' },
   { id: 'always', label: '隨時（冷卻好就放）' },
 ];
 
@@ -65,11 +68,24 @@ export const ENEMY_GAMBIT_TARGETS = [
   { id: 'nearest_enemy', label: '最近敵人' },
   { id: 'lowest_hp_enemy', label: '血量最低敵人' },
   { id: 'highest_threat', label: '頭目／菁英優先' },
+  { id: 'highest_atk_enemy', label: '攻擊力最高敵人' },
+  { id: 'lowest_def_enemy', label: '防禦最低敵人' },
+  { id: 'charging_enemy', label: '正在蓄力／詠唱者' },
 ];
 
 export const ALLY_GAMBIT_TARGETS = [
   { id: 'lowest_hp_ally', label: '血量最低友軍' },
+  { id: 'highest_atk_ally', label: '主核輸出（攻擊最高）' },
+  { id: 'slowest_ally', label: 'CTB 最慢隊友' },
+  { id: 'ally_has_ailment', label: '帶有異常之友軍' },
   { id: 'self', label: '自身' },
+];
+
+export const PULL_GAMBIT_TARGETS = [
+  { id: 'highest_atk_ally', label: '拉主核輸出（攻擊最高）' },
+  { id: 'casting_ally', label: '拉蓄力／詠唱中友軍' },
+  { id: 'slowest_ally', label: '拉最慢的隊友（CTB 最長）' },
+  { id: 'lowest_hp_ally', label: '拉前排／殘血急救' },
 ];
 
 export const SELF_GAMBIT_CONDITIONS = [
@@ -87,6 +103,10 @@ export function isSelfBuffSkill(sk) {
   return !!(sk && sk.self_only);
 }
 
+export function isPullCtbSkill(sk) {
+  return !!(sk && sk.pull_ctb);
+}
+
 export function isAllySupportSkill(sk) {
   return !!(sk && !sk.self_only && sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult || sk.shield_max_hp_pct || sk.pull_ctb || sk.purify));
 }
@@ -96,8 +116,17 @@ export function buildDefaultGambits(skills) {
     if (sk.self_only) {
       return { enabled: true, condition: 'always', target: 'self', skillId: sk.id };
     }
-    if (sk.heal_base_mult || sk.shield_max_hp_pct || sk.pull_ctb) {
-      return { enabled: true, condition: sk.heal_base_mult ? 'ally_hp_lt_65' : 'always', target: 'lowest_hp_ally', skillId: sk.id };
+    if (sk.purify) {
+      return { enabled: true, condition: 'ally_has_ailment', target: 'ally_has_ailment', skillId: sk.id };
+    }
+    if (sk.pull_ctb) {
+      return { enabled: true, condition: 'always', target: 'highest_atk_ally', skillId: sk.id };
+    }
+    if (sk.heal_base_mult || sk.heal_max_hp_pct) {
+      return { enabled: true, condition: 'ally_hp_lt_65', target: 'lowest_hp_ally', skillId: sk.id };
+    }
+    if (sk.shield_max_hp_pct) {
+      return { enabled: true, condition: 'always', target: 'lowest_hp_ally', skillId: sk.id };
     }
     if (sk.stagger) {
       return { enabled: true, condition: 'enemy_in_range', target: 'nearest_enemy', skillId: sk.id };
@@ -107,6 +136,28 @@ export function buildDefaultGambits(skills) {
     }
     return { enabled: true, condition: 'always', target: 'nearest_enemy', skillId: sk.id };
   });
+}
+
+/** docs/03 Sec 7: 1-Click Behavior Preset Gambit Sorter */
+export function buildBehaviorPresetGambits(skills, mode) {
+  const rankSkill = (sk) => {
+    const isHeal = !!(sk.heal_base_mult || sk.heal_max_hp_pct);
+    const isPurify = !!sk.purify;
+    const isShield = !!sk.shield_max_hp_pct;
+    const isPull = !!sk.pull_ctb;
+    const isSelf = !!sk.self_only;
+    const isCc = !!(sk.stagger || sk.knockback || sk.slow_pct || sk.armor_break_turns);
+    const isAoe = !!(sk.aoe || (sk.desc || '').includes('半徑'));
+    if (mode === 'support') return isHeal ? 1 : isPurify ? 2 : isShield ? 3 : isPull ? 4 : isSelf ? 5 : 6;
+    if (mode === 'hold_line') return isSelf ? 1 : isShield ? 2 : isCc ? 3 : isAoe ? 4 : 5;
+    if (mode === 'vanguard') return isSelf ? 1 : isCc ? 2 : isAoe ? 3 : 4;
+    if (mode === 'flank') return isSelf ? 1 : sk.bleed_bonus_mult ? 2 : sk.poison_stacks ? 3 : 4;
+    if (mode === 'snipe') return isSelf ? 1 : sk.casting_track ? 2 : isAoe ? 4 : 3;
+    if (mode === 'kite') return isCc ? 1 : isAoe ? 2 : isSelf ? 3 : 4;
+    return 5;
+  };
+  const sorted = [...(skills || [])].sort((a, b) => rankSkill(a) - rankSkill(b));
+  return buildDefaultGambits(sorted);
 }
 
 // Re-export full Skill Library as HERO_STARTER_SKILLS for compatibility
@@ -201,7 +252,15 @@ export function computeCombatStats(s) {
   };
 }
 
-function inferBehaviorMode(stats) {
+function inferBehaviorMode(stats, weaponType = null, skills = []) {
+  if (weaponType === 'shield_sword' || weaponType === 'polearm') return 'hold_line';
+  if (weaponType === 'greatsword') return 'vanguard';
+  if (weaponType === 'dagger') return 'flank';
+  if (weaponType === 'bow') return 'snipe';
+  if (weaponType === 'staff') {
+    const hasSupport = (skills || []).some(s => s.heal_base_mult || s.heal_max_hp_pct || s.shield_max_hp_pct || s.purify);
+    return hasSupport ? 'support' : 'kite';
+  }
   const { STR, AGI, CON, PER, MAG, CHA } = stats;
   if (CHA >= Math.max(STR, AGI, PER) && CHA >= 18) return 'support';
   if (CON >= 22 && STR >= 18) return 'hold_line';
@@ -310,9 +369,9 @@ export function generateTavernHero(uid, usedNames = new Set(), guildLevel = 1) {
     : HERO_NAMES[randInt(0, HERO_NAMES.length - 1)];
   const appearance = generateHumanAppearance(baseStats);
   const sprite = renderPaperDollDataUrl(appearance);
-  const behaviorMode = inferBehaviorMode(baseStats);
   const skills = unlockWeaponSkills(baseStats, appearance.weaponType);
-  const gambits = buildDefaultGambits(skills);
+  const behaviorMode = inferBehaviorMode(baseStats, appearance.weaponType, skills);
+  const gambits = buildBehaviorPresetGambits(skills, behaviorMode);
   const heroObj = {
     id: uid,
     name,

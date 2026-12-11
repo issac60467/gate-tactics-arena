@@ -24,11 +24,13 @@ import {
   GUILD_REP_CURVES,
   HERO_STARTER_SKILLS,
   PERSONALITIES,
+  PULL_GAMBIT_TARGETS,
   SELF_GAMBIT_CONDITIONS,
   SELF_GAMBIT_TARGETS,
   STAT_KEYS,
   allocateEvPoint,
   applyGrowthPoints,
+  buildBehaviorPresetGambits,
   buildDefaultGambits,
   computeCombatStats,
   formatSkillTooltip,
@@ -36,6 +38,7 @@ import {
   getAvailableWeaponSkills,
   gradeStat,
   isAllySupportSkill,
+  isPullCtbSkill,
   isSelfBuffSkill,
   refreshHeroStats,
   respecEvPoints,
@@ -1897,9 +1900,10 @@ function renderGambitEditor() {
   const rulesHtml = (h.gambits || []).map((r, ri) => {
     const curSk = h.skills.find(s => s.id === r.skillId) || h.skills[0];
     const selfSk = isSelfBuffSkill(curSk);
+    const pullSk = isPullCtbSkill(curSk);
     const allySk = isAllySupportSkill(curSk);
     const condPool = selfSk ? SELF_GAMBIT_CONDITIONS : (allySk ? ALLY_GAMBIT_CONDITIONS : ENEMY_GAMBIT_CONDITIONS);
-    const tgtPool = selfSk ? SELF_GAMBIT_TARGETS : (allySk ? ALLY_GAMBIT_TARGETS : ENEMY_GAMBIT_TARGETS);
+    const tgtPool = selfSk ? SELF_GAMBIT_TARGETS : (pullSk ? PULL_GAMBIT_TARGETS : (allySk ? ALLY_GAMBIT_TARGETS : ENEMY_GAMBIT_TARGETS));
     if (!condPool.some(c => c.id === r.condition)) r.condition = condPool[0].id;
     if (!tgtPool.some(t => t.id === r.target)) r.target = tgtPool[0].id;
 
@@ -1925,9 +1929,10 @@ function renderGambitEditor() {
 
   bodyEl.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-      <div>
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <b>走位傾向：</b>
         <select id="gambitModeSel" class="pixel-select" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;">${modeOpts}</select>
+        <button id="btnApplyModePreset" class="pixel-btn sm" title="依目前走位傾向自動排序並套用建議條件">✨ 套用模式預設</button>
       </div>
       <label style="cursor:pointer;">
         <input type="checkbox" id="gambitReserveAp" ${h.reserveApWhenReady ? 'checked' : ''} />
@@ -1944,6 +1949,11 @@ function renderGambitEditor() {
     document.getElementById('gambitBehaviorDesc').textContent = BEHAVIOR_DESCS[h.behaviorMode] || '';
     syncLiveBattleGambits(h);
   });
+  document.getElementById('btnApplyModePreset').addEventListener('click', () => {
+    h.gambits = buildBehaviorPresetGambits(h.skills, h.behaviorMode);
+    syncLiveBattleGambits(h);
+    renderGambitEditor();
+  });
   document.getElementById('gambitReserveAp').addEventListener('change', e => {
     h.reserveApWhenReady = e.target.checked;
     syncLiveBattleGambits(h);
@@ -1957,9 +1967,10 @@ function renderGambitEditor() {
       const nextSk = h.skills.find(s => s.id === e.target.value);
       h.gambits[ri].skillId = e.target.value;
       const selfSk = isSelfBuffSkill(nextSk);
+      const pullSk = isPullCtbSkill(nextSk);
       const allySk = isAllySupportSkill(nextSk);
       const condPool = selfSk ? SELF_GAMBIT_CONDITIONS : (allySk ? ALLY_GAMBIT_CONDITIONS : ENEMY_GAMBIT_CONDITIONS);
-      const tgtPool = selfSk ? SELF_GAMBIT_TARGETS : (allySk ? ALLY_GAMBIT_TARGETS : ENEMY_GAMBIT_TARGETS);
+      const tgtPool = selfSk ? SELF_GAMBIT_TARGETS : (pullSk ? PULL_GAMBIT_TARGETS : (allySk ? ALLY_GAMBIT_TARGETS : ENEMY_GAMBIT_TARGETS));
       if (!condPool.some(c => c.id === h.gambits[ri].condition)) h.gambits[ri].condition = condPool[0].id;
       if (!tgtPool.some(t => t.id === h.gambits[ri].target)) h.gambits[ri].target = tgtPool[0].id;
       syncLiveBattleGambits(h);
