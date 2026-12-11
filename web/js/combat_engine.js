@@ -561,7 +561,11 @@ export class BattleSession {
 
     const occ = this.getOccupiedKeys(actor.id);
     const mp = this.effectiveMovePoints(actor);
-    const reach = findReachableTiles(this.map, actor.coord, mp, occ, false);
+    const moveOpts = {
+      levitate: this.hasAffix(actor, 'aff_levitate_boots'),
+      acrobat: this.hasAffix(actor, 'aff_acrobat_boots'),
+    };
+    const reach = findReachableTiles(this.map, actor.coord, mp, occ, false, moveOpts);
 
     // Meditate (【調息】 1 AP -> recover 25% max_mp + CHA*0.5, ends turn) if caster is out of MP
     const hasMpSkills = (actor.skills || []).some(s => (s.mp || 0) > 0);
@@ -1327,8 +1331,9 @@ export class BattleSession {
         target.poisonUnitDmg = Math.max(target.poisonUnitDmg || 0, unitDmg);
         this.animQueue.push({ type: 'vfx', shape: 'curse_sigil', fromCol: target.col, fromRow: target.row, toCol: target.col, toRow: target.row, color: '#b37feb', size: 1.0 });
       }
-      if (skill.armor_break_turns) target.armorBreak = Math.max(target.armorBreak, skill.armor_break_turns);
-      if (skill.slow_pct) { target.slowPct = skill.slow_pct; target.slowTurns = skill.slow_turns || 2; }
+      const formExt = this.hasAffix(actor, 'aff_formation_extend') ? 1 : 0;
+      if (skill.armor_break_turns) target.armorBreak = Math.max(target.armorBreak, skill.armor_break_turns + formExt);
+      if (skill.slow_pct) { target.slowPct = skill.slow_pct; target.slowTurns = (skill.slow_turns || 2) + formExt; }
       if (skill.stagger || (skill.bleed_stagger && target.bleed > 0)) {
         const stg = skill.stagger || skill.bleed_stagger;
         target.ctb += stg;

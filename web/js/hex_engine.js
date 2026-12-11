@@ -200,18 +200,20 @@ export function hasDirectLoS(hmap, src, dst, occupiedKeys = new Set(), ignoreUni
   return true;
 }
 
-export function stepMoveCost(hmap, cur, nxt) {
+export function stepMoveCost(hmap, cur, nxt, opts = {}) {
   const ct = hmap.tiles.get(coordKey(cur));
   const nt = hmap.tiles.get(coordKey(nxt));
   if (!ct || !nt || nt.terrain === 'wall') return { cost: null, climb: false };
   const dh = nt.height - ct.height;
   if (dh >= 2) return { cost: 0, climb: true };
-  let base = nt.terrain === 'basin' || nt.terrain === 'swamp' || nt.terrain === 'lava' ? 3 : 2;
+  const isRough = nt.terrain === 'basin' || nt.terrain === 'swamp' || nt.terrain === 'lava';
+  let base = isRough && !opts.levitate ? 3 : 2;
   if (dh === 1) base += 1;
+  if (dh < 0 && opts.acrobat) base = Math.max(1, base - 1);
   return { cost: Math.max(1, base), climb: false };
 }
 
-export function findReachableTiles(hmap, start, movePoints, occupiedKeys = new Set(), canClimb = true) {
+export function findReachableTiles(hmap, start, movePoints, occupiedKeys = new Set(), canClimb = true, opts = {}) {
   const best = new Map();
   best.set(coordKey(start), { cost: 0, path: [start], climb: false });
   const queue = [{ coord: start, cost: 0, path: [start], climb: false }];
@@ -226,7 +228,7 @@ export function findReachableTiles(hmap, start, movePoints, occupiedKeys = new S
     for (const nxt of hexNeighbors(cur.coord)) {
       const nk = coordKey(nxt);
       if (!hmap.tiles.has(nk) || occupiedKeys.has(nk)) continue;
-      const { cost: sc, climb } = stepMoveCost(hmap, cur.coord, nxt);
+      const { cost: sc, climb } = stepMoveCost(hmap, cur.coord, nxt, opts);
       if (sc === null) continue;
       if (climb && !canClimb) continue;
       const nc = cur.cost + sc;
