@@ -168,21 +168,31 @@ export function buildBehaviorPresetGambits(skills, mode) {
 // Re-export full Skill Library as HERO_STARTER_SKILLS for compatibility
 export const HERO_STARTER_SKILLS = SKILL_LIBRARY;
 
+export const SKILL_CATEGORIES = ['遠程戰技', '武器戰技', '體術戰技', '輔助戰技', '傷害法術', '輔助法術'];
+
+export function isSkillUsableWithWeapon(sk, weaponType) {
+  if (!sk) return false;
+  if (!sk.weapons || sk.weapons.length === 0) return true;
+  const wt = weaponType || 'greatsword';
+  return sk.weapons.includes(wt);
+}
+
 export function formatSkillTooltip(sk) {
   if (!sk) return '';
-  const typeLabel = sk.kind === 'offensive_spell'
-    ? '攻擊法術'
+  const typeLabel = sk.category || (sk.kind === 'offensive_spell'
+    ? '傷害法術'
     : sk.kind === 'utility_spell'
       ? '輔助法術'
       : sk.kind === 'utility_skill'
         ? '輔助戰技'
-        : '物理戰技';
+        : '武器戰技');
+  const wpRule = sk.weaponRuleLabel ? `（${sk.weaponRuleLabel}）` : '';
   const costs = [`${sk.ap || 1} AP`];
   if (sk.mp > 0) costs.push(`${sk.mp} MP`);
   if (sk.cd > 0) costs.push(`冷卻 ${sk.cd} 輪`);
   const rng = sk.range ? `射程 ${sk.range}` : '自身';
   const desc = sk.shortDesc || sk.desc || (sk.heal_max_hp_pct ? `為友軍回復 ${Math.round(sk.heal_max_hp_pct * 100)}% 最大生命。` : `造成 ${Math.round((sk.mult || 1) * 100)}% 傷害。`);
-  return `【${sk.name}】｜${typeLabel}\n消耗：${costs.join(' / ')} ｜ ${rng}\n${desc}\n（完整細節與分支請見 📖 冒險者手冊）`;
+  return `【${sk.name}】｜${typeLabel}${wpRule}\n消耗：${costs.join(' / ')} ｜ ${rng}\n${desc}\n（完整細節與分支請見 📖 冒險者手冊）`;
 }
 
 const HERO_NAMES = [
@@ -292,10 +302,11 @@ export function meetsSkillReq(stats, sk) {
 export function getAvailableWeaponSkills(stats, weaponType) {
   const wt = weaponType || 'greatsword';
   return SKILL_LIBRARY
-    .filter(sk => (!sk.weapons || sk.weapons.includes(wt)) && meetsSkillReq(stats, sk))
+    .filter(sk => isSkillUsableWithWeapon(sk, wt) && meetsSkillReq(stats, sk))
     .map(sk => {
       const copy = { ...sk };
-      if (wt === 'polearm' && copy.range === 1) copy.range = 2;
+      // docs/04: Only 武器戰技 inherits polearm 2-hex melee range; 體術戰技 keeps fixed range 1
+      if (wt === 'polearm' && copy.category === '武器戰技' && copy.range === 1) copy.range = 2;
       return copy;
     });
 }
@@ -504,11 +515,15 @@ export function refreshHeroStats(h, syncSkills = false) {
     h.sprite = renderPaperDollDataUrl(h.appearance);
   }
 
-  // Re-filter skills strictly by current weapon type when weapon changes
-  if (syncSkills) {
+  // docs/04: Preserve learned skills on weapon swap (incompatible skills simply pause until swapped back)
+  if (syncSkills && Array.isArray(h.skills)) {
     const wt = eqMap.weapon?.weaponType || h.appearance?.weaponType || 'greatsword';
-    h.skills = unlockWeaponSkills(naked, wt);
-    h.gambits = buildDefaultGambits(h.skills);
+    h.skills = h.skills.map(sk => {
+      const base = SKILL_LIBRARY.find(lat => lat.id === sk.id) || sk;
+      const copy = { ...base };
+      if (wt === 'polearm' && copy.category === '武器戰技' && copy.range === 1) copy.range = 2;
+      return copy;
+    });
   }
 }
 

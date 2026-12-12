@@ -31,6 +31,8 @@ import {
   SELF_GAMBIT_TARGETS,
   STAT_KEYS,
   allocateEvPoint,
+  SKILL_CATEGORIES,
+  isSkillUsableWithWeapon,
   applyGrowthPoints,
   getFloorNakedCap,
   getHeroNakedSum,
@@ -2053,7 +2055,10 @@ function renderGambitEditor() {
     const condOpts = condPool.map(c => `<option value="${c.id}" ${r.condition === c.id ? 'selected' : ''}>${c.label}</option>`).join('');
     const tgtOpts = tgtPool.map(t => `<option value="${t.id}" ${r.target === t.id ? 'selected' : ''}>${t.label}</option>`).join('');
     const tipAttr = formatSkillTooltip(curSk).replace(/"/g, '&quot;');
-    const shortInfo = curSk ? `${curSk.ap || 1} AP${curSk.mp ? ` / ${curSk.mp} MP` : ''}${curSk.cd ? ` / CD ${curSk.cd}` : ''}｜${curSk.range ? `射程 ${curSk.range}` : '自身'}：${curSk.shortDesc || curSk.desc || ''}` : '';
+    const heroWp = h.equipment?.weapon?.weaponType || h.appearance?.weaponType || 'greatsword';
+    const wpBlocked = curSk && !isSkillUsableWithWeapon(curSk, heroWp);
+    const wpWarn = wpBlocked ? `<span style="color:#b83227;font-weight:bold;">🔒需換武器（${curSk.weaponRuleLabel || '武器不符'}）｜</span>` : '';
+    const shortInfo = curSk ? `${wpWarn}${curSk.ap || 1} AP${curSk.mp ? ` / ${curSk.mp} MP` : ''}${curSk.cd ? ` / CD ${curSk.cd}` : ''}｜${curSk.range ? `射程 ${curSk.range}` : '自身'}：${curSk.shortDesc || curSk.desc || ''}` : '';
     return `
       <div class="gambit-row" data-ri="${ri}">
         <input type="checkbox" class="g-enable" ${r.enabled ? 'checked' : ''} title="啟用規則" />
@@ -3521,21 +3526,29 @@ const CODEX_PAGES = {
 
 function renderCodexSkillsTab() {
   const bodyEl = document.getElementById('codexBody');
-  const wpOpts = `<option value="all">全部武器（90 招）</option>` +
-    WEAPON_TYPES.map(w => `<option value="${w.id}">${w.label}</option>`).join('');
+  const catOpts = `<option value="all">全部 6 大分類（90 招）</option>` +
+    SKILL_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+  const wpOpts = `<option value="all">全部武器（不限）</option>` +
+    WEAPON_TYPES.map(w => `<option value="${w.id}">持「${w.label}」可用</option>`).join('');
   bodyEl.innerHTML = `
+    <div style="font-size:11.5px;color:#5a452e;margin-bottom:8px;line-height:1.5;">
+      <b>武器約束規則：</b>遠程戰技限戰弓／重弩（法杖不可）；武器戰技限近戰武器；體術戰技、傷害法術、輔助法術與通用輔助戰技<b>完全不限武器</b>；另有 5 招專武（毒刃、裂地飛斧、雄心重盾、瞄準、重座砲台）。換武器不洗技能，僅暫停不符約束之招式。
+    </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; align-items:center;">
+      <select id="codexSkCat" class="pixel-select" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;">${catOpts}</select>
       <select id="codexSkWp" class="pixel-select" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;">${wpOpts}</select>
-      <input id="codexSkSearch" type="text" placeholder="搜尋技能名稱或關鍵字…" style="flex:1;min-width:160px;padding:5px 8px;border:1.5px solid #9c7d54;border-radius:4px;background:#f8f2e4;color:#2b2118;font-size:12px;" />
+      <input id="codexSkSearch" type="text" placeholder="搜尋技能名稱或關鍵字…" style="flex:1;min-width:150px;padding:5px 8px;border:1.5px solid #9c7d54;border-radius:4px;background:#f8f2e4;color:#2b2118;font-size:12px;" />
     </div>
     <div id="codexSkList" style="display:flex; flex-direction:column; gap:8px;"></div>
   `;
   const renderList = () => {
+    const cat = document.getElementById('codexSkCat').value;
     const wp = document.getElementById('codexSkWp').value;
     const kw = (document.getElementById('codexSkSearch').value || '').trim();
     const list = HERO_STARTER_SKILLS.filter(s => {
-      if (wp !== 'all' && !(s.weapons || []).includes(wp)) return false;
-      if (kw && !s.name.includes(kw) && !(s.fullDesc || s.desc || '').includes(kw)) return false;
+      if (cat !== 'all' && s.category !== cat) return false;
+      if (wp !== 'all' && !isSkillUsableWithWeapon(s, wp)) return false;
+      if (kw && !s.name.includes(kw) && !(s.fullDesc || s.desc || '').includes(kw) && !(s.weaponRuleLabel || '').includes(kw)) return false;
       return true;
     });
     document.getElementById('codexSkList').innerHTML = list.map(s => {
@@ -3543,6 +3556,7 @@ function renderCodexSkillsTab() {
         ? Object.entries(s.reqStats).map(([k, v]) => `${k}≥${v}`).join(' + ')
         : (s.reqStat ? `${s.reqStat}≥${s.reqVal || 0}` : '無門檻');
       const cost = `${s.ap || 1} AP${s.mp ? ` / ${s.mp} MP` : ''}${s.cd ? ` / CD ${s.cd}` : ''}｜${s.range ? `射程 ${s.range}` : '自身'}`;
+      const catTag = `<span style="background:#e7dcc6;color:#5c3a16;border:1px solid #bfa67e;border-radius:4px;padding:1px 6px;font-size:11px;font-weight:bold;">${s.category || '戰技'}｜${s.weaponRuleLabel || '不限武器'}</span>`;
       const brHtml = (s.branches || []).length > 0
         ? `<div style="margin-top:6px;padding-top:5px;border-top:1px dashed #bfa67e;font-size:11px;color:#4a3a26;">` +
           s.branches.map(b => {
@@ -3554,8 +3568,11 @@ function renderCodexSkillsTab() {
         : '';
       return `
         <div class="codex-section" style="padding:8px 10px;">
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;">
-            <b style="font-size:13px;color:#5c3a16;">【${s.name}】</b>
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;align-items:center;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <b style="font-size:13px;color:#5c3a16;">【${s.name}】</b>
+              ${catTag}
+            </div>
             <span style="font-size:11px;color:#6e522e;">${cost} ｜ 門檻：${req}</span>
           </div>
           <div style="font-size:12px;margin-top:4px;line-height:1.6;">${s.fullDesc || s.desc || ''}</div>
@@ -3564,6 +3581,7 @@ function renderCodexSkillsTab() {
       `;
     }).join('') || '<div style="color:#6e522e;padding:10px;">找不到符合條件的技能。</div>';
   };
+  document.getElementById('codexSkCat').addEventListener('change', renderList);
   document.getElementById('codexSkWp').addEventListener('change', renderList);
   document.getElementById('codexSkSearch').addEventListener('input', renderList);
   renderList();

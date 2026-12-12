@@ -15,6 +15,7 @@ import {
   hexDistance,
 } from './hex_engine.js';
 import { CORE_KEYSTONES, applySkillBranches } from './skills_talents.js';
+import { isSkillUsableWithWeapon } from './formulas.js';
 
 const CTB_TRACK = 1000;
 const PASSIVE_PULL = 80;
@@ -1248,6 +1249,8 @@ export class BattleSession {
           const rawSk = (actor.skills || []).find(s => s.id === rule.skillId);
           if (!rawSk) continue;
           const sk = applySkillBranches(rawSk, actor.skillBranches?.[rawSk.id]);
+          const actorWp = actor.equipment?.weapon?.weaponType || actor.appearance?.weaponType || actor.weaponType;
+          if (actor.faction === 'ally' && !isSkillUsableWithWeapon(sk, actorWp)) continue;
           if (actor.curMp < (sk.mp || 0) || actor.cds[sk.id] > 0) continue;
           if (actor.ap < sk.ap) {
             if (actor.reserveApWhenReady) { reservedWait = true; break; }
@@ -1383,8 +1386,11 @@ export class BattleSession {
     }
 
     // 3. Smart Attack / Advance (v0.9.3: flying-filter, multi-target fallback, skill scoring, summon de-prioritization, hazard avoidance)
+    const actorWp = actor.equipment?.weapon?.weaponType || actor.appearance?.weaponType || actor.weaponType;
     const readyAtkSkills = (actor.skills || []).filter(
-      sk => (sk.kind === 'attack_skill' || sk.kind === 'offensive_spell') && actor.ap >= sk.ap && actor.curMp >= (sk.mp || 0) && !(actor.cds[sk.id] > 0)
+      sk => (sk.kind === 'attack_skill' || sk.kind === 'offensive_spell') &&
+        (actor.faction !== 'ally' || isSkillUsableWithWeapon(sk, actorWp)) &&
+        actor.ap >= sk.ap && actor.curMp >= (sk.mp || 0) && !(actor.cds[sk.id] > 0)
     );
     const basicSk = this.buildBasicAttackSkill(actor);
     const candidateSkills = [...readyAtkSkills, basicSk];
