@@ -38,16 +38,16 @@ export const FORGE_TIERS = [
 ];
 
 export const SPECIAL_AFFIXES = [
-  // Weapon (2 strong + 2 weak)
+  // Weapon (2 strong + 2 weak — 100% aligned with docs/formulas/04)
   { id: 'aff_tempo_breaker', name: '勢大力沉', slot: 'weapon', tier: 'strong', reqStat: 'STR', reqVal: 60, weapons: ['greatsword', 'polearm'], desc: '命中蓄力／詠唱中敵人時施加【氣機受挫】（跑條速度 -25%）。' },
-  { id: 'aff_pierce_eye', name: '鷹眼貫空', slot: 'weapon', tier: 'strong', reqStat: 'PER', reqVal: 60, weapons: ['bow'], desc: '遠程射擊暴擊時無視目標 25% 物理防禦。' },
-  { id: 'aff_shadow_break', name: '破影一擊', slot: 'weapon', tier: 'weak', reqStat: 'AGI', reqVal: 45, weapons: ['dagger', 'bow', 'greatsword'], desc: '側背命中時額外造成【失衡】（CTB +100）。' },
-  { id: 'aff_toxic_edge', name: '淬毒之刃', slot: 'weapon', tier: 'weak', reqStat: 'AGI', reqVal: 45, weapons: ['dagger', 'polearm', 'shield_sword', 'greatsword'], desc: '普攻與物理技命中額外疊加 1 層【中毒】。' },
-  // Armor (2 strong + 2 weak)
-  { id: 'aff_iron_charge', name: '橫衝直撞', slot: 'armor', tier: 'strong', reqStat: 'STR', reqVal: 60, desc: '主動位移或擊退造成的碰撞傷害大幅提升 +35%。' },
-  { id: 'aff_fortress_plate', name: '不動如山', slot: 'armor', tier: 'strong', reqStat: 'CON', reqVal: 60, desc: '免疫敵方【擊退】與【拉拽】強制位移。' },
-  { id: 'aff_thorns_shell', name: '荊棘反甲', slot: 'armor', tier: 'weak', reqStat: 'CON', reqVal: 45, desc: '承受近戰攻擊時反彈 15% 傷害。' },
-  { id: 'aff_mist_cloak', name: '迷霧披風', slot: 'armor', tier: 'weak', reqStat: 'AGI', reqVal: 45, desc: '處於草叢時額外獲得 +8% 閃避率。' },
+  { id: 'aff_eagle_pierce', name: '鷹眼貫空', slot: 'weapon', tier: 'strong', reqStat: 'PER', reqVal: 60, weapons: ['bow'], desc: '直射投射物越過 +1 高台；高打低或距離 ≥ 6 時無視 20% 物防。' },
+  { id: 'aff_shadow_break', name: '破影一擊', slot: 'weapon', tier: 'weak', reqStat: 'AGI', reqVal: 45, weapons: ['dagger', 'bow', 'greatsword'], desc: '潛行或繞背首擊額外造成【失衡】（CTB +100）。' },
+  { id: 'aff_toxic_crit', name: '毒蝕追擊', slot: 'weapon', tier: 'weak', reqStat: 'AGI', reqVal: 45, weapons: ['dagger', 'polearm', 'shield_sword', 'greatsword'], desc: '攻擊中毒目標時暴擊率 +25% 且不消耗毒層數。' },
+  // Armor (2 strong + 2 weak — 100% aligned with docs/formulas/04)
+  { id: 'aff_ready_for_battle', name: '整裝待戰', slot: 'armor', tier: 'strong', reqStat: 'CON', reqVal: 60, desc: '有效物防 ≥ 150 時，主動【堅守】0 AP，輪次正常結束自動免費進入【堅守】。' },
+  { id: 'aff_stance_aegis', name: '磐石護勢', slot: 'armor', tier: 'strong', reqStat: 'CON', reqVal: 60, desc: '持有任一【態勢】時，免疫下一次【破勢】之拆勢效果（冷卻 4 輪）。' },
+  { id: 'aff_block_counter', name: '盾反架勢', slot: 'armor', tier: 'weak', reqStat: 'CON', reqVal: 45, desc: '格擋成功後立即對攻擊者反擊 60% 物理傷害。' },
+  { id: 'aff_heavy_impact', name: '橫衝直撞', slot: 'armor', tier: 'weak', reqStat: 'STR', reqVal: 45, armors: ['plate', 'leather'], desc: '擊退／拉拽撞牆與撞人碰撞傷害 +35%，撞牆目標額外附加 1 輪【破甲】。' },
   // Helmet (2 strong + 2 weak)
   { id: 'aff_mana_echo', name: '魔力迴響', slot: 'helmet', tier: 'strong', reqStat: 'MAG', reqVal: 60, desc: '施放法術後有 30% 機率不進入冷卻。' },
   { id: 'aff_tactical_foresight', name: '戰術預判', slot: 'helmet', tier: 'strong', reqStat: 'PER', reqVal: 60, desc: '每輪首次受單體攻擊時臨時 +25% 閃避，閃避成功拉條 -100。' },
@@ -86,6 +86,18 @@ const WEAPON_STAT_POOLS = {
   staff: ['MAG', 'CHA', 'PER'],
 };
 
+const ARMOR_STAT_POOLS = {
+  plate: ['CON', 'STR', 'CHA'],
+  leather: ['AGI', 'PER', 'STR', 'CON'],
+  robe: ['MAG', 'CHA', 'PER', 'CON'],
+};
+
+const ARMOR_DERIVED_POOLS = {
+  plate: ['phys_def', 'mag_def', 'ctb_speed'],
+  leather: ['phys_def', 'mag_def', 'dodge_pct', 'crit_rate', 'ctb_speed'],
+  robe: ['mag_def', 'phys_def', 'ctb_speed', 'dodge_pct'],
+};
+
 const STAT_KEYS = ['STR', 'AGI', 'CON', 'PER', 'MAG', 'CHA'];
 
 function randInt(lo, hi) {
@@ -97,18 +109,26 @@ function pick(arr) {
 
 export function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armorClass = 'leather' }) {
   const tCfg = FORGE_TIERS.find(t => t.tier === tier) || FORGE_TIERS[0];
+  const isArmorSlot = slot === 'armor' || slot === 'helmet' || slot === 'boots';
 
-  // 1 Base Stat (matched to weapon type if weapon slot!)
-  const baseStatPool = slot === 'weapon' ? (WEAPON_STAT_POOLS[weaponType] || STAT_KEYS) : STAT_KEYS;
+  // 1 Base Stat (matched to weapon type or armor material class!)
+  const baseStatPool = slot === 'weapon'
+    ? (WEAPON_STAT_POOLS[weaponType] || STAT_KEYS)
+    : isArmorSlot
+      ? (ARMOR_STAT_POOLS[armorClass] || STAT_KEYS)
+      : STAT_KEYS;
   const baseStatKey = pick(baseStatPool);
   const baseStatVal = randInt(tCfg.baseRange[0], tCfg.baseRange[1]);
 
-  // 1-2 Derived Stats (no max_hp/max_mp per docs/formulas/04; rare phys/mag pen exclusive to weapon/accessory)
+  // 1-2 Derived Stats (no max_hp/max_mp; armor excludes pure phys_atk/mag_atk and matches material pool)
   const filteredDerived = DERIVED_POOL.filter(d => {
     if (d.slots && !d.slots.includes(slot)) return false;
     if (slot === 'weapon') {
       if (weaponType === 'staff' && (d.key === 'phys_atk' || d.key === 'phys_pen_pct')) return false;
       if (weaponType !== 'staff' && (d.key === 'mag_atk' || d.key === 'mag_pen_pct')) return false;
+    } else if (isArmorSlot) {
+      const allowed = ARMOR_DERIVED_POOLS[armorClass] || ['phys_def', 'mag_def', 'ctb_speed'];
+      if (!allowed.includes(d.key)) return false;
     }
     return true;
   });
@@ -150,6 +170,7 @@ export function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armo
     const candidates = SPECIAL_AFFIXES.filter(a => {
       if (a.slot !== slot || a.tier !== wantTier) return false;
       if (slot === 'weapon' && a.weapons && !a.weapons.includes(weaponType)) return false;
+      if (isArmorSlot && a.armors && !a.armors.includes(armorClass)) return false;
       return true;
     });
     if (candidates.length > 0) specialAffix = { ...pick(candidates) };
@@ -249,10 +270,14 @@ export function sanitizeEquipment(eq) {
       if (eq.name.includes(oldN)) eq.name = eq.name.replace(oldN, newN);
     }
   }
+  const isArmorSlot = eq.slot === 'armor' || eq.slot === 'helmet' || eq.slot === 'boots';
   if (eq.baseStat) {
     if (eq.baseStat.val > tCfg.baseRange[1]) eq.baseStat.val = tCfg.baseRange[1];
     if (eq.slot === 'weapon' && eq.weaponType) {
       const pool = WEAPON_STAT_POOLS[eq.weaponType];
+      if (pool && !pool.includes(eq.baseStat.key)) eq.baseStat.key = pool[0];
+    } else if (isArmorSlot && eq.armorClass) {
+      const pool = ARMOR_STAT_POOLS[eq.armorClass];
       if (pool && !pool.includes(eq.baseStat.key)) eq.baseStat.key = pool[0];
     }
   }
@@ -265,6 +290,36 @@ export function sanitizeEquipment(eq) {
       } else if (eq.weaponType === 'staff' && eq.derivedBonuses.phys_atk) {
         eq.derivedBonuses.mag_atk = (eq.derivedBonuses.mag_atk || 0) + eq.derivedBonuses.phys_atk;
         delete eq.derivedBonuses.phys_atk;
+      }
+    } else if (isArmorSlot && eq.armorClass) {
+      const allowed = ARMOR_DERIVED_POOLS[eq.armorClass] || ['phys_def', 'mag_def', 'ctb_speed'];
+      const fallbackKey = eq.armorClass === 'robe' ? 'mag_def' : 'phys_def';
+      for (const k of Object.keys(eq.derivedBonuses)) {
+        if (!allowed.includes(k)) {
+          const val = Math.max(3, Math.round(Number(eq.derivedBonuses[k]) || 4));
+          eq.derivedBonuses[fallbackKey] = (eq.derivedBonuses[fallbackKey] || 0) + val;
+          delete eq.derivedBonuses[k];
+        }
+      }
+    }
+  }
+  // Auto-migrate legacy pre-v0.9.4 special affixes to canonical docs/formulas/04 IDs
+  if (eq.specialAffix) {
+    const LEGACY_AFFIX_MAP = {
+      aff_fortress_plate: 'aff_ready_for_battle',
+      aff_iron_charge: 'aff_heavy_impact',
+      aff_thorns_shell: 'aff_block_counter',
+      aff_mist_cloak: 'aff_heavy_impact',
+      aff_toxic_edge: 'aff_toxic_crit',
+      aff_pierce_eye: 'aff_eagle_pierce',
+    };
+    const mappedId = LEGACY_AFFIX_MAP[eq.specialAffix.id];
+    if (mappedId) {
+      const canonical = SPECIAL_AFFIXES.find(a => a.id === mappedId);
+      if (canonical) {
+        const oldName = eq.specialAffix.name;
+        eq.specialAffix = { ...canonical };
+        if (eq.name && oldName) eq.name = eq.name.replace(`【${oldName}】`, `【${canonical.name}】`);
       }
     }
   }

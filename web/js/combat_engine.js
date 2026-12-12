@@ -643,6 +643,15 @@ export class BattleSession {
       }
     }
 
+    // Affix【整裝待戰】: Auto-enter free Guard at normal turn end when eff phys_def >= 150
+    if (actor.alive && !actor.casting && !actor.charging && actor.freeze <= 0 && !actor.meditatedThisTurn && actor.stance !== 'guard' && this.isReadyForBattle(actor)) {
+      actor.stance = 'guard';
+      this.notifyTacticalTrigger(actor);
+      this.addPopup(actor, '整裝堅守!', '#91d5ff');
+      this.log(`🛡️ ${actor.name} 觸發【整裝待戰】於輪末自動免費進入【堅守】！`);
+    }
+    actor.meditatedThisTurn = false;
+
     // Unbroken Freeze chill backlash (+150 CTB) & Frost/Freeze natural decay
     if (actor.freeze > 0) {
       actor.freeze = 0;
@@ -816,6 +825,12 @@ export class BattleSession {
     };
   }
 
+  isReadyForBattle(u) {
+    if (!this.hasAffix(u, 'aff_ready_for_battle')) return false;
+    const effDef = u.armorBreak > 0 ? Math.round((u.derived?.phys_def || 0) * 0.75) : (u.derived?.phys_def || 0);
+    return effDef >= 150;
+  }
+
   canFollowUpBasic(actor, tgt, basicSk) {
     if (!actor.alive || !tgt || !tgt.alive || actor.ap < 1) return false;
     const d = hexDistance(actor.coord, tgt.coord);
@@ -823,7 +838,7 @@ export class BattleSession {
     if (basicSk.range > 1) {
       const occ = this.getOccupiedKeys(actor.id);
       occ.delete(coordKey(tgt.coord));
-      return hasDirectLoS(this.map, actor.coord, tgt.coord, occ, false);
+      return hasDirectLoS(this.map, actor.coord, tgt.coord, occ, false, this.hasAffix(actor, 'aff_eagle_pierce'));
     }
     return true;
   }
@@ -1156,6 +1171,7 @@ export class BattleSession {
       this.animQueue.push({ type: 'vfx', shape: 'heal_pillar', fromCol: actor.col, fromRow: actor.row, toCol: actor.col, toRow: actor.row, color: '#69c0ff', size: 1.0 });
       this.addPopup(actor, `調息 +${regen} MP`, '#69c0ff');
       this.log(`🧘 ${actor.name} 施展【調息】回復 ${regen} MP 並結束本輪。`);
+      actor.meditatedThisTurn = true;
       return;
     }
 
@@ -1451,7 +1467,7 @@ export class BattleSession {
       }
       this.moveUnit(actor, bestTile, occ);
       const bestDist = hexDistance(actor.coord, target.coord);
-      const guardCost = this.hasPersonality(actor, '銅牆鐵壁') ? 0 : 1;
+      const guardCost = (this.hasPersonality(actor, '銅牆鐵壁') || this.isReadyForBattle(actor)) ? 0 : 1;
       if (actor.ap >= guardCost && bestDist <= 2) {
         actor.ap -= guardCost;
         actor.stance = 'guard';
@@ -1486,7 +1502,7 @@ export class BattleSession {
       const effR = baseRange > 1 ? effectiveRange(baseRange, tile.height, tTile.height) : baseRange;
       const dist = hexDistance(tile.coord, target.coord);
       if (dist > effR) continue;
-      if (baseRange > 1 && !ignoreLoS && !hasDirectLoS(this.map, tile.coord, target.coord, occ, false)) continue;
+      if (baseRange > 1 && !ignoreLoS && !hasDirectLoS(this.map, tile.coord, target.coord, occ, false, this.hasAffix(actor, 'aff_eagle_pierce'))) continue;
 
       let score = 0;
       const isFlank = actor.behaviorMode === 'flank';
@@ -2007,7 +2023,6 @@ export class BattleSession {
     }
     if (this.hasPersonality(target, '謹慎游擊')) extraDodge += 5;
     if (this.hasPersonality(target, '莽撞')) extraDodge -= 6;
-    if (tTile && tTile.terrain === 'bush' && this.hasAffix(target, 'aff_mist_cloak')) extraDodge += 8;
     // Affix【戰術預判】: First single-target attack each cycle grants +25% dodge & -100 CTB on dodge
     let foresightActive = false;
     if (this.hasAffix(target, 'aff_tactical_foresight') && target.foresightUsedCycle !== this.cycleNum) {
@@ -2154,16 +2169,25 @@ export class BattleSession {
       if (ef.flankCritBonus && fMult >= 1.3) extraCrit += ef.flankCritBonus;
     }
     if (this.hasPersonality(actor, '神出鬼沒') && fMult >= 1.3) extraCrit += 10;
+    // Affix【毒蝕追擊】: +25% crit rate vs poisoned target without consuming poison stacks
+    if (target.poison > 0 && this.hasAffix(actor, 'aff_toxic_crit')) extraCrit += 25;
     const insightCrit = actor.insightTargetId === target.id;
     if (insightCrit) actor.insightTargetId = null;
     const crit = insightCrit || (skill.guaranteed_crit_stealth_or_rear && (actor.stealth > 0 || fMult >= 1.5)) || this.rollChance(actor.derived.crit_rate + extraCrit, actor, true);
-    // Affix【鷹眼貫空】: Ranged crit ignores 25% phys_def
-    if (crit && isRanged && !isSpell && this.hasAffix(actor, 'aff_pierce_eye')) {
-      def = Math.round(def * 0.75);
+    // Affix【鷹眼貫空】: Ranged physical attack from high ground (hDiff > 0) or dist >= 6 ignores 20% phys_def
+    if (isRanged && !isSpell && (hDiff > 0 || hexDistance(actor.coord, target.coord) >= 6) && this.hasAffix(actor, 'aff_eagle_pierce')) {
+      def = Math.round(def * 0.80);
     }
     const critMult = crit ? ((isSpell ? actor.derived.mag_crit_dmg : actor.derived.phys_crit_dmg) / 100) : 1.0;
 
     let drMult = 1 - target.derived.toughness_pct / 100;
+    // Physical Block check (shield/heavy armor block_pct)
+    let physBlocked = false;
+    if (!isSpell && (target.derived?.block_pct || 0) > 0 && this.rollChance(target.derived.block_pct, target, true)) {
+      physBlocked = true;
+      drMult *= 0.70;
+      this.addPopup(target, '🛡️格擋!', '#91d5ff');
+    }
     if (!isSpell && target.stance === 'guard') drMult *= 0.75;
     if (!isSpell && target.stance === 'shield_brace') drMult *= 0.75;
     if (skill.isCounter && this.hasAffix(target, 'aff_graceful_step')) drMult *= 0.70;
@@ -2210,10 +2234,23 @@ export class BattleSession {
       }
     }
 
-    // Affix【荊棘反甲】: Reflect 15% of melee damage back to attacker
-    if (!isRanged && actor.alive && this.hasAffix(target, 'aff_thorns_shell')) {
-      const refDmg = Math.max(5, Math.round(finalDmg * 0.15));
-      this.applyRawDamage(actor, refDmg, `荊棘 -${refDmg}`, '#ffa940', target);
+    // Affix【盾反架勢】: On successful physical block, counter-attack melee attacker for 60% phys_atk
+    if (physBlocked && !isRanged && !skill.isCounter && target.alive && actor.alive && this.hasAffix(target, 'aff_block_counter')) {
+      const cntDmg = Math.max(10, Math.round(target.derived.phys_atk * 0.60 * (100 / (100 + Math.max(0, actor.derived.phys_def)))));
+      this.applyRawDamage(actor, cntDmg, `盾反 -${cntDmg}`, '#ffd666', target);
+      this.log(`🛡️ ${target.name} 格擋成功並觸發【盾反架勢】，反擊 ${actor.name} 造成 ${cntDmg} 物理傷害！`);
+    }
+
+    // Affix【磐石護勢】: Immune to next stance_break effect (4-cycle CD)
+    if (target.alive && target.stance && skill.stance_break) {
+      if (this.hasAffix(target, 'aff_stance_aegis') && (target.stanceAegisReadyCycle || 0) <= this.cycleNum) {
+        target.stanceAegisReadyCycle = this.cycleNum + 4;
+        this.addPopup(target, '磐石護勢!', '#91d5ff');
+        this.log(`🛡️ ${target.name} 觸發【磐石護勢】免疫本次【破勢】拆勢（冷卻 4 輪）！`);
+      } else {
+        target.stance = null;
+        this.addPopup(target, '破勢!', '#ffa940');
+      }
     }
 
     // 423【迅猛連擊】: Melee crit or kill removes CTB AP backswing
@@ -2249,12 +2286,6 @@ export class BattleSession {
       if (fMult >= 1.3 && this.hasAffix(actor, 'aff_shadow_break')) {
         target.ctb += 100;
         this.addPopup(target, '破影失衡!', '#ffa940');
-      }
-      // Affix【淬毒之刃】: Physical attack adds +1 poison stack
-      if (!isSpell && this.hasAffix(actor, 'aff_toxic_edge')) {
-        const uDmg = 6 + Math.round(Math.max(actor.baseStats.AGI || 0, actor.baseStats.MAG || 0) * 0.15);
-        target.poison = Math.min(10, target.poison + 1);
-        target.poisonUnitDmg = Math.max(target.poisonUnitDmg || 0, uDmg);
       }
       // 423【寒冬】: Hitting frosted enemy triggers Freeze via deterministic cc_adapt
       if (target.frost > 0 && this.hasKeystone(actor, 'ks_per_mag')) {
@@ -2553,7 +2584,7 @@ export class BattleSession {
       target.movePenalty = Math.max(target.movePenalty || 0, 2);
       target.slowPct = Math.max(target.slowPct || 0, 0.20);
       target.slowTurns = Math.max(target.slowTurns || 0, 1);
-      if (hexDistance(source.coord, target.coord) > 1 && !this.hasKeystone(target, 'ks_con') && !this.hasAffix(target, 'aff_fortress_plate')) {
+      if (hexDistance(source.coord, target.coord) > 1 && !this.hasKeystone(target, 'ks_con')) {
         const pullDir = hexDirectionIndex(target.coord, source.coord);
         const d = HEX_DIRS[pullDir];
         const nxt = { q: target.coord.q + d.q, r: target.coord.r + d.r, s: target.coord.s + d.s };
@@ -2569,8 +2600,8 @@ export class BattleSession {
       return;
     }
 
-    // 423【不動如山】or Affix【不動如山】or 407【重座砲台】: Immune to knockback/pull
-    if (this.hasKeystone(target, 'ks_con') || this.hasAffix(target, 'aff_fortress_plate') || target.stance === 'turret') {
+    // 423【不動如山】(Pure CON Keystone) or 407【重座砲台】: Immune to knockback/pull
+    if (this.hasKeystone(target, 'ks_con') || target.stance === 'turret') {
       this.addPopup(target, '不動如山!', '#91d5ff');
       if (!reflected && source && this.hasKeystone(target, 'ks_con') && hexDistance(source.coord, target.coord) <= 1) {
         this.applyKnockback(source, (dirIdx + 3) % 6, dist, target, true);
@@ -2599,11 +2630,16 @@ export class BattleSession {
       const blocker = this.getUnitAt(coordKey(nxt));
       if (!nt || nt.terrain === 'wall' || blocker) {
         collided = true;
-        const ironChargeMult = this.hasAffix(source, 'aff_iron_charge') ? 1.35 : 1.0;
+        const hasHeavyImpact = this.hasAffix(source, 'aff_heavy_impact');
+        const ironChargeMult = hasHeavyImpact ? 1.35 : 1.0;
         const baseCol = 20 + (source.baseStats?.STR || 15) * 0.8 + (source.baseStats?.CON || 15) * 0.4;
         const colDmg = Math.max(10, Math.round(baseCol * ironChargeMult * (1 - (target.derived?.toughness_pct || 0) / 100)));
         this.applyRawDamage(target, colDmg, `撞牆 -${colDmg}`, '#ffa940', source);
         target.ctb += 100;
+        if (hasHeavyImpact && (!nt || nt.terrain === 'wall')) {
+          target.armorBreak = Math.max(target.armorBreak || 0, 1);
+          this.addPopup(target, '撞牆破甲!', '#ff7875');
+        }
         this.triggerMomentumWave(source, target);
         this.log(`💥 ${target.name} 遭擊退撞擊，承受 ${colDmg} 碰撞傷並【失衡】！`);
         break;

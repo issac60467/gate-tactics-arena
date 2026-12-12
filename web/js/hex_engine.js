@@ -182,7 +182,7 @@ export function mutateHexMap(baseMap, seed) {
   return { ...baseMap, tiles, mutated: true, mirrored: mirror };
 }
 
-export function hasDirectLoS(hmap, src, dst, occupiedKeys = new Set(), ignoreUnits = false) {
+export function hasDirectLoS(hmap, src, dst, occupiedKeys = new Set(), ignoreUnits = false, eaglePierce = false) {
   const st = hmap.tiles.get(coordKey(src));
   const dt = hmap.tiles.get(coordKey(dst));
   if (!st || !dt || dt.terrain === 'wall') return false;
@@ -195,6 +195,7 @@ export function hasDirectLoS(hmap, src, dst, occupiedKeys = new Set(), ignoreUni
     if (!t || t.terrain === 'wall') return false;
     if (!ignoreUnits && occupiedKeys.has(k)) return false;
     const sightH = st.height + ((dt.height - st.height) * i) / n;
+    if (eaglePierce && t.height === 1) continue; // docs/04【鷹眼貫空】: ignore intermediate +1 high ground
     if (t.height > sightH) return false;
   }
   return true;
