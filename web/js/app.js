@@ -32,6 +32,8 @@ import {
   STAT_KEYS,
   allocateEvPoint,
   applyGrowthPoints,
+  getFloorNakedCap,
+  getHeroNakedSum,
   buildBehaviorPresetGambits,
   buildDefaultGambits,
   computeCombatStats,
@@ -730,13 +732,19 @@ function renderRosterModal() {
       if (guildVault.fruits <= 0) return;
       const h = guildRoster.find(x => x.id === btn.dataset.hid);
       if (!h) return;
+      const cap = getFloorNakedCap(1, 1);
+      const g = applyGrowthPoints(h, 3, cap);
+      if (g.capped) {
+        document.getElementById('townBanner').textContent = `⚠️ ${h.name} 裸體總和已達目前已解鎖最高樓層上限（${cap}），無法繼續服用靈果，請將靈果留給隊內新人或等解鎖更深層！`;
+        return;
+      }
       guildVault.fruits--;
-      const topStat = STAT_KEYS.reduce((a, b) => (h.baseStats[a] >= h.baseStats[b] ? a : b));
-      h.baseStats[topStat] = Math.min(100, h.baseStats[topStat] + 3);
-      h.derived = computeCombatStats(h.baseStats);
+      const parts = Object.entries(g.auto).map(([k, v]) => `${k}+${v}`);
+      if (g.ev > 0) parts.push(`自由點+${g.ev}`);
       h.hp = h.derived.max_hp;
       h.curMp = h.derived.max_mp;
-      document.getElementById('townBanner').textContent = `🍎 ${h.name} 服下了【界門靈果】，${topStat} 永久 +3！`;
+      saveGameProgress();
+      document.getElementById('townBanner').textContent = `🍎 ${h.name} 服下了【界門靈果】，獲得成長（${parts.join('、') || '已達潛力上限'}）！`;
       renderRosterModal();
       renderTown();
     });
@@ -1500,9 +1508,12 @@ document.getElementById('btnCampRest').addEventListener('click', () => {
 });
 
 document.getElementById('btnCampTrain').addEventListener('click', () => {
+  const cap = getFloorNakedCap(1, 1);
   const summaries = [];
+  let cappedCount = 0;
   for (const h of playerSquad) {
-    const g = applyGrowthPoints(h, 2);
+    const g = applyGrowthPoints(h, 2, cap);
+    if (g.capped) { cappedCount++; continue; }
     const parts = Object.entries(g.auto).map(([k, v]) => `${k}+${v}`);
     if (g.ev > 0) parts.push(`自由點+${g.ev}`);
     if (parts.length > 0) summaries.push(`${h.name}(${parts.join('、')})`);
@@ -1512,7 +1523,8 @@ document.getElementById('btnCampTrain').addEventListener('click', () => {
   document.getElementById('btnCampTrain').disabled = true;
   const res = document.getElementById('campResult');
   res.style.display = 'block';
-  res.textContent = `💪 全隊在休息處潛心演武！獲得成長：${summaries.join('、') || '全隊皆已達潛力上限'}`;
+  const capNote = cappedCount > 0 ? `（另有 ${cappedCount} 名隊員已達本層裸體上限 ${cap}）` : '';
+  res.textContent = `💪 全隊在休息處潛心演武！獲得成長：${summaries.join('、') || `全隊皆已達本層上限（${cap}）`}${summaries.length > 0 ? capNote : ''}`;
   renderTowerMap();
 });
 
@@ -1522,16 +1534,22 @@ document.getElementById('btnCampGambit').addEventListener('click', () => {
 
 document.getElementById('btnCampFruit').addEventListener('click', () => {
   if (runBag.fruits <= 0) return;
-  runBag.fruits--;
-  const h = playerSquad[0];
-  const topStat = STAT_KEYS.reduce((a, b) => (h.baseStats[a] >= h.baseStats[b] ? a : b));
-  h.baseStats[topStat] = Math.min(100, h.baseStats[topStat] + 3);
-  h.derived = computeCombatStats(h.baseStats);
-  h.hp = Math.min(h.derived.max_hp, h.hp + 30);
-  document.getElementById('btnCampFruit').style.display = runBag.fruits > 0 ? 'block' : 'none';
+  const cap = getFloorNakedCap(1, 1);
+  const h = playerSquad.find(u => getHeroNakedSum(u) < cap) || playerSquad[0];
+  const g = applyGrowthPoints(h, 3, cap);
   const res = document.getElementById('campResult');
   res.style.display = 'block';
-  res.textContent = `🍎 ${h.name} 服下了【界門靈果】，${topStat} 永久 +3！`;
+  if (g.capped) {
+    res.textContent = `⚠️ 全隊皆已達本層裸體總和上限（${cap}），靈果已自動保留在背包內！`;
+    return;
+  }
+  runBag.fruits--;
+  const parts = Object.entries(g.auto).map(([k, v]) => `${k}+${v}`);
+  if (g.ev > 0) parts.push(`自由點+${g.ev}`);
+  h.hp = Math.min(h.derived.max_hp, h.hp + 30);
+  saveGameProgress();
+  document.getElementById('btnCampFruit').style.display = runBag.fruits > 0 ? 'block' : 'none';
+  res.textContent = `🍎 ${h.name} 服下了【界門靈果】，獲得成長（${parts.join('、')}）！`;
   renderTowerMap();
 });
 
@@ -1777,11 +1795,14 @@ function applyEventEffects(opt) {
     if (ef.type === 'pick_unit_growth') {
       pickedHero = [...playerSquad].sort((a, b) => b.hp - a.hp)[0] || playerSquad[0];
       if (pickedHero) {
-        const g = applyGrowthPoints(pickedHero, ef.points || 2);
+        const cap = getFloorNakedCap(1, 1);
+        const g = applyGrowthPoints(pickedHero, ef.points || 2, cap);
         const parts = Object.entries(g.auto).map(([k, v]) => `${k} +${v}`);
         if (g.ev > 0) parts.push(`自由配點 +${g.ev}`);
         saveGameProgress();
-        msgs.push(`🌳 ${pickedHero.name} 鑽入空洞吸收靈光！永久提升了【${parts.join('、') || '已達潛力上限'}】！`);
+        msgs.push(g.capped
+          ? `🌳 ${pickedHero.name} 鑽入空洞吸收靈光，但已達本層裸體上限（${cap}）！`
+          : `🌳 ${pickedHero.name} 鑽入空洞吸收靈光！永久提升了【${parts.join('、') || '已達潛力上限'}】！`);
       }
     } else if (ef.type === 'damage_picked_unit_current_hp') {
       const target = pickedHero || playerSquad[0];
@@ -2640,11 +2661,17 @@ function onBattleFinished() {
     document.getElementById('battleMatBadge').textContent = `📦 材料：${runBag.materials}`;
 
     growthGain = activeNode.type === 'boss' ? 4 : (activeNode.type === 'elite' || activeNode.type === 'ghost') ? 2 : 1;
+    const cap = getFloorNakedCap(1, 1);
+    let cappedAllies = 0;
     for (const h of playerSquad) {
-      const g = applyGrowthPoints(h, growthGain);
+      const g = applyGrowthPoints(h, growthGain, cap);
+      if (g.capped) { cappedAllies++; continue; }
       const parts = Object.entries(g.auto).map(([k, v]) => `${k}+${v}`);
       if (g.ev > 0) parts.push(`自由點+${g.ev}`);
       if (parts.length > 0) growthSummary.push(`${h.name}(${parts.join('、')})`);
+    }
+    if (cappedAllies > 0) {
+      growthSummary.push(`${cappedAllies}人已達本層上限(${cap})`);
     }
     saveGameProgress();
   }
@@ -3359,11 +3386,14 @@ function renderBagModal() {
     if (eatBtn) {
       eatBtn.addEventListener('click', () => {
         if (runBag.fruits <= 0 || playerSquad.length === 0) return;
+        const cap = getFloorNakedCap(1, 1);
+        const h = playerSquad.find(u => getHeroNakedSum(u) < cap) || playerSquad[0];
+        const g = applyGrowthPoints(h, 3, cap);
+        if (g.capped) {
+          alert(`全隊皆已達本層裸體總和上限（${cap}），靈果將保留在背包內待帶回公會給新人或深層使用！`);
+          return;
+        }
         runBag.fruits--;
-        const h = playerSquad[0];
-        const topStat = STAT_KEYS.reduce((a, b) => (h.baseStats[a] >= h.baseStats[b] ? a : b));
-        h.baseStats[topStat] = Math.min(100, h.baseStats[topStat] + 3);
-        refreshHeroStats(h, false);
         saveGameProgress();
         renderBagModal();
         renderTowerMap();
@@ -3593,7 +3623,8 @@ function renderCodexDynamicTab(tab) {
         <h4>橫向 13 階界門爬塔與 ⛺ 休息處</h4>
         • <b>第 1–11 階</b>：自由選擇推進路線（⚔️ 魔物／💀 菁英／❓ 事件／⛺ 休息處），相鄰路線絕不連出兩個休息處或兩個菁英。<br/>
         • <b>第 12 階（安全休息處）</b>：層主前的絕對安全帳棚，可於「紮營休整（回 40% 血 / 50% 魔）」與「潛心修練（全隊 +2 成長點）」二選一。<br/>
-        • <b>第 13 階（層主頭目）</b>：擊敗【誓木狂犬】安全帶回全部界門材料與靈果；若不幸戰敗撤退，仍可保底帶回 <b>30% 材料</b>與本趟已累積之實戰成長！
+        • <b>第 13 階（層主頭目）</b>：擊敗【誓木狂犬】安全帶回全部界門材料與靈果；若不幸戰敗撤退，仍可保底帶回 <b>30% 材料</b>與本趟已累積之實戰成長！<br/>
+        • <b>樓層裸體總和硬上限（防卡層農怪）</b>：全遊戲 7 區 × 4 層採等差階梯 <b>175 ➔ 365</b>（每深入 1 層 +7、每大區 +28：第 1 區 175/182/189/196 … 第 7 區 343/350/357/365）。達當層上限後該層戰鬥成長＝0（仍可帶隊內新人成長與刷材料），靈果亦受已解鎖最高樓層上限約束。
       </div>
       <div class="codex-section">
         <h4>邊境酒館・公會聲望招募機率表（防 F5 重刷鎖定）</h4>

@@ -516,15 +516,33 @@ export function refreshHeroStats(h, syncSkills = false) {
  * Deterministic 8:2 Dual-Track Growth (growth_counter % 5 === 0 -> Free EV pool).
  * Respects autoStatCap, single-stat 100 cap, evCap, and two-way overflow.
  */
-export function applyGrowthPoints(h, points) {
-  const gained = { auto: {}, ev: 0 };
+/** docs/00: 7 Areas x 4 Floors = 28-floor linear naked-stat hard cap (175 -> 365, +7/floor, +28/area) */
+export function getFloorNakedCap(area = 1, floor = 1) {
+  const idx = Math.max(0, (area - 1) * 4 + (floor - 1));
+  return idx >= 27 ? 365 : 175 + idx * 7;
+}
+
+export function getHeroNakedSum(h) {
+  if (!h) return 0;
+  return STAT_KEYS.reduce((s, k) => s + (h.baseStats?.[k] || 0) + (h.evStats?.[k] || 0), 0) + (h.evUnspent || 0);
+}
+
+export function applyGrowthPoints(h, points, maxNakedSum = 365) {
+  const gained = { auto: {}, ev: 0, capped: false, cap: maxNakedSum };
   if (typeof h.growthCounter !== 'number') h.growthCounter = 0;
   if (typeof h.evUnspent !== 'number') h.evUnspent = 0;
+
+  const curTotal = getHeroNakedSum(h);
+  const allowed = Math.max(0, Math.min(points, maxNakedSum - curTotal));
+  if (allowed <= 0 && curTotal >= maxNakedSum) {
+    gained.capped = true;
+    return gained;
+  }
 
   const evUsedTotal = () => STAT_KEYS.reduce((s, k) => s + (h.evStats[k] || 0), 0) + h.evUnspent;
   const autoRoom = k => Math.min(h.autoStatCap[k] - h.baseStats[k], 100 - (h.baseStats[k] + (h.evStats[k] || 0)));
 
-  for (let i = 0; i < points; i++) {
+  for (let i = 0; i < allowed; i++) {
     const availAuto = STAT_KEYS.filter(k => autoRoom(k) > 0);
     const canEv = evUsedTotal() < h.evCap;
     if (availAuto.length === 0 && !canEv) break;
