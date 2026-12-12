@@ -51,15 +51,77 @@ export class VfxManager {
     ctx.save();
 
     if (fx.shape === 'slash') {
+      const ang = Math.atan2(fx.y2 - fx.y1, fx.x2 - fx.x1);
       ctx.translate(fx.x2, fx.y2 - 8);
-      ctx.rotate(-0.4 + p * 0.35);
+      ctx.rotate(ang + (-0.55 + p * 0.75));
+      const a = Math.sin(p * Math.PI);
+      ctx.globalAlpha = a;
+      // Outer colored blade arc
       ctx.strokeStyle = fx.color;
-      ctx.globalAlpha = Math.sin(p * Math.PI);
-      ctx.lineWidth = (5 - p * 3) * s;
+      ctx.lineWidth = (9 - p * 5) * s;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(0, 0, 26 * s, -Math.PI * 0.65, Math.PI * 0.25);
+      ctx.arc(0, 0, 28 * s, -Math.PI * 0.62, Math.PI * 0.35);
       ctx.stroke();
+      // Bright white hot edge core
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = (3.5 - p * 2) * s;
+      ctx.beginPath();
+      ctx.arc(0, 0, 28 * s, -Math.PI * 0.52, Math.PI * 0.25);
+      ctx.stroke();
+    } else if (fx.shape === 'crescent_wave') {
+      // True flying wide crescent sword-aura (新月斬 / 橫掃千軍 / 裂焰重斬)
+      const ang = Math.atan2(fx.y2 - fx.y1, fx.x2 - fx.x1);
+      const travel = Math.min(1, p * 1.25);
+      const cx = fx.x1 + (fx.x2 - fx.x1) * (0.25 + travel * 0.95);
+      const cy = fx.y1 + (fx.y2 - fx.y1) * (0.25 + travel * 0.95) - 10;
+      const r = (34 + p * 18) * s;
+      ctx.translate(cx, cy);
+      ctx.rotate(ang);
+      ctx.globalAlpha = Math.sin(Math.min(1, p) * Math.PI);
+      // Outer glowing aura crescent
+      ctx.fillStyle = fx.color;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, -Math.PI * 0.48, Math.PI * 0.48, false);
+      ctx.arc(-10 * s, 0, r * 0.86, Math.PI * 0.45, -Math.PI * 0.45, true);
+      ctx.closePath();
+      ctx.fill();
+      // Razor-sharp white inner crescent core
+      ctx.fillStyle = '#fffbe6';
+      ctx.beginPath();
+      ctx.arc(2 * s, 0, r * 0.92, -Math.PI * 0.40, Math.PI * 0.40, false);
+      ctx.arc(-5 * s, 0, r * 0.84, Math.PI * 0.38, -Math.PI * 0.38, true);
+      ctx.closePath();
+      ctx.fill();
+      // Trailing slash sparks
+      for (let i = -2; i <= 2; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#ffd666' : '#ffffff';
+        ctx.beginPath();
+        ctx.arc((-14 - p * 16) * s, i * 11 * s, (3.2 - p * 2.2) * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (fx.shape === 'dust_puff') {
+      ctx.globalAlpha = alpha * 0.58;
+      ctx.fillStyle = fx.color || '#d9cbb3';
+      for (let i = 0; i < 3; i++) {
+        const ox = (i - 1) * (6 + p * 10);
+        const oy = 10 - p * 7 + (i % 2) * 3;
+        ctx.beginPath();
+        ctx.arc(fx.x2 + ox, fx.y2 + oy, (4.5 - p * 2.5) * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (fx.shape === 'ko_burst') {
+      ctx.globalAlpha = alpha;
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 + 0.3;
+        const d = (8 + p * 34) * s;
+        const px = fx.x2 + Math.cos(a) * d;
+        const py = fx.y2 - 6 + Math.sin(a) * d * 0.72 - p * 10;
+        ctx.fillStyle = i % 2 === 0 ? fx.color : '#fffbe6';
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(1, (4.5 - p * 3.5) * s), 0, Math.PI * 2);
+        ctx.fill();
+      }
     } else if (fx.shape === 'cross_slash') {
       ctx.translate(fx.x2, fx.y2 - 8);
       ctx.strokeStyle = fx.color;

@@ -242,10 +242,18 @@ function renderHelmet(a) {
   return '';
 }
 
-function renderWeapon(a) {
+function renderWeapon(a, pose = 'idle') {
+  // Pose transforms for weapon layer: idle | guard | charge | attack
   if (a.weaponType === 'polearm') {
+    const tf = pose === 'charge'
+      ? 'translate(-12, -8) rotate(-38 88 68)'
+      : pose === 'attack'
+        ? 'translate(16, 4) rotate(52 88 68)'
+        : pose === 'guard'
+          ? 'translate(-6, 6) rotate(-18 88 68)'
+          : '';
     return `
-      <g>
+      <g ${tf ? `transform="${tf}"` : ''}>
         <line x1="92" y1="22" x2="86" y2="114" stroke="#6b4423" stroke-width="4" stroke-linecap="round"/>
         <polygon points="92,10 99,28 85,28" fill="#cbd5dc" stroke="#2b1e14" stroke-width="2.4"/>
         <rect x="86" y="27" width="12" height="4" rx="1" fill="#d4a853" stroke="#2b1e14" stroke-width="1.6"/>
@@ -253,8 +261,20 @@ function renderWeapon(a) {
     `;
   }
   if (a.weaponType === 'greatsword') {
+    // Charge: sword pulled high & back behind shoulder (新月斬集氣!); Attack: wide downward cleave; Guard: braced forward
+    const tf = pose === 'charge'
+      ? 'translate(42, 42) rotate(-66)'
+      : pose === 'attack'
+        ? 'translate(102, 74) rotate(72)'
+        : pose === 'guard'
+          ? 'translate(82, 54) rotate(-18)'
+          : 'translate(86, 48) rotate(12)';
+    const glow = pose === 'charge'
+      ? `<rect x="0" y="-21" width="13" height="48" rx="4" fill="rgba(255,214,102,0.55)"/>`
+      : '';
     return `
-      <g transform="translate(86, 48) rotate(12)">
+      <g transform="${tf}">
+        ${glow}
         <rect x="2" y="-18" width="9" height="44" rx="2" fill="#c7d1d9" stroke="#2b1e14" stroke-width="2.5"/>
         <rect x="-4" y="25" width="21" height="6" rx="2" fill="#c99e46" stroke="#2b1e14" stroke-width="2"/>
         <rect x="4" y="31" width="5" height="12" fill="#593c24" stroke="#2b1e14" stroke-width="2"/>
@@ -262,69 +282,119 @@ function renderWeapon(a) {
     `;
   }
   if (a.weaponType === 'shield_sword') {
+    const tf = pose === 'guard'
+      ? 'translate(5, -6) scale(1.12)'
+      : pose === 'charge'
+        ? 'translate(-10, -4) rotate(-20 94 80)'
+        : pose === 'attack'
+          ? 'translate(14, 2) rotate(18 94 80)'
+          : '';
     return `
-      <g>
+      <g ${tf ? `transform="${tf}"` : ''}>
         <path d="M84 68 L104 68 L104 88 Q94 100 84 88 Z" fill="#7c8791" stroke="#2b1e14" stroke-width="2.6"/>
         <path d="M94 72 L94 92 M87 80 L101 80" stroke="#d4a853" stroke-width="2.4"/>
       </g>
     `;
   }
   if (a.weaponType === 'dagger') {
+    const tf = pose === 'charge'
+      ? 'translate(56, 62) rotate(-55)'
+      : pose === 'attack'
+        ? 'translate(102, 74) rotate(78)'
+        : pose === 'guard'
+          ? 'translate(82, 66) rotate(-14)'
+          : 'translate(84, 72) rotate(28)';
     return `
-      <g transform="translate(84, 72) rotate(28)">
+      <g transform="${tf}">
         <polygon points="4,-14 10,8 0,8" fill="#cbd5dc" stroke="#2b1e14" stroke-width="2.2"/>
         <rect x="2" y="8" width="6" height="10" fill="#4f3622" stroke="#2b1e14" stroke-width="2"/>
       </g>
     `;
   }
   if (a.weaponType === 'bow') {
+    if (pose === 'charge') {
+      return `
+        <g transform="translate(6, -4)">
+          <path d="M86 50 Q108 76 86 102" fill="none" stroke="#7d522d" stroke-width="4" stroke-linecap="round"/>
+          <path d="M86 50 L74 76 L86 102" fill="none" stroke="#ffe58f" stroke-width="2"/>
+          <line x1="74" y1="76" x2="112" y2="76" stroke="#ffd666" stroke-width="3" stroke-linecap="round"/>
+          <polygon points="116,76 107,71 107,81" fill="#fffbe6"/>
+        </g>
+      `;
+    }
+    const tf = pose === 'attack' ? 'translate(8, -3) rotate(10 92 76)' : pose === 'guard' ? 'translate(-4, 4)' : '';
     return `
-      <g>
+      <g ${tf ? `transform="${tf}"` : ''}>
         <path d="M86 50 Q106 76 86 102" fill="none" stroke="#7d522d" stroke-width="4" stroke-linecap="round"/>
         <line x1="86" y1="50" x2="86" y2="102" stroke="#e5dcc5" stroke-width="1.5"/>
       </g>
     `;
   }
   if (a.weaponType === 'staff') {
+    const tf = pose === 'charge'
+      ? 'translate(-4, -18) rotate(-22 90 74)'
+      : pose === 'attack'
+        ? 'translate(10, -4) rotate(28 90 74)'
+        : pose === 'guard'
+          ? 'translate(-6, 4) rotate(-8 90 74)'
+          : '';
+    const orbR = pose === 'charge' ? 11 : 8;
+    const orbGlow = pose === 'charge'
+      ? `<circle cx="92" cy="34" r="16" fill="rgba(179,127,235,0.45)"/>`
+      : '';
     return `
-      <g>
+      <g ${tf ? `transform="${tf}"` : ''}>
+        ${orbGlow}
         <line x1="92" y1="36" x2="88" y2="112" stroke="#6b4423" stroke-width="4.5" stroke-linecap="round"/>
-        <circle cx="92" cy="34" r="8" fill="#6bc4ff" stroke="#2b1e14" stroke-width="2.4"/>
-        <circle cx="94" cy="32" r="2.5" fill="#ffffff"/>
+        <circle cx="92" cy="34" r="${orbR}" fill="${pose === 'charge' ? '#d3adf7' : '#6bc4ff'}" stroke="#2b1e14" stroke-width="2.4"/>
+        <circle cx="94" cy="32" r="2.8" fill="#ffffff"/>
       </g>
     `;
   }
   // mace / holy scepter
+  const tf = pose === 'charge' ? 'translate(-6, -12) rotate(-32 90 78)' : pose === 'attack' ? 'translate(10, 2) rotate(36 90 78)' : '';
   return `
-    <g>
+    <g ${tf ? `transform="${tf}"` : ''}>
       <line x1="91" y1="50" x2="88" y2="106" stroke="#6b4423" stroke-width="4" stroke-linecap="round"/>
       <circle cx="91" cy="48" r="8" fill="#e6b85c" stroke="#2b1e14" stroke-width="2.4"/>
     </g>
   `;
 }
 
-export function renderPaperDollDataUrl(appearance) {
+export function renderPaperDollDataUrl(appearance, pose = 'idle') {
   const a = appearance;
+  const bodyShift = pose === 'guard' ? 'transform="translate(0, 3)"' : (pose === 'charge' ? 'transform="translate(-3, 2)"' : '');
   const svg = `
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
       <!-- Ground Shadow -->
       <ellipse cx="64" cy="117" rx="24" ry="6" fill="rgba(0,0,0,0.22)"/>
-      <!-- Layer 1: Back Hair -->
-      ${renderBackHair(a)}
-      <!-- Layer 2-3: Body & Armor -->
-      ${renderArmorBody(a)}
-      <!-- Neck -->
-      <rect x="58" y="60" width="12" height="10" fill="${a.skin.shade}"/>
-      <!-- Layer 4: Head & Face -->
-      <circle cx="64" cy="48" r="21" fill="${a.skin.base}" stroke="#2b1e14" stroke-width="3"/>
-      ${renderEyesAndFace(a)}
-      <!-- Layer 5: Front Hair -->
-      ${renderFrontHair(a)}
-      <!-- Layer 6: Helmet -->
-      ${renderHelmet(a)}
-      <!-- Layer 7: Held Weapon -->
-      ${renderWeapon(a)}
+      <g ${bodyShift}>
+        <!-- Layer 1: Back Hair -->
+        ${renderBackHair(a)}
+        <!-- Layer 2-3: Body & Armor -->
+        ${renderArmorBody(a)}
+        <!-- Neck -->
+        <rect x="58" y="60" width="12" height="10" fill="${a.skin.shade}"/>
+        <!-- Layer 4: Head & Face -->
+        <circle cx="64" cy="48" r="21" fill="${a.skin.base}" stroke="#2b1e14" stroke-width="3"/>
+        ${renderEyesAndFace(a)}
+        <!-- Layer 5: Front Hair -->
+        ${renderFrontHair(a)}
+        <!-- Layer 6: Helmet -->
+        ${renderHelmet(a)}
+      </g>
+      <!-- Layer 7: Held Weapon (Pose-Aware) -->
+      ${renderWeapon(a, pose)}
     </svg>
   `.trim();
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+export function renderPaperDollPoses(appearance) {
+  return {
+    idle: renderPaperDollDataUrl(appearance, 'idle'),
+    guard: renderPaperDollDataUrl(appearance, 'guard'),
+    charge: renderPaperDollDataUrl(appearance, 'charge'),
+    attack: renderPaperDollDataUrl(appearance, 'attack'),
+  };
 }

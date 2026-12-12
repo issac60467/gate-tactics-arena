@@ -1983,11 +1983,17 @@ export class BattleSession {
         isRanged,
       });
 
-      // Pick VFX template from the 10 foundational shapes
+      // Pick VFX template (including flying crescent sword-aura for 新月斬/橫掃千軍/裂焰重斬)
       let vfxShape = 'slash';
       let vfxColor = '#fff3c4';
-      if (skill.aoe_radius > 0 || skill.stagger || skill.radius) { vfxShape = 'shockwave'; vfxColor = isSpell ? '#ff7a45' : '#ffa940'; }
-      else if (skill.arc) { vfxShape = 'arrow_arc'; vfxColor = isSpell ? '#95de64' : '#ffd666'; }
+      if (skill.id === 'sk_401_3' || skill.id === 'sk_401_4' || skill.id === 'sk_418_3') {
+        vfxShape = 'crescent_wave'; vfxColor = '#ffd666';
+      } else if (skill.id === 'sk_419_1') {
+        vfxShape = 'crescent_wave'; vfxColor = '#ff7a45';
+      } else if (skill.id === 'sk_418_2') {
+        vfxShape = 'impact_drop'; vfxColor = '#ff9c6e';
+      } else if (skill.aoe_radius > 0 || skill.stagger || skill.radius) { vfxShape = 'shockwave'; vfxColor = isSpell ? '#ff7a45' : '#ffa940'; }
+      else if (skill.arc || (isRanged && !isSpell)) { vfxShape = 'arrow_arc'; vfxColor = isSpell ? '#95de64' : '#ffd666'; }
       else if (isSpell) { vfxShape = 'orb_bolt'; vfxColor = '#91d5ff'; }
       else if (skill.poison_stacks) { vfxShape = 'thrust'; vfxColor = '#b37feb'; }
       else if (skill.id === 'e_scissor_cross') { vfxShape = 'cross_slash'; vfxColor = '#ff7875'; }

@@ -56,7 +56,7 @@ import {
   mutateHexMap,
   offsetToCube,
 } from './hex_engine.js';
-import { generateHumanAppearance, renderPaperDollDataUrl } from './paperdoll.js';
+import { generateHumanAppearance, renderPaperDollDataUrl, renderPaperDollPoses } from './paperdoll.js';
 import {
   CORE_KEYSTONES,
   MILESTONE_THRESHOLDS,
@@ -193,7 +193,11 @@ const visualState = new Map(); // unitId -> { x, y, faceRight, hopY, tilt, lunge
 const vfx = new VfxManager();
 let currentAnim = null;
 let screenShakeFrames = 0;
+let hitStopFrames = 0;
 let turnWaitFrames = 0;
+let koGhosts = [];
+const visualCtb = new Map();
+let ctbGlide = null;
 let rafId = null;
 let bgIntervalId = null;
 
@@ -2402,10 +2406,18 @@ async function startNodeBattle(node) {
 
 function initVisualStates() {
   visualState.clear();
+  visualCtb.clear();
+  koGhosts = [];
+  ctbGlide = null;
+  hitStopFrames = 0;
   currentAnim = null;
   for (const u of battle.units) {
     const t = currentMap.tiles.get(coordKey(u.coord));
     const p = hexToPixel(u.col, u.row, t ? t.height : 0);
+    if (u.appearance) {
+      u.poseSprites = renderPaperDollPoses(u.appearance);
+      for (const url of Object.values(u.poseSprites)) preloadSprite(url);
+    }
     visualState.set(u.id, {
       x: p.x,
       y: p.y,
@@ -2415,8 +2427,12 @@ function initVisualStates() {
       lungeX: 0,
       lungeY: 0,
       hitFlash: 0,
+      pose: 'idle',
+      trailHp: u.hp,
+      wasAlive: u.alive,
       phase: Math.random() * Math.PI * 2,
     });
+    visualCtb.set(u.id, u.ctb);
   }
 }
 
@@ -2484,13 +2500,84 @@ function startRenderLoop() {
   rafId = requestAnimationFrame(tick);
 }
 
+function updateCtbTokenPositions() {
+  if (!battle || !ctbTrackTokensEl) return;
+  ctbTrackTokensEl.querySelectorAll('.ctb-token').forEach(el => {
+    const uid = el.dataset.uid;
+    const cVal = visualCtb.has(uid) ? visualCtb.get(uid) : (battle.getUnit(uid)?.ctb ?? 1000);
+    const pct = Math.max(0, Math.min(100, ((1120 - cVal) / 1120) * 100));
+    el.style.left = `${pct.toFixed(1)}%`;
+  });
+}
+
 function updateBattleAndAnimations() {
   if (!battle) return;
 
-  // Decay hit flashes & screen shake
+  // Hit-Stop freeze frames on heavy/crit impact for tactile weight
+  if (hitStopFrames > 0) {
+    hitStopFrames--;
+    if (screenShakeFrames > 0) screenShakeFrames--;
+    return;
+  }
+
+  // Decay hit flashes, screen shake, HP damage trails, and detect newly KO'd units
   if (screenShakeFrames > 0) screenShakeFrames--;
-  for (const vs of visualState.values()) {
+  for (const u of battle.units) {
+    const vs = visualState.get(u.id);
+    if (!vs) continue;
     if (vs.hitFlash > 0) vs.hitFlash--;
+    if (typeof vs.trailHp !== 'number') vs.trailHp = u.hp;
+    vs.trailHp += (u.hp - vs.trailHp) * 0.10;
+    if (Math.abs(vs.trailHp - u.hp) < 0.8) vs.trailHp = u.hp;
+    if (vs.wasAlive && !u.alive) {
+      vs.wasAlive = false;
+      koGhosts.push({
+        sprite: u.sprite,
+        x: vs.x,
+        y: vs.y,
+        boss: !!u.boss,
+        faceRight: vs.faceRight,
+        vx: vs.faceRight ? -1.4 : 1.4,
+        vy: -1.6,
+        ttl: 24,
+        maxTtl: 24,
+      });
+      vfx.spawn({ shape: 'ko_burst', x1: vs.x, y1: vs.y, x2: vs.x, y2: vs.y, color: u.faction === 'ally' ? '#ffd666' : '#ff7875', size: u.boss ? 1.5 : 1.0, duration: 22 });
+    }
+    // Smoothly catch up visualCtb when not in dedicated pre-turn glide (e.g. stagger/pull shifts)
+    if (!ctbGlide) {
+      const cur = visualCtb.has(u.id) ? visualCtb.get(u.id) : u.ctb;
+      const next = cur + (u.ctb - cur) * 0.22;
+      visualCtb.set(u.id, Math.abs(next - u.ctb) < 1.5 ? u.ctb : next);
+    }
+  }
+  if (!ctbGlide) updateCtbTokenPositions();
+
+  // Advance KO dissolve ghosts
+  for (const g of koGhosts) {
+    g.x += g.vx * speedMult;
+    g.y += g.vy * speedMult;
+    g.vy += 0.14 * speedMult;
+    g.ttl -= speedMult;
+  }
+  koGhosts = koGhosts.filter(g => g.ttl > 0);
+
+  // Smooth CTB Glide between turns so portraits visibly race to the finish line
+  if (ctbGlide) {
+    ctbGlide.progress = Math.min(1, ctbGlide.progress + ctbGlide.speed * speedMult);
+    const e = 1 - Math.pow(1 - ctbGlide.progress, 2); // easeOutQuad
+    for (const [uid, pair] of ctbGlide.targets.entries()) {
+      visualCtb.set(uid, pair.from + (pair.to - pair.from) * e);
+    }
+    updateCtbTokenPositions();
+    if (ctbGlide.progress >= 1) {
+      ctbGlide = null;
+      battle.stepTurn();
+      syncPanels();
+      turnWaitFrames = 8;
+      if (battle.winner) onBattleFinished();
+    }
+    return;
   }
 
   // Advance active animation if any
@@ -2504,36 +2591,67 @@ function updateBattleAndAnimations() {
       const exact = clamped * segs;
       const idx = Math.min(segs - 1, Math.floor(exact));
       const localT = exact - idx;
+      if (idx > (currentAnim.lastIdx || 0)) {
+        currentAnim.lastIdx = idx;
+        const stepPt = currentAnim.points[idx];
+        vfx.spawn({ shape: 'dust_puff', x1: stepPt.x, y1: stepPt.y, x2: stepPt.x, y2: stepPt.y, color: '#d8cbb4', size: 0.9, duration: 14 });
+      }
       const a = currentAnim.points[idx];
       const b = currentAnim.points[idx + 1];
       vs.x = a.x + (b.x - a.x) * localT;
       vs.y = a.y + (b.y - a.y) * localT;
       if (Math.abs(b.x - a.x) > 1) vs.faceRight = b.x > a.x;
-      // Physical walk/hop arc + gentle body sway
-      vs.hopY = -Math.sin(localT * Math.PI) * 11;
-      vs.tilt = Math.sin(localT * Math.PI * 2) * 0.11;
+      // Snappy hop-walk arc + directional forward lean
+      vs.hopY = -Math.sin(localT * Math.PI) * 14;
+      vs.tilt = (vs.faceRight ? 0.08 : -0.08) + Math.sin(localT * Math.PI * 2) * 0.11;
       if (currentAnim.progress >= 1) {
         const end = currentAnim.points[segs];
         vs.x = end.x;
         vs.y = end.y;
         vs.hopY = 0;
         vs.tilt = 0;
+        vfx.spawn({ shape: 'dust_puff', x1: end.x, y1: end.y, x2: end.x, y2: end.y, color: '#d8cbb4', size: 1.0, duration: 14 });
         currentAnim = null;
       }
       return;
     }
 
     if (currentAnim.type === 'lunge' && vs) {
+      // 3-Stage Attack: 0..0.30 Windup (pull back + charge pose) -> 0.30..0.65 Strike (explosive lunge + attack pose) -> 0.65..1.0 Recover
       const t = Math.min(1, currentAnim.progress);
-      const pulse = Math.sin(t * Math.PI); // 0 -> 1 -> 0
-      vs.lungeX = currentAnim.dx * pulse;
-      vs.lungeY = currentAnim.dy * pulse;
-      vs.hopY = -pulse * (currentAnim.isRanged ? 8 : 5);
       if (Math.abs(currentAnim.dx) > 1) vs.faceRight = currentAnim.dx > 0;
+      const dirSign = vs.faceRight ? 1 : -1;
+      if (t < 0.30) {
+        const p = t / 0.30;
+        const back = -0.32 * Math.sin(p * Math.PI * 0.5);
+        vs.lungeX = currentAnim.dx * back;
+        vs.lungeY = currentAnim.dy * back;
+        vs.hopY = -p * 4;
+        vs.tilt = -0.14 * dirSign * p;
+        vs.pose = 'charge';
+      } else if (t < 0.65) {
+        const p = (t - 0.30) / 0.35;
+        const fwd = -0.32 + 1.42 * Math.sin(p * Math.PI * 0.5);
+        vs.lungeX = currentAnim.dx * fwd;
+        vs.lungeY = currentAnim.dy * fwd;
+        vs.hopY = -Math.sin(p * Math.PI) * (currentAnim.isRanged ? 9 : 11);
+        vs.tilt = 0.18 * dirSign * Math.sin(p * Math.PI);
+        vs.pose = 'attack';
+      } else {
+        const p = (t - 0.65) / 0.35;
+        const rem = 1.10 * (1 - p);
+        vs.lungeX = currentAnim.dx * rem;
+        vs.lungeY = currentAnim.dy * rem;
+        vs.hopY = 0;
+        vs.tilt = 0.08 * dirSign * (1 - p);
+        vs.pose = p < 0.45 ? 'attack' : 'idle';
+      }
       if (currentAnim.progress >= 1) {
         vs.lungeX = 0;
         vs.lungeY = 0;
         vs.hopY = 0;
+        vs.tilt = 0;
+        vs.pose = 'idle';
         currentAnim = null;
       }
       return;
@@ -2544,9 +2662,11 @@ function updateBattleAndAnimations() {
       const recoil = Math.sin(t * Math.PI);
       vs.lungeX = currentAnim.rx * recoil;
       vs.lungeY = currentAnim.ry * recoil;
+      vs.tilt = (currentAnim.rx >= 0 ? 0.16 : -0.16) * recoil;
       if (currentAnim.progress >= 1) {
         vs.lungeX = 0;
         vs.lungeY = 0;
+        vs.tilt = 0;
         currentAnim = null;
       }
       return;
@@ -2601,9 +2721,12 @@ function updateBattleAndAnimations() {
       const ft = currentMap.tiles.get(coordKey(offsetToCube(ev.fromCol, ev.fromRow)));
       const fp = hexToPixel(ev.fromCol, ev.fromRow, ft ? ft.height : 0);
       const ang = vs ? Math.atan2(vs.y - fp.y, vs.x - fp.x) : 0;
-      if (vs) vs.hitFlash = 8;
-      if (ev.shake) screenShakeFrames = 8;
-      currentAnim = { type: 'hit', unitId: ev.unitId, rx: Math.cos(ang) * 12, ry: Math.sin(ang) * 12, progress: 0, speed: 0.22 };
+      if (vs) vs.hitFlash = 9;
+      if (ev.shake) {
+        screenShakeFrames = 10;
+        hitStopFrames = 4; // ~65ms tactile hit-stop on crit/heavy strike
+      }
+      currentAnim = { type: 'hit', unitId: ev.unitId, rx: Math.cos(ang) * 14, ry: Math.sin(ang) * 14, progress: 0, speed: 0.20 };
       return;
     }
     if (ev.type === 'knockback') {
@@ -2622,15 +2745,35 @@ function updateBattleAndAnimations() {
     }
   }
 
-  // If no animation running & battle is active, step next turn after a brief natural beat
+  // If no animation running & battle is active, smoothly glide CTB portraits to the next actor before stepping!
   if (isRunning && !battle.winner) {
     if (turnWaitFrames > 0) {
       turnWaitFrames -= speedMult;
       return;
     }
+    const alive = battle.units.filter(u => u.alive);
+    if (alive.length > 0) {
+      let minTicks = Infinity;
+      for (const u of alive) {
+        const spd = Math.max(40, u.derived?.ctb_speed || 150);
+        const ticks = Math.max(0, u.ctb) / spd;
+        if (ticks < minTicks) minTicks = ticks;
+      }
+      if (minTicks > 0.02 && isFinite(minTicks)) {
+        const targets = new Map();
+        for (const u of alive) {
+          const spd = Math.max(40, u.derived?.ctb_speed || 150);
+          const from = visualCtb.has(u.id) ? visualCtb.get(u.id) : u.ctb;
+          const to = Math.max(0, u.ctb - spd * minTicks);
+          targets.set(u.id, { from, to });
+        }
+        ctbGlide = { progress: 0, speed: 0.055, targets };
+        return;
+      }
+    }
     battle.stepTurn();
     syncPanels();
-    turnWaitFrames = 12;
+    turnWaitFrames = 8;
     if (battle.winner) {
       onBattleFinished();
     }
@@ -2848,7 +2991,8 @@ function syncPanels() {
     .filter(u => u.alive)
     .sort((a, b) => b.ctb - a.ctb);
   ctbTrackTokensEl.innerHTML = aliveSorted.map((u, idx) => {
-    const pct = Math.max(0, Math.min(100, ((1120 - u.ctb) / 1120) * 100));
+    const cVal = visualCtb.has(u.id) ? visualCtb.get(u.id) : u.ctb;
+    const pct = Math.max(0, Math.min(100, ((1120 - cVal) / 1120) * 100));
     const isAct = u.id === battle.activeUnitId && isRunning;
     const ck = getUnitCastKind(u);
     const badgeHtml = ck === 'charge'
@@ -3217,7 +3361,11 @@ function draw(now = performance.now()) {
       ctx.restore();
     }
 
-    const img = spriteCache.get(u.sprite);
+    const activePose = (vs.pose && vs.pose !== 'idle')
+      ? vs.pose
+      : (castKind ? 'charge' : ((u.stance === 'guard' || u.stance === 'deflect') ? 'guard' : 'idle'));
+    const spriteUrl = (u.poseSprites && u.poseSprites[activePose]) ? u.poseSprites[activePose] : u.sprite;
+    const img = spriteCache.get(spriteUrl) || spriteCache.get(u.sprite);
     const size = u.boss ? 84 : 64;
     if (img && img.complete && img.naturalWidth > 0) {
       // Subtle idle breathing (+ power-gathering tremor when charging!)
@@ -3270,28 +3418,59 @@ function draw(now = performance.now()) {
       ctx.restore();
     }
 
-    // Crisp HP bar
+    // Crisp HP bar with warm-white Damage Trail
     const bw = u.boss ? 48 : 38;
+    const trailW = Math.round((bw * Math.max(u.hp, vs.trailHp ?? u.hp)) / u.maxHp);
+    const curW = Math.round((bw * u.hp) / u.maxHp);
     ctx.fillStyle = '#111';
     ctx.fillRect(x - bw / 2 - 1, y + 16, bw + 2, 6);
+    if (trailW > curW) {
+      ctx.fillStyle = '#ffe58f';
+      ctx.fillRect(x - bw / 2, y + 17, trailW, 4);
+    }
     ctx.fillStyle = u.faction === 'ally' ? '#5ed46b' : '#e35b5b';
-    ctx.fillRect(x - bw / 2, y + 17, Math.round((bw * u.hp) / u.maxHp), 4);
+    ctx.fillRect(x - bw / 2, y + 17, curW, 4);
   }
 
-  // Render 10-template VFX layer (#2)
+  // Render KO Dissolve Ghosts (knockback + flash + fade instead of instant vanish)
+  for (const g of koGhosts) {
+    const img = spriteCache.get(g.sprite);
+    if (!img || !img.complete || img.naturalWidth === 0) continue;
+    const p = Math.max(0, g.ttl / g.maxTtl);
+    const size = (g.boss ? 84 : 64) * (0.72 + 0.28 * p);
+    ctx.save();
+    ctx.translate(g.x, g.y + 8);
+    ctx.rotate((g.faceRight ? -0.45 : 0.45) * (1 - p));
+    ctx.scale(g.faceRight ? 1 : -1, 1);
+    ctx.globalAlpha = p * 0.92;
+    if (p > 0.65) ctx.filter = 'brightness(2.5)';
+    ctx.drawImage(img, -size / 2, -size + 12, size, size);
+    ctx.restore();
+  }
+
+  // Render VFX layer
   vfx.updateAndDraw(ctx, speedMult);
 
-  // Floating combat popups
+  // Floating combat popups (punchy elastic scale for crits & big hits!)
   for (const pop of battle.popups) {
     const t = currentMap.tiles.get(coordKey(offsetToCube(pop.col, pop.row)));
     const { x, y } = hexToPixel(pop.col, pop.row, t ? t.height : 0);
-    ctx.font = 'bold 14px "Microsoft JhengHei", sans-serif';
+    const isBig = pop.text.includes('暴擊') || pop.text.includes('!') || pop.text.includes('！');
+    const age = 34 - pop.ttl;
+    const scale = isBig
+      ? (age < 5 ? 1.48 - age * 0.06 : 1.18)
+      : (age < 4 ? 1.18 - age * 0.045 : 1.0);
+    ctx.save();
+    ctx.translate(x, y - 34 - age * 0.72);
+    ctx.scale(scale, scale);
+    ctx.font = `bold ${isBig ? 16 : 13.5}px "Microsoft JhengHei", sans-serif`;
     ctx.textAlign = 'center';
     ctx.strokeStyle = '#111';
-    ctx.lineWidth = 3;
-    ctx.strokeText(pop.text, x, y - 32 - (34 - pop.ttl) * 0.7);
+    ctx.lineWidth = isBig ? 3.8 : 3;
+    ctx.strokeText(pop.text, 0, 0);
     ctx.fillStyle = pop.color;
-    ctx.fillText(pop.text, x, y - 32 - (34 - pop.ttl) * 0.7);
+    ctx.fillText(pop.text, 0, 0);
+    ctx.restore();
     pop.ttl--;
   }
   battle.popups = battle.popups.filter(p => p.ttl > 0);
