@@ -304,6 +304,11 @@ function hydrateSavedHero(h) {
     equipment: cleanEq,
     sprite: renderPaperDollDataUrl(app),
   };
+  // v0.9.6: Keystone milestones moved to 150 / 250 / 330 -> auto-unequip surplus keystones (refund slot)
+  if (Array.isArray(hero.keystones)) {
+    const maxKs = getUnlockedKeystoneSlots(hero);
+    if (hero.keystones.length > maxKs) hero.keystones = hero.keystones.slice(0, maxKs);
+  }
   refreshHeroStats(hero, false);
   return hero;
 }
@@ -3578,7 +3583,7 @@ function renderCodexDynamicTab(tab) {
     ).join('');
     bodyEl.innerHTML = `
       <div class="codex-section">
-        <h4>核心天賦盤（全 21 顆｜槽位解鎖：裸體總和 80 / 170 / 260）</h4>
+        <h4>核心天賦盤（全 21 顆｜槽位解鎖：裸體總和 150 / 250 / 330；第 3 顆為 S 級專屬終局特權）</h4>
         <div style="font-size:12px;margin-bottom:6px;">依角色前三高裸體素質自動浮現候選天賦，可在公會免費切換。</div>
         ${ksList}
       </div>

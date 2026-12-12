@@ -1,7 +1,7 @@
 /**
  * Gate Tactics Arena — Expanded Skill Library & 21 Core Keystones (docs/skills/401-423)
  * Pure 0-Token data & helper functions for Skillbook loadouts (up to 5 active skills)
- * and 80 / 170 / 260 Milestone Keystones.
+ * and 150 / 250 / 330 Milestone Keystones.
  */
 
 export const SKILL_LIBRARY = [
@@ -96,7 +96,7 @@ export function applySkillBranches(skill, selectedBranchIds = []) {
   return copy;
 }
 
-export const MILESTONE_THRESHOLDS = [80, 170, 260];
+export const MILESTONE_THRESHOLDS = [150, 250, 330];
 
 export function getHeroNakedSum(h) {
   const keys = ['STR', 'AGI', 'CON', 'PER', 'MAG', 'CHA'];
