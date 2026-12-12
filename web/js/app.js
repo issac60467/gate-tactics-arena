@@ -35,7 +35,7 @@ import {
   isSkillUsableWithWeapon,
   applyGrowthPoints,
   getFloorNakedCap,
-  getHeroNakedSum,
+  getHeroGrowthSum,
   buildBehaviorPresetGambits,
   buildDefaultGambits,
   computeCombatStats,
@@ -1542,7 +1542,7 @@ document.getElementById('btnCampGambit').addEventListener('click', () => {
 document.getElementById('btnCampFruit').addEventListener('click', () => {
   if (runBag.fruits <= 0) return;
   const cap = getFloorNakedCap(1, 1);
-  const h = playerSquad.find(u => getHeroNakedSum(u) < cap) || playerSquad[0];
+  const h = playerSquad.find(u => getHeroGrowthSum(u) < cap) || playerSquad[0];
   const g = applyGrowthPoints(h, 3, cap);
   const res = document.getElementById('campResult');
   res.style.display = 'block';
@@ -3397,7 +3397,7 @@ function renderBagModal() {
       eatBtn.addEventListener('click', () => {
         if (runBag.fruits <= 0 || playerSquad.length === 0) return;
         const cap = getFloorNakedCap(1, 1);
-        const h = playerSquad.find(u => getHeroNakedSum(u) < cap) || playerSquad[0];
+        const h = playerSquad.find(u => getHeroGrowthSum(u) < cap) || playerSquad[0];
         const g = applyGrowthPoints(h, 3, cap);
         if (g.capped) {
           alert(`全隊皆已達本層裸體總和上限（${cap}），靈果將保留在背包內待帶回公會給新人或深層使用！`);
