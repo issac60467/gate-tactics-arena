@@ -2428,8 +2428,9 @@ function initVisualStates() {
       lungeY: 0,
       hitFlash: 0,
       pose: 'idle',
+      displayHp: u.hp,
+      displayAlive: u.alive,
       trailHp: u.hp,
-      wasAlive: u.alive,
       phase: Math.random() * Math.PI * 2,
     });
     visualCtb.set(u.id, u.ctb);
@@ -2474,6 +2475,7 @@ function startBattleLoop() {
       } else if (vs && t) {
         const p = hexToPixel(u.col, u.row, t.height);
         vs.x = p.x; vs.y = p.y; vs.hopY = 0; vs.lungeX = 0; vs.lungeY = 0;
+        vs.displayHp = u.hp; vs.displayAlive = u.alive; vs.trailHp = u.hp;
       }
     }
     syncPanels();
@@ -2510,6 +2512,33 @@ function updateCtbTokenPositions() {
   });
 }
 
+function triggerVisualKo(u, vs) {
+  if (!u || !vs || !vs.displayAlive) return;
+  vs.displayAlive = false;
+  vs.displayHp = 0;
+  koGhosts.push({
+    sprite: u.sprite,
+    x: vs.x,
+    y: vs.y,
+    boss: !!u.boss,
+    faceRight: vs.faceRight,
+    vx: vs.faceRight ? -1.5 : 1.5,
+    vy: -1.8,
+    ttl: 24,
+    maxTtl: 24,
+  });
+  vfx.spawn({
+    shape: 'ko_burst',
+    x1: vs.x,
+    y1: vs.y,
+    x2: vs.x,
+    y2: vs.y,
+    color: u.faction === 'ally' ? '#ffd666' : '#ff7875',
+    size: u.boss ? 1.5 : 1.0,
+    duration: 22,
+  });
+}
+
 function updateBattleAndAnimations() {
   if (!battle) return;
 
@@ -2520,30 +2549,17 @@ function updateBattleAndAnimations() {
     return;
   }
 
-  // Decay hit flashes, screen shake, HP damage trails, and detect newly KO'd units
+  // Decay hit flashes, screen shake, HP damage trails (tracks displayHp so HP drops ONLY on impact!)
   if (screenShakeFrames > 0) screenShakeFrames--;
   for (const u of battle.units) {
     const vs = visualState.get(u.id);
     if (!vs) continue;
     if (vs.hitFlash > 0) vs.hitFlash--;
-    if (typeof vs.trailHp !== 'number') vs.trailHp = u.hp;
-    vs.trailHp += (u.hp - vs.trailHp) * 0.10;
-    if (Math.abs(vs.trailHp - u.hp) < 0.8) vs.trailHp = u.hp;
-    if (vs.wasAlive && !u.alive) {
-      vs.wasAlive = false;
-      koGhosts.push({
-        sprite: u.sprite,
-        x: vs.x,
-        y: vs.y,
-        boss: !!u.boss,
-        faceRight: vs.faceRight,
-        vx: vs.faceRight ? -1.4 : 1.4,
-        vy: -1.6,
-        ttl: 24,
-        maxTtl: 24,
-      });
-      vfx.spawn({ shape: 'ko_burst', x1: vs.x, y1: vs.y, x2: vs.x, y2: vs.y, color: u.faction === 'ally' ? '#ffd666' : '#ff7875', size: u.boss ? 1.5 : 1.0, duration: 22 });
-    }
+    if (typeof vs.displayHp !== 'number') vs.displayHp = u.hp;
+    if (typeof vs.displayAlive !== 'boolean') vs.displayAlive = u.alive;
+    if (typeof vs.trailHp !== 'number') vs.trailHp = vs.displayHp;
+    vs.trailHp += (vs.displayHp - vs.trailHp) * 0.11;
+    if (Math.abs(vs.trailHp - vs.displayHp) < 0.8) vs.trailHp = vs.displayHp;
     // Smoothly catch up visualCtb when not in dedicated pre-turn glide (e.g. stagger/pull shifts)
     if (!ctbGlide) {
       const cur = visualCtb.has(u.id) ? visualCtb.get(u.id) : u.ctb;
@@ -2575,7 +2591,6 @@ function updateBattleAndAnimations() {
       battle.stepTurn();
       syncPanels();
       turnWaitFrames = 8;
-      if (battle.winner) onBattleFinished();
     }
     return;
   }
@@ -2688,14 +2703,25 @@ function updateBattleAndAnimations() {
     currentAnim = null;
   }
 
-  // Pull next animation from battle.animQueue (VFX events spawn non-blocking immediately)
-  while (battle.animQueue.length > 0 && battle.animQueue[0].type === 'vfx') {
+  // Pull next animation from battle.animQueue (vfx, popup, hp_sync fire in exact chronological order!)
+  while (battle.animQueue.length > 0 && (battle.animQueue[0].type === 'vfx' || battle.animQueue[0].type === 'popup' || battle.animQueue[0].type === 'hp_sync')) {
     const ev = battle.animQueue.shift();
-    const ft = currentMap.tiles.get(coordKey(offsetToCube(ev.fromCol, ev.fromRow)));
-    const tt = currentMap.tiles.get(coordKey(offsetToCube(ev.toCol, ev.toRow)));
-    const p1 = hexToPixel(ev.fromCol, ev.fromRow, ft ? ft.height : 0);
-    const p2 = hexToPixel(ev.toCol, ev.toRow, tt ? tt.height : 0);
-    vfx.spawn({ shape: ev.shape, x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, color: ev.color, size: ev.size });
+    if (ev.type === 'vfx') {
+      const ft = currentMap.tiles.get(coordKey(offsetToCube(ev.fromCol, ev.fromRow)));
+      const tt = currentMap.tiles.get(coordKey(offsetToCube(ev.toCol, ev.toRow)));
+      const p1 = hexToPixel(ev.fromCol, ev.fromRow, ft ? ft.height : 0);
+      const p2 = hexToPixel(ev.toCol, ev.toRow, tt ? tt.height : 0);
+      vfx.spawn({ shape: ev.shape, x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, color: ev.color, size: ev.size });
+    } else if (ev.type === 'popup') {
+      battle.popups.push({ col: ev.col, row: ev.row, text: ev.text, color: ev.color, ttl: 34 });
+    } else if (ev.type === 'hp_sync') {
+      const u = battle.getUnit(ev.unitId);
+      const vs = visualState.get(ev.unitId);
+      if (vs) {
+        vs.displayHp = ev.hp;
+        if (!ev.alive && vs.displayAlive) triggerVisualKo(u, vs);
+      }
+    }
   }
   if (battle.animQueue.length > 0) {
     const ev = battle.animQueue.shift();
@@ -2726,6 +2752,20 @@ function updateBattleAndAnimations() {
         screenShakeFrames = 10;
         hitStopFrames = 4; // ~65ms tactile hit-stop on crit/heavy strike
       }
+      // Frame-perfect sync: fire immediately-following popup & hp_sync on the exact impact frame!
+      while (battle.animQueue.length > 0 && (battle.animQueue[0].type === 'popup' || battle.animQueue[0].type === 'hp_sync')) {
+        const sub = battle.animQueue.shift();
+        if (sub.type === 'popup') {
+          battle.popups.push({ col: sub.col, row: sub.row, text: sub.text, color: sub.color, ttl: 34 });
+        } else if (sub.type === 'hp_sync') {
+          const su = battle.getUnit(sub.unitId);
+          const svs = visualState.get(sub.unitId);
+          if (svs) {
+            svs.displayHp = sub.hp;
+            if (!sub.alive && svs.displayAlive) triggerVisualKo(su, svs);
+          }
+        }
+      }
       currentAnim = { type: 'hit', unitId: ev.unitId, rx: Math.cos(ang) * 14, ry: Math.sin(ang) * 14, progress: 0, speed: 0.20 };
       return;
     }
@@ -2743,6 +2783,21 @@ function updateBattleAndAnimations() {
       };
       return;
     }
+  }
+
+  // Safety-net sync once all animations for this turn have finished
+  for (const u of battle.units) {
+    const vs = visualState.get(u.id);
+    if (!vs) continue;
+    if (vs.displayHp !== u.hp) vs.displayHp = u.hp;
+    if (vs.displayAlive && !u.alive) triggerVisualKo(u, vs);
+    else if (!vs.displayAlive && u.alive) vs.displayAlive = true;
+  }
+
+  // Wait for final KO dissolve animation before popping the Victory / Defeat modal!
+  if (isRunning && battle.winner) {
+    if (koGhosts.length === 0) onBattleFinished();
+    return;
   }
 
   // If no animation running & battle is active, smoothly glide CTB portraits to the next actor before stepping!
@@ -2774,9 +2829,6 @@ function updateBattleAndAnimations() {
     battle.stepTurn();
     syncPanels();
     turnWaitFrames = 8;
-    if (battle.winner) {
-      onBattleFinished();
-    }
   }
 }
 
@@ -3254,8 +3306,11 @@ function draw(now = performance.now()) {
     }
   }
 
-  // Draw Units sorted by visual Y for clean depth overlap
-  const aliveUnits = battle.units.filter(u => u.alive).sort((a, b) => {
+  // Draw Units sorted by visual Y for clean depth overlap (uses displayAlive so units don't vanish before hit lands!)
+  const aliveUnits = battle.units.filter(u => {
+    const vs = visualState.get(u.id);
+    return vs ? vs.displayAlive : u.alive;
+  }).sort((a, b) => {
     const va = visualState.get(a.id);
     const vb = visualState.get(b.id);
     return (va ? va.y : 0) - (vb ? vb.y : 0);
@@ -3418,10 +3473,11 @@ function draw(now = performance.now()) {
       ctx.restore();
     }
 
-    // Crisp HP bar with warm-white Damage Trail
+    // Crisp HP bar with warm-white Damage Trail (tracks displayHp so HP drops right on impact!)
     const bw = u.boss ? 48 : 38;
-    const trailW = Math.round((bw * Math.max(u.hp, vs.trailHp ?? u.hp)) / u.maxHp);
-    const curW = Math.round((bw * u.hp) / u.maxHp);
+    const shownHp = typeof vs.displayHp === 'number' ? vs.displayHp : u.hp;
+    const trailW = Math.round((bw * Math.max(shownHp, vs.trailHp ?? shownHp)) / u.maxHp);
+    const curW = Math.round((bw * shownHp) / u.maxHp);
     ctx.fillStyle = '#111';
     ctx.fillRect(x - bw / 2 - 1, y + 16, bw + 2, 6);
     if (trailW > curW) {

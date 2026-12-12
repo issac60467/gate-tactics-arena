@@ -323,7 +323,7 @@ export class BattleSession {
   }
 
   addPopup(u, text, color = '#ffe58f') {
-    this.popups.push({ col: u.col, row: u.row, text, color, ttl: 34 });
+    this.animQueue.push({ type: 'popup', col: u.col, row: u.row, text, color });
   }
 
   log(msg) {
@@ -2717,6 +2717,7 @@ export class BattleSession {
         if (s.alive && s.isSummon && s.ownerId === target.id) {
           s.alive = false;
           s.hp = 0;
+          this.animQueue.push({ type: 'hp_sync', unitId: s.id, hp: 0, alive: false });
           this.log(`💨 隨 ${target.name} 倒下，【${s.name}】同步退場！`);
         }
       }
@@ -2726,6 +2727,7 @@ export class BattleSession {
       this.log(`☠️ ${target.name} 倒下了！`);
       if (source) source.stats.kills++;
     }
+    this.animQueue.push({ type: 'hp_sync', unitId: target.id, hp: target.hp, alive: target.alive });
   }
 
   getBattleReport() {
