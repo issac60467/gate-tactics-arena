@@ -1260,15 +1260,16 @@ export class BattleSession {
             if (isHeal) {
               this.castHeal(actor, tgt, sk);
             } else if (sk.casting_track && !actor.casting) {
-              // 400 Rule: Enter Casting bar before release
+              // 400 Rule: Enter Charging (martial) or Casting (spell) bar before release
               actor.ap = Math.max(0, actor.ap - sk.ap);
               actor.curMp = Math.max(0, actor.curMp - (sk.mp || 0));
               if (sk.cd > 0) actor.cds[sk.id] = sk.cd;
               actor.casting = { skill: sk, targetId: tgt.id, traveled: 0 };
               actor.ctb = sk.casting_track;
               this.notifyTacticalTrigger(actor);
-              this.addPopup(actor, `詠唱【${sk.name}】`, '#b37feb');
-              this.log(`🔮 ${actor.name} 開始詠唱【${sk.name}】（${sk.casting_track} 軌距）！`);
+              const isSpellCast = sk.kind === 'offensive_spell' || sk.kind === 'utility_spell';
+              this.addPopup(actor, `${isSpellCast ? '詠唱' : '蓄力'}【${sk.name}】`, isSpellCast ? '#b37feb' : '#ff9c6e');
+              this.log(`${isSpellCast ? '🔮' : '⚔️'} ${actor.name} 開始${isSpellCast ? '詠唱' : '蓄力'}【${sk.name}】（${sk.casting_track} 軌距）！`);
             } else {
               this.executeAttack(actor, tgt, sk);
               lastAttackTgt = tgt;
@@ -1365,30 +1366,63 @@ export class BattleSession {
       }
     }
 
-    // 3. Standard Attack / Advance
-    const sortedFoes = [...foes].sort((a, b) => {
-      if (actor.behaviorMode === 'flank' || actor.behaviorMode === 'snipe') return a.hp - b.hp;
-      return hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord);
-    });
-    const target = sortedFoes[0];
-
+    // 3. Smart Attack / Advance (v0.9.3: flying-filter, multi-target fallback, skill scoring, summon de-prioritization, hazard avoidance)
     const readyAtkSkills = (actor.skills || []).filter(
       sk => (sk.kind === 'attack_skill' || sk.kind === 'offensive_spell') && actor.ap >= sk.ap && actor.curMp >= (sk.mp || 0) && !(actor.cds[sk.id] > 0)
     );
-    const chosenSkill = readyAtkSkills[0] || this.buildBasicAttackSkill(actor);
+    const basicSk = this.buildBasicAttackSkill(actor);
+    const candidateSkills = [...readyAtkSkills, basicSk];
 
-    const dest = this.pickBestTileInRange(actor, target, reach, Math.max(1, chosenSkill.range || 1), !!chosenSkill.arc);
-    if (dest) {
-      this.moveUnit(actor, dest, occ);
-      this.executeAttack(actor, target, chosenSkill);
-      const followBasic = this.buildBasicAttackSkill(actor);
-      if (!actor.reserveApWhenReady && this.canFollowUpBasic(actor, target, followBasic)) {
-        this.executeAttack(actor, target, followBasic);
+    const canHitFlying = sk => sk.kind === 'offensive_spell' || (sk.range || 1) > 1;
+    const anyRangedOrSpell = candidateSkills.some(canHitFlying);
+    const groundFoes = foes.filter(f => !f.flying);
+    const targetPool = (!anyRangedOrSpell && groundFoes.length > 0) ? groundFoes : foes;
+
+    // Effective HP weighting: non-taunt summons get +35% effective HP for flank/snipe so ranged/assassins prefer real heroes
+    const effHpWeight = u => u.hp * (u.isSummon && u.stance !== 'guard' ? 1.35 : 1.0);
+    const sortedFoes = [...targetPool].sort((a, b) => {
+      if (actor.behaviorMode === 'flank' || actor.behaviorMode === 'snipe') {
+        const diff = effHpWeight(a) - effHpWeight(b);
+        return diff !== 0 ? diff : hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord);
       }
-    } else if (mp > 0) {
+      const distDiff = hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord);
+      if (distDiff !== 0) return distDiff;
+      return effHpWeight(a) - effHpWeight(b);
+    });
+
+    // Evaluate all reachable (target, skill) pairs so monsters don't skip turn when primary target is blocked
+    let bestPlan = null;
+    for (let ti = 0; ti < sortedFoes.length; ti++) {
+      const candTgt = sortedFoes[ti];
+      for (const sk of candidateSkills) {
+        if (candTgt.flying && !canHitFlying(sk)) continue;
+        const r = Math.max(1, sk.range || 1) + (actor.aimBonusRange || 0);
+        const dest = this.pickBestTileInRange(actor, candTgt, reach, r, !!sk.arc);
+        if (!dest) continue;
+        const isBasic = sk.id === 'basic_attack';
+        const aoeHits = sk.aoe_radius ? this.countAoeHits(sk.aoe_center_self ? dest : candTgt.coord, sk.aoe_radius, targetPool) : 1;
+        let planScore = (isBasic ? 10 : 45) + (sk.mult || 1.0) * 18 + Math.max(0, aoeHits - 1) * 26 - ti * 14;
+        if (candTgt.isSummon && targetPool.some(f => !f.isSummon)) planScore -= 16;
+        if (!bestPlan || planScore > bestPlan.score) {
+          bestPlan = { target: candTgt, skill: sk, dest, score: planScore };
+        }
+      }
+    }
+
+    const target = bestPlan ? bestPlan.target : sortedFoes[0];
+    if (bestPlan) {
+      this.moveUnit(actor, bestPlan.dest, occ);
+      this.executeAttack(actor, bestPlan.target, bestPlan.skill);
+      const followBasic = this.buildBasicAttackSkill(actor);
+      const canFollow = !bestPlan.target.flying || canHitFlying(followBasic);
+      if (!actor.reserveApWhenReady && canFollow && this.canFollowUpBasic(actor, bestPlan.target, followBasic)) {
+        this.executeAttack(actor, bestPlan.target, followBasic);
+      }
+    } else if (mp > 0 && target) {
       // docs/03 Sec 5-6: Risk-weighted advance routing (prevents flank assassins from diving solo into 3+ foes)
       const RISK_COEFF = { vanguard: 0.2, hold_line: 0.4, snipe: 1.0, flank: 1.2, kite: 1.3, support: 1.5 };
       const R = RISK_COEFF[actor.behaviorMode] ?? 0.6;
+      const avoidThunder = !actor.flying && !this.hasAffix(actor, 'aff_levitate_boots');
       let bestTile = actor.coord;
       let bestScore = -1e9;
       for (const [k] of reach.entries()) {
@@ -1409,6 +1443,7 @@ export class BattleSession {
         } else if (actor.behaviorMode === 'hold_line') {
           sc += t.height * 8 + Math.min(adjFoes, 2) * 8;
         }
+        if (avoidThunder && this.isEnemyThunderJail(t.coord, actor.faction)) sc -= 28;
         if (sc > bestScore) {
           bestScore = sc;
           bestTile = t.coord;
@@ -1426,6 +1461,12 @@ export class BattleSession {
         this.log(`🛡️ ${actor.name} 推進就位並進入【堅守】${guardCost === 0 ? '（銅牆鐵壁 0 AP）' : ''}。`);
       }
     }
+  }
+
+  isEnemyThunderJail(coord, myFaction) {
+    return (this.groundZones || []).some(
+      z => z.kind === 'thunder_jail' && z.faction !== myFaction && hexDistance(coord, z.centerCoord) <= z.radius
+    );
   }
 
   pickBestTileInRange(actor, target, reach, baseRange, ignoreLoS) {
@@ -1467,6 +1508,9 @@ export class BattleSession {
         if (nearFoes >= 3) score -= (nearFoes - 2) * 18 * R;
       } else if (actor.behaviorMode === 'hold_line') {
         score += Math.min(adjFoes, 3) * 8;
+      }
+      if (!actor.flying && !this.hasAffix(actor, 'aff_levitate_boots') && this.isEnemyThunderJail(tile.coord, actor.faction)) {
+        score -= 28;
       }
 
       if (score > bestScore) {
@@ -2161,7 +2205,8 @@ export class BattleSession {
       if (!shieldBlocked) {
         const setback = this.hasAffix(target, 'aff_steady_focus') ? 40 : 80;
         target.ctb += setback;
-        this.addPopup(target, `詠唱退條 +${setback}`, '#ffa940');
+        const isTgtSpell = target.casting.skill?.kind === 'offensive_spell' || target.casting.skill?.kind === 'utility_spell';
+        this.addPopup(target, `${isTgtSpell ? '詠唱' : '蓄力'}退條 +${setback}`, '#ffa940');
       }
     }
 

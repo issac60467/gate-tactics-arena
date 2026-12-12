@@ -2751,6 +2751,16 @@ function showPostBattleModal(report, matGain, growthSummary = []) {
   document.getElementById('resultModal').classList.add('open');
 }
 
+function getUnitCastKind(u) {
+  if (!u) return null;
+  if (u.charging) return 'charge';
+  if (u.casting) {
+    const k = u.casting.skill?.kind;
+    return (k === 'offensive_spell' || k === 'utility_spell') ? 'spell' : 'charge';
+  }
+  return null;
+}
+
 function formatUnitHoverTooltip(u) {
   if (!u) return '';
   const d = u.derived;
@@ -2759,7 +2769,9 @@ function formatUnitHoverTooltip(u) {
   const tags = [];
   if (u.shield > 0) tags.push(`🛡️護盾 ${u.shield}`);
   if (u.stance === 'guard') tags.push('🛡️堅守警戒');
-  if (u.casting) tags.push('🔮詠唱中');
+  const ck = getUnitCastKind(u);
+  if (ck === 'charge') tags.push('⚔️蓄力中');
+  else if (ck === 'spell') tags.push('🔮詠唱中');
   if (u.burn > 0) tags.push(`🔥點燃(${u.burn})`);
   if (u.bleed > 0) tags.push(`🩸流血(${u.bleed})`);
   if (u.poison > 0) tags.push(`☠️中毒×${u.poison}`);
@@ -2801,10 +2813,14 @@ function syncPanels() {
   ctbTrackTokensEl.innerHTML = aliveSorted.map((u, idx) => {
     const pct = Math.max(0, Math.min(100, ((1120 - u.ctb) / 1120) * 100));
     const isAct = u.id === battle.activeUnitId && isRunning;
+    const ck = getUnitCastKind(u);
+    const badgeHtml = ck === 'charge'
+      ? '<span class="ctb-badge" title="蓄力中">⚔️</span>'
+      : (ck === 'spell' ? '<span class="ctb-badge" title="詠唱中">🔮</span>' : '');
     return `
       <div class="ctb-token ${u.faction} ${isAct ? 'active' : ''}" data-uid="${u.id}" style="left:${pct.toFixed(1)}%; z-index:${idx + 2};" title="${u.name}">
         <img src="${u.sprite}" alt="${u.name}" />
-        ${u.charging ? '<span class="ctb-badge">⚠️</span>' : ''}
+        ${badgeHtml}
       </div>
     `;
   }).join('');
@@ -3097,19 +3113,123 @@ function draw(now = performance.now()) {
       ctx.stroke();
     }
 
+    const castKind = getUnitCastKind(u);
+
+    // Back-layer Aura VFX for Charging (熾紅金鬥氣) or Casting (奧術旋轉法陣)
+    if (castKind === 'charge') {
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.011 + (vs.phase || 0));
+      ctx.save();
+      // Fiery expanding ground aura ring
+      const ringR = (u.boss ? 34 : 25) + pulse * 5;
+      const gGrad = ctx.createRadialGradient(x, y + 10, 4, x, y + 10, ringR);
+      gGrad.addColorStop(0, 'rgba(255, 214, 102, 0.48)');
+      gGrad.addColorStop(0.55, 'rgba(255, 95, 45, 0.34)');
+      gGrad.addColorStop(1, 'rgba(255, 50, 30, 0)');
+      ctx.fillStyle = gGrad;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 10, ringR, ringR * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(255, 169, 64, ${0.55 + pulse * 0.4})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 10, ringR * 0.85, ringR * 0.44, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Rising Battle-Qi flame wisps behind unit
+      for (let i = 0; i < 6; i++) {
+        const prog = ((now * 0.0022 + i * 0.167 + (vs.phase || 0)) % 1);
+        const angle = (i / 6) * Math.PI * 2 + now * 0.002;
+        const wx = x + Math.cos(angle) * (u.boss ? 24 : 17) * (1 - prog * 0.25);
+        const wy = y + 8 - prog * (u.boss ? 56 : 44);
+        const wr = (1 - prog) * (u.boss ? 7 : 5.2);
+        ctx.fillStyle = i % 2 === 0
+          ? `rgba(255, 214, 102, ${(1 - prog) * 0.82})`
+          : `rgba(255, 92, 48, ${(1 - prog) * 0.78})`;
+        ctx.beginPath();
+        ctx.ellipse(wx, wy, wr * 0.65, wr * 1.65, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    } else if (castKind === 'spell') {
+      const rot = now * 0.0024 + (vs.phase || 0);
+      const rOuter = u.boss ? 32 : 24;
+      ctx.save();
+      ctx.translate(x, y + 11);
+      ctx.scale(1, 0.5);
+      ctx.rotate(rot);
+      // Rotating arcane magic circle
+      ctx.strokeStyle = 'rgba(179, 127, 235, 0.85)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, rOuter, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(105, 192, 255, 0.72)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, rOuter * 0.72, 0, Math.PI * 2);
+      ctx.stroke();
+      // 6-point rotating rune spokes
+      for (let i = 0; i < 6; i++) {
+        const a1 = (i * Math.PI) / 3;
+        const a2 = ((i + 2) * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a1) * rOuter, Math.sin(a1) * rOuter);
+        ctx.lineTo(Math.cos(a2) * rOuter, Math.sin(a2) * rOuter);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     const img = spriteCache.get(u.sprite);
     const size = u.boss ? 84 : 64;
     if (img && img.complete && img.naturalWidth > 0) {
-      // Subtle idle breathing
+      // Subtle idle breathing (+ power-gathering tremor when charging!)
       const breath = 1 + Math.sin(now * 0.0045 + vs.phase) * 0.032;
+      const chargeShakeX = castKind === 'charge' ? Math.sin(now * 0.048 + (vs.phase || 0)) * 1.4 : 0;
+      const scaleY = castKind === 'charge' ? breath * 0.96 : breath;
       ctx.save();
-      ctx.translate(x, y + 8 + vs.hopY);
+      ctx.translate(x + chargeShakeX, y + 8 + vs.hopY);
       if (vs.tilt) ctx.rotate(vs.tilt);
       // Sprites naturally face right -> scale(+1) faces right, scale(-1) faces left (#1)
-      ctx.scale(vs.faceRight ? 1 : -1, breath);
+      ctx.scale(vs.faceRight ? 1 : -1, scaleY);
       if (u.stealth > 0) ctx.globalAlpha = 0.55;
       if (vs.hitFlash > 0) ctx.filter = 'brightness(2.2)';
       ctx.drawImage(img, -size / 2, -size + 12, size, size);
+      ctx.restore();
+    }
+
+    // Front-layer floating particles & overhead badge for Charging / Casting
+    if (castKind) {
+      ctx.save();
+      if (castKind === 'spell') {
+        for (let i = 0; i < 5; i++) {
+          const prog = ((now * 0.0016 + i * 0.2 + (vs.phase || 0)) % 1);
+          const ang = now * 0.003 + i * 1.256;
+          const px = x + Math.cos(ang) * 18;
+          const py = y + 2 - prog * 44;
+          const pr = (1 - prog) * 3.4 + 1;
+          ctx.fillStyle = i % 2 === 0 ? `rgba(211, 173, 247, ${(1 - prog) * 0.95})` : `rgba(145, 213, 255, ${(1 - prog) * 0.95})`;
+          ctx.beginPath();
+          ctx.arc(px, py, pr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      // Crisp overhead pill tag
+      const label = castKind === 'charge' ? '⚔️蓄力' : '🔮詠唱';
+      const tagY = y - (u.boss ? 56 : 44);
+      ctx.font = 'bold 11px "Microsoft JhengHei", sans-serif';
+      const tw = ctx.measureText(label).width + 10;
+      ctx.fillStyle = castKind === 'charge' ? 'rgba(92, 18, 12, 0.88)' : 'rgba(34, 18, 72, 0.88)';
+      ctx.strokeStyle = castKind === 'charge' ? '#ffa940' : '#b37feb';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(x - tw / 2, tagY - 9, tw, 17, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = castKind === 'charge' ? '#ffd666' : '#efdbff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, x, tagY);
       ctx.restore();
     }
 
