@@ -1,0 +1,34 @@
+{
+  "event_id": "evt_z1f2_rogue_construction",
+  "pool": "zone_1_f2",
+  "title": "失控的違建工地",
+  "weight": 10,
+  "max_per_run": 1,
+  "sprite": "assets/monsters/enemies/forest_intruders/construction_axolotl.png",
+  "story": "林道中央堆滿了半成品木柵與酒桶，工地蠑螈正和酒吧犬為了要不要把整車界門原石砌進碉堡裡大吵大鬧。",
+  "options": [
+    {
+      "id": "raid_cart",
+      "label": "趁亂劫走原石車（5 怪戰 ➔ 大量界門材料）",
+      "desc": "觸發 5 隻第 2 層普怪戰（工地蠑螈×2＋酒吧犬×2＋長尾犬），獲勝取得大量界門材料。",
+      "effects": [
+        { "type": "start_battle", "encounter_id": "f2_rogue_construction" }
+      ]
+    },
+    {
+      "id": "bribe_foreman",
+      "label": "塞點材料買通工頭（耗 15% 現有材料 ➔ 獲【工地爆破包 × 1】）",
+      "desc": "下場 PvE 開局直接震碎場上所有脆弱平台，並使敵方全體開局【失衡】+100！",
+      "effects": [
+        { "type": "spend_material_pct", "pct": 0.15 },
+        { "type": "grant_satchel", "item_id": "construction_bomb", "qty": 1 }
+      ]
+    },
+    {
+      "id": "bypass_site",
+      "label": "繞過工地",
+      "desc": "無事發生，繼續推進。",
+      "effects": []
+    }
+  ]
+}

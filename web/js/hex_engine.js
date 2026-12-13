@@ -75,12 +75,13 @@ export function hexDirectionIndex(src, dst) {
 }
 
 export function facingMultiplier(attacker, target, targetFacing, shadowStance = false) {
-  if (attacker.q === target.q && attacker.r === target.r) return 1.0;
+  if (!attacker || !target || (attacker.q === target.q && attacker.r === target.r)) return 1.0;
   const dirToAtt = hexDirectionIndex(target, attacker);
-  const raw = ((dirToAtt - targetFacing) % 6 + 6) % 6;
+  const tf = Number.isFinite(targetFacing) ? targetFacing : 0;
+  const raw = ((dirToAtt - tf) % 6 + 6) % 6;
   const diff = Math.min(raw, 6 - raw);
   if (shadowStance && diff === 2) return 1.5;
-  return FACING_MULT[diff];
+  return FACING_MULT[diff] ?? 1.0;
 }
 
 function cubeRound(fq, fr, fs) {

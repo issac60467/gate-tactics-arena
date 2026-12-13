@@ -1,0 +1,25 @@
+{
+  "event_id": "evt_z1f2_duke_pavilion",
+  "pool": "zone_1_f2",
+  "title": "豬公爵的豪華行軍帳",
+  "weight": 10,
+  "max_per_run": 1,
+  "sprite": "assets/monsters/bosses/boss_pig_duke.png",
+  "story": "陰暗林道旁搭著一頂格格不入的紅金絲絨帳篷，裡頭擺滿了入侵部隊搜刮的界門原石，遠處已傳來菁英巡邏隊折返的腳步聲。",
+  "options": [
+    {
+      "id": "ambush_patrol",
+      "label": "伏擊巡邏隊並奪取原石（菁英戰＋先手 -200 CTB｜每 6 輪增援 2 怪）",
+      "desc": "觸發第 2 層菁英伏擊戰（五條狗或橘虎龍領軍），第 6/12/18 輪將有巡邏援軍進場！清場獲大量界門材料（吃 1.35× 倍率）。",
+      "effects": [
+        { "type": "start_battle", "encounter_id": "f2_duke_patrol", "ally_ctb_bonus": -200 }
+      ]
+    },
+    {
+      "id": "leave_quietly",
+      "label": "悄悄離開",
+      "desc": "不驚動巡邏隊，繼續推進。",
+      "effects": []
+    }
+  ]
+}

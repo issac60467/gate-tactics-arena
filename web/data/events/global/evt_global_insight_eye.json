@@ -1,0 +1,28 @@
+{
+  "event_id": "evt_global_insight_eye",
+  "pool": "global",
+  "title": "神祕的洞察之眼",
+  "weight": 6,
+  "max_per_run": 1,
+  "story": "通道中央懸浮著一顆散發幽光的魔導晶體眼球，彷彿能看透界門內所有魔物的破綻，但僅是靠近就令人精神緊繃、氣血翻湧。",
+  "options": [
+    {
+      "id": "seize_eye",
+      "label": "直視並強行奪取（全隊 -25% 血＋下戰易傷 2 輪 ➔ 獲【洞察之眼】）",
+      "desc": "承受晶體反噬的大代價，換取一次性 PvE 道具【洞察之眼 × 1】（下場 PvE 戰前強制完全透視所有敵人！）。",
+      "effects": [
+        { "type": "party_hp_pct", "pct": -0.25 },
+        { "type": "set_flag", "flag": "next_battle_ally_vulnerable", "value": 2 },
+        { "type": "grant_satchel", "item_id": "insight_eye", "qty": 1 }
+      ]
+    },
+    {
+      "id": "smash_eye",
+      "label": "直接打碎眼球（安全獲得中量界門材料）",
+      "desc": "趁其尚未完全鎖定隊伍前擊碎晶體，安全帶走散落的魔導原石。",
+      "effects": [
+        { "type": "grant_materials", "amount": 18 }
+      ]
+    }
+  ]
+}

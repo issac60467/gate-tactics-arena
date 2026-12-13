@@ -1,5 +1,5 @@
 {
-  "count": 12,
+  "count": 16,
   "events": [
     {
       "event_id": "evt_global_crystal_frog",
@@ -72,6 +72,30 @@
       "pool": "zone_1_f1",
       "title": "林間舊戰場",
       "path": "data/events/zone1_f1/evt_z1f1_old_battlefield.json"
+    },
+    {
+      "event_id": "evt_global_insight_eye",
+      "pool": "global",
+      "title": "神祕的洞察之眼",
+      "path": "data/events/global/evt_global_insight_eye.json"
+    },
+    {
+      "event_id": "evt_z1f2_unstable_rift",
+      "pool": "zone_1_f2",
+      "title": "失控的空間裂縫",
+      "path": "data/events/zone1_f2/evt_z1f2_unstable_rift.json"
+    },
+    {
+      "event_id": "evt_z1f2_duke_pavilion",
+      "pool": "zone_1_f2",
+      "title": "豬公爵的豪華行軍帳",
+      "path": "data/events/zone1_f2/evt_z1f2_duke_pavilion.json"
+    },
+    {
+      "event_id": "evt_z1f2_rogue_construction",
+      "pool": "zone_1_f2",
+      "title": "失控的違建工地",
+      "path": "data/events/zone1_f2/evt_z1f2_rogue_construction.json"
     }
   ]
 }

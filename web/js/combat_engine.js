@@ -134,18 +134,35 @@ export class BattleSession {
         if (options.allyAmbushPenalty) u.ctb += 250;
         if (options.allyBleed > 0) u.bleed = Math.max(u.bleed, options.allyBleed);
         if (options.allyPoison > 0) u.poison += options.allyPoison;
+        if (options.allyVulnerable > 0) {
+          u.vulnerable = Math.max(u.vulnerable || 0, options.allyVulnerable);
+          u.vulnPct = Math.max(u.vulnPct || 0, 15);
+        }
       } else {
         if (options.enemyRootPoison) {
           u.root = 1;
           u.poison += 2;
         }
+        if (options.constructionBomb) {
+          u.ctb += 100;
+        }
+      }
+    }
+    if (options.constructionBomb) {
+      for (const tile of this.map.tiles.values()) {
+        if (tile.terrain === 'fragile') {
+          tile.terrain = 'plain';
+          tile.height = 0;
+        }
       }
     }
 
+    this.patrolReinforcedCycles = new Set();
     this.turnCount = 0;
     this.cycleClock = 0;
     this.cycleNum = 1;
     this.logs = [];
+    this.cycleLogs = {};
     this.popups = [];
     this.animQueue = []; // Consumed by app.js for physical movement & lunge playback
     this.winner = null;
@@ -427,6 +444,9 @@ export class BattleSession {
   log(msg) {
     this.logs.unshift(msg);
     if (this.logs.length > 50) this.logs.pop();
+    const c = Math.max(1, this.cycleNum || 1);
+    if (!this.cycleLogs[c]) this.cycleLogs[c] = [];
+    this.cycleLogs[c].push(msg);
   }
 
   checkWinner() {
@@ -555,10 +575,10 @@ export class BattleSession {
     );
     if (threats.length === 0) return false;
     if (disc === 'cautious') return true;
-    const mySpeed = Math.max(30, this.getEffectiveSpeed(actor));
+    const mySpeed = Math.max(30, this.effectiveSpeed(actor));
     const myNextTurnTime = CTB_TRACK / mySpeed;
     return threats.some(u => {
-      const uSpeed = Math.max(30, this.getEffectiveSpeed(u));
+      const uSpeed = Math.max(30, this.effectiveSpeed(u));
       const impactTime = Math.max(0, u.ctb) / uSpeed;
       return myNextTurnTime >= impactTime;
     });
@@ -589,7 +609,7 @@ export class BattleSession {
       const rawSk = (actor.skills || []).find(s => s.id === rule.skillId);
       if (!rawSk) continue;
       const sk = applySkillBranches(rawSk, actor.skillBranches?.[rawSk.id]);
-      if (actor.faction === 'ally' && !isSkillUsableWithWeapon(sk, actorWp)) continue;
+      if (actorWp && !isSkillUsableWithWeapon(sk, actorWp)) continue;
       const resTarget = getReserveApTarget(rule.condition, sk);
       const needAp = (resTarget > 0 ? resTarget : (sk.ap || 1)) + (actor.freeze > 0 ? 1 : 0);
       if (actor.ap < needAp || actor.curMp < (sk.mp || 0) || actor.cds[sk.id] > 0) continue;
@@ -691,6 +711,53 @@ export class BattleSession {
     actor.didFreeBasicThisTurn = false;
     actor.enteredStandbyThisTurn = false;
     actor.reservedBrakeThisTurn = false;
+
+    // Event【豬公爵的豪華行軍帳】Patrol Reinforce at cycle 6, 12, 18 (max 7 alive enemies)
+    if (this.options.patrolReinforceFactory && (this.cycleNum === 6 || this.cycleNum === 12 || this.cycleNum === 18) && !this.patrolReinforcedCycles.has(this.cycleNum)) {
+      this.patrolReinforcedCycles.add(this.cycleNum);
+      const aliveEnemies = this.units.filter(u => u.alive && u.faction === 'enemy').length;
+      const toSpawn = Math.min(2, Math.max(0, 7 - aliveEnemies));
+      if (toSpawn > 0) {
+        const occ = this.getOccupiedKeys(null);
+        const candidates = [];
+        for (const t of this.map.tiles.values()) {
+          if ((t.col === 11 || t.col === 12) && t.terrain !== 'wall' && !occ.has(coordKey(t.coord))) candidates.push(t);
+        }
+        let spawned = 0;
+        for (let i = 0; i < toSpawn && candidates.length > 0; i++) {
+          const idx = Math.floor(Math.random() * candidates.length);
+          const tile = candidates.splice(idx, 1)[0];
+          const rawUnit = this.options.patrolReinforceFactory(tile.col, tile.row, this.units.length + i);
+          if (rawUnit) {
+            this.units.push({
+              ...rawUnit,
+              alive: true,
+              ctb: CTB_TRACK,
+              ap: 3,
+              cds: {},
+              shield: 0, burn: 0, bleed: 0, poison: 0, frost: 0, freeze: 0, root: 0, stun: 0,
+              ccAdapt: 0, ccQuietTurns: 0, statusApplyPower: {}, armorBreak: 0, vulnerable: 0,
+              slowTurns: 0, slowPct: 0, tempoBroken: 0, movePenalty: 0, stealth: 0, stance: null,
+              tacticFlags: getDefaultUnitTactics(rawUnit.behaviorMode || 'vanguard').tacticFlags,
+              survivalDiscipline: 'tactical', idleAction: 'basic_attack',
+              stats: { dmgDealt: 0, dmgTaken: 0, healDone: 0, shieldDone: 0, kills: 0, skillsUsed: {} },
+            });
+            spawned++;
+          }
+        }
+        if (spawned > 0) {
+          this.log(`🚨 第 ${this.cycleNum} 輪【巡邏援軍】抵達！${spawned} 隻第 2 層敵方增援自邊界進場！`);
+        }
+      }
+    }
+
+    // Floor 2 Boss【巨浪巨熊】潮濕霸主: Heal 5% maxHp at turn start when standing in shallow basin
+    const curTileBear = this.map.tiles.get(coordKey(actor.coord));
+    if (actor.id.includes('boss_wave_bear') && curTileBear && curTileBear.terrain === 'basin' && actor.hp < actor.maxHp) {
+      const bHeal = Math.max(10, Math.round(actor.maxHp * 0.05));
+      actor.hp = Math.min(actor.maxHp, actor.hp + bHeal);
+      this.addPopup(actor, `潮濕霸主 +${bHeal}`, '#69c0ff');
+    }
 
     // BOSS Cycle 8+ Soft Enrage (+12% dmg/cycle & auto-switch enemy tempo to push)
     if (actor.boss && this.cycleNum >= 8 && actor.enrageLoggedCycle !== this.cycleNum) {
@@ -940,9 +1007,18 @@ export class BattleSession {
       if (actor.casting.traveled >= 900) actor.stun = 0;
       const cs = actor.casting;
       actor.casting = null;
-      const tgt = this.getUnit(cs.targetId);
+      const maxR = Math.max(1, cs.skill.range || 1) + (actor.aimBonusRange || 0) + (cs.skill.aoe_radius ? 1 : 0);
+      let tgt = this.getUnit(cs.targetId);
+      if (!tgt || !tgt.alive || hexDistance(actor.coord, tgt.coord) > maxR) {
+        tgt = this.units
+          .filter(u => u.alive && u.faction !== actor.faction && u.stealth === 0 && hexDistance(actor.coord, u.coord) <= maxR)
+          .sort((a, b) => hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord))[0] || null;
+      }
       if (tgt && tgt.alive) {
         this.executeAttack(actor, tgt, { ...cs.skill, ap: 0, mp: 0 });
+      } else {
+        this.addPopup(actor, '目標脫離射程!', '#bfbfbf');
+        this.log(`💨 ${actor.name} 的【${cs.skill.name}】釋放時目標已脫離射程，攻擊落空！`);
       }
       this.finishTurn(actor, 0);
       return actor;
@@ -957,6 +1033,18 @@ export class BattleSession {
     }
 
     actor.ap = Math.min(6, actor.ap + 3);
+    actor.usedSelfBuffsThisTurn = new Set();
+    if (actor.meditateTurns > 0) {
+      actor.meditateTurns--;
+      actor.ap = Math.min(6, actor.ap + 2);
+      this.addPopup(actor, '冥想 +2 AP!', '#69c0ff');
+    }
+    if (actor.storedApNextTurn > 0) {
+      const bonusAp = actor.storedApNextTurn;
+      actor.storedApNextTurn = 0;
+      actor.ap = Math.min(6, actor.ap + bonusAp);
+      this.addPopup(actor, `養精蓄銳 +${bonusAp} AP!`, '#95de64');
+    }
     const startAp = actor.ap;
 
     this.runUnitAI(actor);
@@ -1146,9 +1234,9 @@ export class BattleSession {
   }
 
   buildBasicAttackSkill(actor) {
-    const wp = actor.equipment?.weapon?.weaponType || actor.weaponType || '';
-    const isBow = wp === 'bow' || actor.behaviorMode === 'snipe';
+    const wp = actor.equipment?.weapon?.weaponType || actor.appearance?.weaponType || actor.weaponType || '';
     const isStaff = wp === 'staff';
+    const isBow = wp === 'bow' || (!wp && actor.behaviorMode === 'snipe');
     const isPole = wp === 'polearm';
     const baseR = isBow ? 4 : (isStaff ? 3 : (isPole ? 2 : 1));
     return {
@@ -1469,9 +1557,20 @@ export class BattleSession {
     } else if (sk.id === 'sk_421_3') {
       actor.stance = 'overwatch';
       note = `進入【戒備射擊】態勢，敵方放招時搶先斷法射擊！`;
+    } else if (sk.id === 'sk_405_2') {
+      actor.meditateTurns = 2;
+      note = `進入【冥想】凝神聚氣（下 2 輪開局各額外 +2 AP）！`;
+    } else if (sk.id === 'sk_404_4') {
+      const stored = actor.ap;
+      actor.ap = 0;
+      actor.storedApNextTurn = Math.min(6, (actor.storedApNextTurn || 0) + stored);
+      note = `施展【養精蓄銳】蓄存 ${stored} 點 AP 留待下輪爆發！`;
     } else if (sk.id === 'sk_405_3') {
       this.placeGroundZone(actor, 'arcane_amp', actor.coord, 1, 2, 0.25);
       note = `展開【奧術增幅陣】（半徑 1 環友軍法傷 +25%）！`;
+    } else if (sk.id === 'sk_413_2') {
+      this.placeGroundZone(actor, 'arcane_amp', actor.coord, 1, 2, 0.2);
+      note = `立起【寒冰稜鏡】（折射增幅半徑 1 環友軍魔傷 +20%）！`;
     } else if (sk.id === 'sk_412_3') {
       actor.flying = true;
       actor.stance = 'hover';
@@ -1548,8 +1647,8 @@ export class BattleSession {
       return;
     }
 
-    // 0. Player Gambit rules (evaluated in strict priority order, multi-action loop per docs/03 Sec 3)
-    if (actor.faction === 'ally' && Array.isArray(actor.gambits) && actor.gambits.length > 0) {
+    // 0. Hero / Ghost Squad Gambit rules (evaluated in strict priority order, multi-action loop per docs/03 Sec 3)
+    if (Array.isArray(actor.gambits) && actor.gambits.length > 0) {
       // docs/03 Sec 6: Turn-1 Flank Ambush — don't dive solo into 2+ foes before frontline tank engages
       if (actor.behaviorMode === 'flank' && this.cycleNum === 1) {
         const hasTank = allies.some(a => a.id !== actor.id && (a.behaviorMode === 'hold_line' || a.behaviorMode === 'vanguard'));
@@ -1595,7 +1694,7 @@ export class BattleSession {
           if (!rawSk) continue;
           const sk = applySkillBranches(rawSk, actor.skillBranches?.[rawSk.id]);
           const actorWp = actor.equipment?.weapon?.weaponType || actor.appearance?.weaponType || actor.weaponType;
-          if (actor.faction === 'ally' && !isSkillUsableWithWeapon(sk, actorWp)) continue;
+          if (actorWp && !isSkillUsableWithWeapon(sk, actorWp)) continue;
           if (actor.curMp < (sk.mp || 0) || actor.cds[sk.id] > 0) continue;
 
           const resTarget = getReserveApTarget(rule.condition, sk);
@@ -1614,11 +1713,17 @@ export class BattleSession {
             continue;
           }
 
-          // Dedicated self-stance / self-buff / summon branch (never attacks self!)
-          if (sk.self_only) {
+          // Dedicated self-stance / self-buff / summon branch (never attacks self & never spams same stance in 1 turn!)
+          if (sk.self_only || sk.id === 'sk_405_2' || sk.id === 'sk_405_3' || sk.id === 'sk_413_2') {
             if (sk.summon_kind && this.units.some(u => u.alive && u.isSummon && u.ownerId === actor.id && u.summonKind === sk.summon_kind)) {
               continue; // Already have this companion alive -> skip re-summon
             }
+            if ((sk.id === 'sk_404_1' && actor.stance === 'aim') || (sk.id === 'sk_407_3' && actor.stance === 'turret') || actor.stance === sk.id) {
+              continue; // Already in this stance -> skip redundant recast
+            }
+            if (actor.usedSelfBuffsThisTurn?.has(sk.id)) continue;
+            if (!actor.usedSelfBuffsThisTurn) actor.usedSelfBuffsThisTurn = new Set();
+            actor.usedSelfBuffsThisTurn.add(sk.id);
             this.castSelfBuff(actor, sk);
             actedCount++;
             firedThisPass = true;
@@ -1713,27 +1818,36 @@ export class BattleSession {
       }
       const chSk = (actor.skills || []).find(s => s.id === 'b_dog_charge' && actor.ap >= s.ap && !(actor.cds[s.id] > 0));
       if (chSk) {
-        const target = foes.sort((a, b) => hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord))[0];
-        if (hexDistance(actor.coord, target.coord) <= 4) {
-          const dirIdx = hexDirectionIndex(actor.coord, target.coord);
-          const dir = HEX_DIRS[dirIdx];
+        // Scan all 6 hex lines and only charge if at least 1 enemy is actually standing on the line!
+        let bestCharge = null;
+        for (let dIdx = 0; dIdx < 6; dIdx++) {
+          const dir = HEX_DIRS[dIdx];
           const lineCoords = [];
           let cur = actor.coord;
+          let hits = 0;
           for (let step = 1; step <= 4; step++) {
             cur = { q: cur.q + dir.q, r: cur.r + dir.r, s: cur.s + dir.s };
-            if (!this.map.tiles.has(coordKey(cur))) break;
+            const tk = coordKey(cur);
+            if (!this.map.tiles.has(tk)) break;
+            const tile = this.map.tiles.get(tk);
             lineCoords.push(cur);
-            if (this.map.tiles.get(coordKey(cur)).terrain === 'wall') break;
+            if (tile.terrain === 'wall') break;
+            if (foes.some(f => coordKey(f.coord) === tk)) hits++;
           }
+          if (hits > 0 && (!bestCharge || hits > bestCharge.hits)) {
+            bestCharge = { dirIdx: dIdx, lineCoords, hits };
+          }
+        }
+        if (bestCharge) {
           actor.ap -= chSk.ap;
           actor.cds[chSk.id] = chSk.cd;
-          actor.facing = dirIdx;
-          actor.charging = { skill: chSk, dirIdx, lineCoords, traveled: 0 };
+          actor.facing = bestCharge.dirIdx;
+          actor.charging = { skill: chSk, dirIdx: bestCharge.dirIdx, lineCoords: bestCharge.lineCoords, traveled: 0 };
           actor.ctb = 750;
           actor.stats.skillsUsed[chSk.name] = (actor.stats.skillsUsed[chSk.name] || 0) + 1;
           this.notifyTacticalTrigger(actor);
           this.addPopup(actor, '蓄力衝鋒!', '#ff7875');
-          this.log(`⚠️ ${actor.name} 進入【誓木衝鋒】蓄力，前方直線亮起危險紅區！`);
+          this.log(`⚠️ ${actor.name} 鎖定路徑敵軍，進入【誓木衝鋒】蓄力，前方直線亮起危險紅區！`);
           return;
         }
       }
@@ -1747,9 +1861,9 @@ export class BattleSession {
     const effIdle = (actor.behaviorMode === 'support' && !otherAlliesAlive) ? 'basic_attack' : (actor.idleAction || 'basic_attack');
 
     // Standby check (docs/03): only enter standby when NOT in push tempo and already positioned near combat
-    if (effIdle === 'standby' && tac.tempo !== 'push' && actor.faction === 'ally' && !actor.movedThisTurn && (actor.skillsCastThisTurn || 0) === 0 && !actor.didFreeBasicThisTurn && !actor.reservedBrakeThisTurn && (actor.gambits || []).length > 0 && !actor.justLeftStandby) {
+    if (effIdle === 'standby' && tac.tempo !== 'push' && !actor.movedThisTurn && (actor.skillsCastThisTurn || 0) === 0 && !actor.didFreeBasicThisTurn && !actor.reservedBrakeThisTurn && (actor.gambits || []).length > 0 && !actor.justLeftStandby) {
       const nearestFoeD = Math.min(...foes.map(f => hexDistance(actor.coord, f.coord)));
-      const frontAlly = allies.filter(a => a.id !== actor.id && !a.isSummon).sort((a, b) => b.col - a.col)[0];
+      const frontAlly = allies.filter(a => a.id !== actor.id && !a.isSummon).sort((a, b) => actor.faction === 'ally' ? (b.col - a.col) : (a.col - b.col))[0];
       const nearTeam = !frontAlly || hexDistance(actor.coord, frontAlly.coord) <= 3;
       const positionedForStandby = actor.behaviorMode === 'support' ? nearTeam : (nearestFoeD <= 5);
       if (positionedForStandby && !this.shouldDodgeRedZone(actor, actor.coord)) {
@@ -2266,14 +2380,18 @@ export class BattleSession {
       const shAmt = Math.round(target.maxHp * skill.shield_max_hp_pct * (actor.derived.heal_shield_pct / 100) * healKsMult);
       target.shield = Math.max(target.shield, shAmt);
       actor.stats.shieldDone += shAmt;
+      if (skill.id === 'sk_408_1') {
+        target.crystalArmorShield = true;
+      }
       if (skill.id === 'sk_409_2') {
         this.placeGroundZone(actor, 'sanctuary', target.coord, 1, 2, (actor.derived.heal_shield_pct || 100) / 100);
       }
       if (skill.id === 'sk_409_3') { actor.stance = 'guard'; actor.oathWallActive = true; }
       if (skill.id === 'sk_402_4') target.stance = 'guard';
+      if (skill.id === 'm_gojo_wall') actor.stance = 'gojo_wall';
       this.animQueue.push({ type: 'vfx', shape: 'shield_dome', fromCol: actor.col, fromRow: actor.row, toCol: target.col, toRow: target.row, color: '#91d5ff', size: 1.15 });
-      this.addPopup(target, `護盾 +${shAmt}`, '#91d5ff');
-      this.log(`🛡️ ${actor.name} 施放【${skill.name}】為 ${target.name} 加上 ${shAmt} 護盾！`);
+      this.addPopup(target, skill.id === 'sk_408_1' ? `晶岩護盾 +${shAmt}` : `護盾 +${shAmt}`, '#91d5ff');
+      this.log(`🛡️ ${actor.name} 施放【${skill.name}】為 ${target.name} 加上 ${shAmt} 護盾${skill.id === 'sk_408_1' ? '（持盾期間免疫受擊詠唱退條）' : ''}！`);
       // 423【聖言迴響】35% splash or Affix【聖諭傳導】50% splash
       if (this.hasKeystone(actor, 'ks_cha') || this.hasAffix(actor, 'aff_edict_relay')) {
         const pct = this.hasAffix(actor, 'aff_edict_relay') ? 0.50 : 0.35;
@@ -2292,7 +2410,7 @@ export class BattleSession {
       this.animQueue.push({ type: 'vfx', shape: 'heal_pillar', fromCol: actor.col, fromRow: actor.row, toCol: target.col, toRow: target.row, color: '#91d5ff', size: 1.1 });
       this.addPopup(target, cnt > 0 ? `淨化 ${cnt} 項!` : '淨化', '#91d5ff');
       this.log(`✨ ${actor.name} 施放【${skill.name}】為 ${target.name} 淨化了 ${cnt} 項異常！`);
-      return;
+      if (!skill.heal_base_mult && !skill.heal_max_hp_pct) return;
     }
 
     if (skill.pull_ctb) {
@@ -2435,7 +2553,7 @@ export class BattleSession {
       if (isRanged && apCost > 0 && !actor.highgroundUsedThisTurn && aTilePre && aTilePre.height >= 1 && this.hasPersonality(actor, '高地獵手')) {
         actor.highgroundUsedThisTurn = true;
         apCost = Math.max(0, apCost - 1);
-        this.addPopup(actor, '高地省AP!', '#ffe58f');
+        this.addPopup(actor, '🎯高地獵手!', '#ffe58f');
       }
       // 400 Freeze Break: even 0-AP free first basic must pay 0+1 = 1 AP to break Freeze!
       if (!this.payFreezeBreakIfNeeded(actor, apCost)) return;
@@ -2484,6 +2602,43 @@ export class BattleSession {
         color: vfxColor,
         size: skill.aoe_radius >= 2 ? 1.65 : (skill.aoe_radius === 1 ? 1.3 : 1.0),
       });
+    }
+
+    // Pure non-damage tactical skills (marks, smoke, zones, time anchor): apply effects without dealing weapon/spell damage
+    if (!isAoeSplash && (skill.non_damage || skill.mult === 0 || ['sk_404_3', 'sk_403_2', 'sk_403_3', 'sk_415_1', 'sk_414_4'].includes(skill.id))) {
+      if (skill.id === 'sk_404_3') {
+        target.stealth = 0;
+        target.vulnerable = Math.max(target.vulnerable || 0, 2);
+        target.vulnPct = Math.max(target.vulnPct || 0, 20);
+        this.addPopup(target, '🎯獵人印記 +20%易傷!', '#ff7875');
+        this.log(`🎯 ${actor.name} 對 ${target.name} 施展【獵人印記】（破隱＋2 輪易傷 +20%）！`);
+      } else if (skill.id === 'sk_403_3') {
+        this.placeGroundZone(actor, 'smoke', target.coord, 1, 2, 1);
+        this.addPopup(target, '💨煙霧展開!', '#bfbfbf');
+        this.log(`💨 ${actor.name} 投擲【煙霧彈】，於目標區域展開 2 輪濃煙（區內閃避 +25%）！`);
+      } else if (skill.id === 'sk_403_2') {
+        const occ = this.getOccupiedKeys(actor.id);
+        const backDir = (target.facing + 3) % 6;
+        const d = HEX_DIRS[backDir];
+        const dst = { q: target.coord.q + d.q, r: target.coord.r + d.r, s: target.coord.s + d.s };
+        const dt = this.map.tiles.get(coordKey(dst));
+        if (dt && dt.terrain !== 'wall' && !occ.has(coordKey(dst))) {
+          this.moveUnit(actor, dst, occ);
+        }
+        this.addPopup(target, '🗡️追殺鎖定!', '#ff85c0');
+        this.log(`🗡️ ${actor.name} 對 ${target.name} 施展【追殺印記】，瞬間閃身逼近其背後！`);
+      } else if (skill.id === 'sk_415_1') {
+        this.placeGroundZone(actor, 'mirage_mist', target.coord, 1, 2, 1);
+        this.addPopup(target, '🌫️鏡花水月!', '#87e8de');
+        this.log(`🌫️ ${actor.name} 展開【鏡花水月】迷幻水霧（2 輪，敵方受干擾、友軍減傷回血）！`);
+      } else if (skill.id === 'sk_414_4') {
+        target.timeAnchor = { coord: { ...target.coord }, col: target.col, row: target.row, hp: target.hp, curMp: target.curMp, turnsLeft: 2 };
+        this.addPopup(target, '⏳時間錨點!', '#d3adf7');
+        this.log(`⏳ ${actor.name} 在 ${target.name} 身上打下【先知溯時】時間錨點（2 輪）！`);
+      } else {
+        this.log(`✨ ${actor.name} 對 ${target.name} 施展【${skill.name}】！`);
+      }
+      return;
     }
 
     const tTile = this.map.tiles.get(coordKey(target.coord));
@@ -2701,6 +2856,17 @@ export class BattleSession {
       if (target.shield > 0) drMult *= 1.35;
       if (target.stance) drMult *= 1.10;
     }
+    // Floor 2 Elite【五條狗】無下限犬壁: -50% direct ranged projectile damage while stance active
+    if (isRanged && !skill.arc && target.stance === 'gojo_wall') drMult *= 0.50;
+    // Floor 2 Boss【豬公爵】貴族威壓: 8% multiplicative DR per alive minion
+    if (target.id.includes('boss_pig_duke')) {
+      const aliveMinions = this.units.filter(u => u.alive && u.faction === target.faction && u.id !== target.id).length;
+      if (aliveMinions > 0) drMult *= Math.pow(0.92, aliveMinions);
+    }
+    if (actor.dukeRageTurns > 0) {
+      mult *= 1.10;
+      actor.dukeRageTurns--;
+    }
     if (!isSpell && target.stance === 'guard') drMult *= 0.75;
     if (!isSpell && target.stance === 'shield_brace') drMult *= 0.75;
     if (skill.isCounter && this.hasAffix(target, 'aff_graceful_step')) drMult *= 0.70;
@@ -2742,9 +2908,10 @@ export class BattleSession {
       this.addPopup(actor, `共鳴 +${recMp}MP`, '#69c0ff');
     }
 
-    // 400 Rule: Casting hit setback (+80 CTB, halved to +40 by【處變不驚】)
+    // 400 Rule: Casting hit setback (+80 CTB, halved to +40 by【處變不驚】, blocked by【晶岩重鎧】or【魔鎧霸體】)
+    if (target.shield <= 0) target.crystalArmorShield = false;
     if (target.alive && target.casting) {
-      const shieldBlocked = prevShield > 0 && target.shield > 0 && targetKs.some(ef => ef.shieldCcImmune);
+      const shieldBlocked = prevShield > 0 && target.shield > 0 && (target.crystalArmorShield || targetKs.some(ef => ef.shieldCcImmune));
       if (!shieldBlocked) {
         const setback = this.hasAffix(target, 'aff_steady_focus') ? 40 : 80;
         target.ctb += setback;
@@ -3177,6 +3344,11 @@ export class BattleSession {
       target.coord = nxt;
       target.col = nt.col;
       target.row = nt.row;
+      // Floor 2 Boss【巨浪巨熊】潮濕霸主: knocking enemy into shallow basin inflicts 1 turn Frost
+      if (source && source.id && source.id.includes('boss_wave_bear') && nt.terrain === 'basin') {
+        target.frost = Math.max(target.frost || 0, 1);
+        this.addPopup(target, '淺水結霜!', '#91d5ff');
+      }
     }
     if (!collided) this.triggerMomentumWave(source, target);
     if (target.col !== startCol || target.row !== startRow || collided) {
@@ -3244,6 +3416,14 @@ export class BattleSession {
       target.casting = null;
       this.log(`☠️ ${target.name} 倒下了！`);
       if (source) source.stats.kills++;
+      // Floor 2 Boss【豬公爵】貴族威壓: minion death pulls Duke -80 CTB & grants +10% dmg for 1 turn
+      const duke = this.units.find(u => u.alive && u.faction === target.faction && u.id !== target.id && u.id.includes('boss_pig_duke'));
+      if (duke) {
+        duke.ctb = Math.max(0, duke.ctb - 80);
+        duke.dukeRageTurns = 1;
+        this.addPopup(duke, '貴族威壓 -80!', '#ffd666');
+        this.log(`👑 隨從陣亡激怒了【${duke.name}】，發動【貴族威壓】自拉條 -80 並提升攻擊！`);
+      }
     }
     this.animQueue.push({ type: 'hp_sync', unitId: target.id, hp: target.hp, alive: target.alive });
   }
@@ -3253,7 +3433,9 @@ export class BattleSession {
       stage: this.options.stageLabel || '',
       nodeType: this.options.nodeType || 'battle',
       winner: this.winner,
+      cycles: this.cycleNum || 1,
       turns: this.turnCount,
+      cycleLogs: this.cycleLogs,
       allies: this.units.filter(u => u.faction === 'ally').map(u => ({
         name: u.name,
         potentialGrade: u.potentialGrade?.grade || '',

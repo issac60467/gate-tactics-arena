@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>界門裂隙｜邊境公會</title>
-  <link rel="stylesheet" href="css/style.css?v=063" />
+  <link rel="stylesheet" href="css/style.css?v=0913" />
 </head>
 <body>
   <!-- ================= SCENE 1: 3-PAGE COLD OPEN ================= -->
@@ -100,8 +100,17 @@
       </div>
 
       <div class="town-squad-section">
-        <div class="town-section-title">現行出戰 5 人小隊（已於公會休養恢復至最佳狀態）</div>
+        <div class="town-section-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <span>現行出戰 5 人小隊（已於公會休養恢復至最佳狀態）</span>
+          <button id="btnRegisterGhostSquad" class="pixel-btn sm gold" title="將現行 5 人主力登錄為幽靈小隊，供其他玩家於相近強度區間遭遇（原汁原味不縮放）">👻 登錄 5 人幽靈小隊</button>
+        </div>
         <div id="townSquadGrid" class="town-squad-grid"></div>
+      </div>
+
+      <div id="localGhostTestBar" style="display:none;margin-top:12px;padding:10px 14px;background:rgba(40,30,52,0.82);border:1.5px dashed #9b7fd1;border-radius:8px;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span style="color:#e6d5ff;font-weight:bold;font-size:13px;">🧪 本機專屬測試｜對陣幽靈隊伍：</span>
+        <select id="localGhostSelect" class="pixel-select" style="flex:1;min-width:220px;background:#231b30;color:#f3ebff;border-color:#8a6bc2;font-size:12px;"></select>
+        <button id="btnLocalGhostTest" class="pixel-btn gold sm">⚔️ 立即開打幽靈測試戰</button>
       </div>
     </div>
   </section>
@@ -255,7 +264,7 @@
       </div>
       <div class="event-options">
         <button id="btnCampRest" class="event-opt">
-          <div class="opt-title">▸ 紮營休整（回復全隊 40% HP / 50% MP）</div>
+          <div class="opt-title">▸ 紮營休整（回復全隊 30% HP / 20% MP）</div>
           <div class="opt-desc">穩妥恢復體力與魔力，為接下來的戰鬥做準備。（與潛心修練二選一）</div>
         </button>
         <button id="btnCampTrain" class="event-opt">
@@ -328,9 +337,29 @@
   <!-- Guild Roster & Squad Builder Modal (Max 30 Members + Free Rename) -->
   <div id="rosterModal" class="modal-backdrop">
     <div class="event-book" style="width:min(960px, 95vw);">
-      <div class="event-header">
+      <div class="event-header" style="flex-wrap:wrap;gap:8px;">
         <div id="rosterModalTitle" class="event-title">👥 公會成員與編隊（5 / 30 人）</div>
-        <button id="btnCloseRoster" class="pixel-btn">✕ 完成</button>
+        <div style="display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap;">
+          <span style="font-size:12px;color:#5a452e;font-weight:bold;">排序：</span>
+          <select id="rosterSortKey" class="pixel-select" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;font-size:12px;padding:3px 6px;">
+            <option value="default">入會順序</option>
+            <option value="grade">潛力評級（S–D）</option>
+            <option value="sum">裸體總和</option>
+            <option value="STR">STR（力量）</option>
+            <option value="AGI">AGI（敏捷）</option>
+            <option value="CON">CON（體質）</option>
+            <option value="PER">PER（感知）</option>
+            <option value="MAG">MAG（魔力）</option>
+            <option value="CHA">CHA（魅力）</option>
+            <option value="hp">生命 HP</option>
+            <option value="speed">速度 CTB</option>
+          </select>
+          <select id="rosterSortDir" class="pixel-select" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;font-size:12px;padding:3px 6px;">
+            <option value="desc">由高到低 ▼</option>
+            <option value="asc">由低到高 ▲</option>
+          </select>
+          <button id="btnCloseRoster" class="pixel-btn">✕ 完成</button>
+        </div>
       </div>
       <div class="roster-active-bar">
         <div class="roster-bar-label">現行出戰小隊（<b id="rosterActiveCount">5</b> / 5）：</div>
@@ -425,6 +454,6 @@
   <!-- Global Floating Skill Tooltip -->
   <div id="skillTooltip" class="skill-tooltip"></div>
 
-  <script type="module" src="js/app.js?v=0912"></script>
+  <script type="module" src="js/app.js?v=0913"></script>
 </body>
 </html>

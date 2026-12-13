@@ -1,0 +1,10 @@
+{
+  "event_id": "evt_z1f2_unstable_rift",
+  "pool": "zone_1_f2",
+  "title": "失控的空間裂縫",
+  "weight": 10,
+  "max_per_run": 1,
+  "special_handler": "unstable_rift",
+  "story": "林道亂石掩體後方浮現出一道扭曲的空間裂縫，裡頭隱約傳來魔力波動——往裡投入 10 份界門材料似乎能置換出意想不到的異界回饋，但裂縫邊緣正劇烈震顫，隨時可能過載坍塌（最多投入 7 次）。",
+  "options": []
+}

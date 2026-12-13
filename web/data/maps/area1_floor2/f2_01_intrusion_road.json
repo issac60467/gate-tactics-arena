@@ -1,0 +1,30 @@
+{
+  "map_id": "f2_01_intrusion_road",
+  "name": "密林入侵林道",
+  "area": 1,
+  "floor": 2,
+  "kind": "normal",
+  "theme": "forest_intrusion",
+  "cols": 15,
+  "rows": 13,
+  "overrides": [
+    {"col": 5, "row": 2, "terrain": "hill", "height": 1},
+    {"col": 6, "row": 2, "terrain": "hill", "height": 1},
+    {"col": 9, "row": 2, "terrain": "hill", "height": 1},
+    {"col": 10, "row": 2, "terrain": "hill", "height": 1},
+    {"col": 5, "row": 10, "terrain": "hill", "height": 1},
+    {"col": 6, "row": 10, "terrain": "hill", "height": 1},
+    {"col": 9, "row": 10, "terrain": "hill", "height": 1},
+    {"col": 10, "row": 10, "terrain": "hill", "height": 1},
+
+    {"col": 7, "row": 4, "terrain": "wall"},
+    {"col": 7, "row": 8, "terrain": "wall"},
+    {"col": 6, "row": 6, "terrain": "fragile", "height": 1, "durability": 2},
+    {"col": 8, "row": 6, "terrain": "fragile", "height": 1, "durability": 2},
+
+    {"col": 4, "row": 4, "terrain": "bush"},
+    {"col": 4, "row": 8, "terrain": "bush"},
+    {"col": 10, "row": 4, "terrain": "bush"},
+    {"col": 10, "row": 8, "terrain": "bush"}
+  ]
+}

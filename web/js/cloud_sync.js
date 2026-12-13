@@ -6,7 +6,7 @@
 const SUPABASE_REST_URL = 'https://tyrjnggvyeerzgoupgrn.supabase.co/rest/v1';
 const SUPABASE_ANON_KEY = 'sb_publishable_TO_Ss_-y2mT2GenjGxLXSw_-FGzS7T2';
 const CLIENT_ID_KEY = 'gta_anon_client_id_v1';
-export const CLOUD_GAME_VERSION = 'v0.9.12';
+export const CLOUD_GAME_VERSION = 'v0.9.13';
 
 const STAT_KEYS = ['STR', 'AGI', 'CON', 'PER', 'MAG', 'CHA'];
 
@@ -77,11 +77,13 @@ export async function sendCloudBattleLog(report, meta = {}) {
   }
 }
 
-/** Silently upload anonymized 5-hero starter squad to Supabase ghost_squads (with anti-cheat bounds). */
-export async function uploadCloudGhostSquad(squad, squadTactics = {}, tier = 'area1_floor1') {
+/** Upload player's registered 5-hero squad to Supabase ghost_squads (unscaled true stats + real gear tier + gambits). */
+export async function uploadCloudGhostSquad(squad, squadTactics = {}, tier = 'global') {
   try {
     if (!Array.isArray(squad) || squad.length !== 5) return false;
     let sumTotal = 0;
+    let gearTierSum = 0;
+    let gearCount = 0;
     const members = [];
     for (const h of squad) {
       const stats = {};
@@ -94,6 +96,8 @@ export async function uploadCloudGhostSquad(squad, squadTactics = {}, tier = 'ar
       sumTotal += heroSum;
       const wt = h.equipment?.weapon?.weaponType || h.appearance?.weaponType || 'greatsword';
       const ac = h.equipment?.armor?.armorClass || h.appearance?.armorType || 'leather';
+      gearTierSum += (h.equipment?.weapon?.tier || 0) + (h.equipment?.armor?.tier || 0);
+      gearCount += 2;
       members.push({
         name: '陌生冒險家',
         weaponType: wt,
@@ -103,9 +107,12 @@ export async function uploadCloudGhostSquad(squad, squadTactics = {}, tier = 'ar
         idleAction: h.idleAction || 'basic_attack',
         stats,
         skillIds: (h.skills || []).slice(0, 5).map(s => s.id).filter(Boolean),
+        keystones: Array.isArray(h.keystones) ? h.keystones.slice(0, 3) : [],
+        gambits: Array.isArray(h.gambits) ? h.gambits.slice(0, 6) : [],
       });
     }
     const avgNaked = Math.round(sumTotal / 5);
+    const avgGearTier = Math.round(gearTierSum / Math.max(1, gearCount));
     const body = {
       client_id: getAnonClientId(),
       tier,
@@ -115,7 +122,7 @@ export async function uploadCloudGhostSquad(squad, squadTactics = {}, tier = 'ar
       payload: {
         archetype: '遠方公會小隊',
         doctrine: 'scout',
-        gearTier: avgNaked >= 150 ? 1 : 0,
+        gearTier: avgGearTier,
         intro_hint: '營火旁坐著一支來自遠方公會的五人陌生冒險隊，裝備磨損但陣型井然有序，似乎也剛經歷過一場激戰。',
         members,
       },
@@ -131,11 +138,11 @@ export async function uploadCloudGhostSquad(squad, squadTactics = {}, tier = 'ar
   }
 }
 
-/** Fetch recent real-player ghost squads from Supabase (excluding self when possible). */
-export async function fetchCloudGhostSquads(tier = 'area1_floor1', limit = 25) {
+/** Fetch recent real-player ghost squads from Supabase unified pool (matched client-side by stats & gear tier). */
+export async function fetchCloudGhostSquads(limit = 50) {
   try {
     const res = await fetch(
-      `${SUPABASE_REST_URL}/ghost_squads?tier=eq.${encodeURIComponent(tier)}&order=created_at.desc&limit=${limit}`,
+      `${SUPABASE_REST_URL}/ghost_squads?order=created_at.desc&limit=${limit}`,
       { method: 'GET', headers: headers() }
     );
     if (!res.ok) return [];
