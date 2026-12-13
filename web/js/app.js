@@ -32,6 +32,13 @@ import {
   STAT_KEYS,
   allocateEvPoint,
   SKILL_CATEGORIES,
+  SQUAD_POLICIES,
+  SQUAD_TEMPOS,
+  SURVIVAL_DISCIPLINES,
+  IDLE_ACTIONS,
+  TACTIC_FLAGS,
+  getDefaultUnitTactics,
+  getReserveApConditionsForSkill,
   isSkillUsableWithWeapon,
   applyGrowthPoints,
   getFloorNakedCap,
@@ -303,8 +310,12 @@ function hydrateSavedHero(h) {
   const rawEq = h.equipment || { weapon: null, armor: null, helmet: null, boots: null, accessory: null };
   const cleanEq = {};
   for (const [k, v] of Object.entries(rawEq)) cleanEq[k] = v ? sanitizeEquipment(v) : null;
+  const defTac = getDefaultUnitTactics(h.behaviorMode || 'vanguard');
   const hero = {
     ...h,
+    survivalDiscipline: h.survivalDiscipline || defTac.survivalDiscipline,
+    idleAction: h.idleAction || defTac.idleAction,
+    tacticFlags: { ...defTac.tacticFlags, ...(h.tacticFlags || {}) },
     skills: syncedSkills,
     appearance: app,
     equipment: cleanEq,
@@ -503,11 +514,14 @@ document.getElementById('btnDepart').addEventListener('click', () => {
 });
 
 // ================= SCENE 2.5: BORDER TOWN / GUILD HUB (#6 + 30-MEMBER ROSTER) =================
+let squadTacticsConfig = { policy: 'focus_dps', tempo: 'steady' };
+
 function saveGameProgress() {
   try {
     const payload = {
       v: 1,
       vault: guildVault,
+      squadTactics: squadTacticsConfig,
       roster: guildRoster.map(h => {
         const { sprite, ...rest } = h; // Re-rendered from appearance on load to keep save tiny
         return rest;
@@ -537,6 +551,12 @@ function loadGameProgress() {
       bossClears: data.vault?.bossClears || 0,
       inventory: Array.isArray(data.vault?.inventory) ? data.vault.inventory.map(sanitizeEquipment) : [],
     };
+    if (data.squadTactics) {
+      squadTacticsConfig = {
+        policy: data.squadTactics.policy || 'focus_dps',
+        tempo: data.squadTactics.tempo || 'steady',
+      };
+    }
     guildRoster = data.roster.map(hydrateSavedHero);
     const byId = new Map(guildRoster.map(h => [h.id, h]));
     playerSquad = (data.squadIds || []).map(id => byId.get(id)).filter(Boolean);
@@ -2038,9 +2058,24 @@ function renderGambitEditor() {
   }
   const bodyEl = document.getElementById('gambitEditorBody');
 
+  const defTac = getDefaultUnitTactics(h.behaviorMode || 'vanguard');
+  if (!h.survivalDiscipline) h.survivalDiscipline = defTac.survivalDiscipline;
+  if (!h.idleAction) h.idleAction = defTac.idleAction;
+  if (!h.tacticFlags) h.tacticFlags = { ...defTac.tacticFlags };
+
+  const policyOpts = SQUAD_POLICIES.map(p => `<option value="${p.id}" ${squadTacticsConfig.policy === p.id ? 'selected' : ''}>${p.label}</option>`).join('');
+  const tempoOpts = SQUAD_TEMPOS.map(t => `<option value="${t.id}" ${squadTacticsConfig.tempo === t.id ? 'selected' : ''}>${t.label}</option>`).join('');
   const modeOpts = Object.entries(BEHAVIOR_LABELS)
     .map(([k, v]) => `<option value="${k}" ${h.behaviorMode === k ? 'selected' : ''}>${v}</option>`)
     .join('');
+  const discOpts = SURVIVAL_DISCIPLINES.map(d => `<option value="${d.id}" ${h.survivalDiscipline === d.id ? 'selected' : ''}>${d.label}</option>`).join('');
+  const idleOpts = IDLE_ACTIONS.map(a => `<option value="${a.id}" ${h.idleAction === a.id ? 'selected' : ''}>${a.label}</option>`).join('');
+  const flagsHtml = TACTIC_FLAGS.map(f => `
+    <label style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;background:#efe6d2;padding:3px 7px;border-radius:4px;border:1px solid #c5b08a;" title="${f.desc}">
+      <input type="checkbox" class="g-flag" data-flag="${f.id}" ${h.tacticFlags[f.id] ? 'checked' : ''} />
+      ${f.label}
+    </label>
+  `).join('');
 
   const rulesHtml = (h.gambits || []).map((r, ri) => {
     const curSk = h.skills.find(s => s.id === r.skillId) || h.skills[0];
@@ -2050,7 +2085,8 @@ function renderGambitEditor() {
     const isAoe = !!(curSk && curSk.aoe_radius > 0);
     const rawCondPool = selfSk ? SELF_GAMBIT_CONDITIONS : (allySk ? ALLY_GAMBIT_CONDITIONS : ENEMY_GAMBIT_CONDITIONS);
     const rawTgtPool = selfSk ? SELF_GAMBIT_TARGETS : (pullSk ? PULL_GAMBIT_TARGETS : (allySk ? ALLY_GAMBIT_TARGETS : ENEMY_GAMBIT_TARGETS));
-    const condPool = isAoe ? rawCondPool : rawCondPool.filter(c => !c.id.startsWith('aoe_'));
+    const baseConds = isAoe ? rawCondPool : rawCondPool.filter(c => !c.id.startsWith('aoe_'));
+    const condPool = [...baseConds, ...getReserveApConditionsForSkill(curSk)];
     const tgtPool = isAoe ? rawTgtPool : rawTgtPool.filter(t => t.id !== 'max_aoe_enemies');
     if (!condPool.some(c => c.id === r.condition)) r.condition = condPool[0].id;
     if (!tgtPool.some(t => t.id === r.target)) r.target = tgtPool[0].id;
@@ -2079,35 +2115,73 @@ function renderGambitEditor() {
   }).join('');
 
   bodyEl.innerHTML = `
+    <div style="background:#efe5d0;border:1.5px solid #bfa67e;border-radius:6px;padding:7px 10px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+      <span style="font-weight:bold;color:#5c3a16;font-size:12px;">🚩 全隊方針：</span>
+      <select id="squadPolicySel" class="pixel-select" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;font-size:12px;">${policyOpts}</select>
+      <span style="font-weight:bold;color:#5c3a16;font-size:12px;">進退節奏：</span>
+      <select id="squadTempoSel" class="pixel-select" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;font-size:12px;">${tempoOpts}</select>
+    </div>
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
       <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
         <b>走位傾向：</b>
         <select id="gambitModeSel" class="pixel-select" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;">${modeOpts}</select>
-        <button id="btnApplyModePreset" class="pixel-btn sm" title="依目前走位傾向自動排序並套用建議條件">✨ 套用模式預設</button>
+        <button id="btnApplyModePreset" class="pixel-btn sm" title="依目前走位傾向自動套用建議 Gambit、紀律、空檔與開關">✨ 套用模式預設</button>
       </div>
-      <label style="cursor:pointer;">
-        <input type="checkbox" id="gambitReserveAp" ${h.reserveApWhenReady ? 'checked' : ''} />
-        技能冷卻就緒時保留 AP（不隨意普攻）
-      </label>
     </div>
+    <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:6px; font-size:12px;">
+      <span><b>生存紀律：</b></span>
+      <select id="gambitDiscSel" class="pixel-select" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;font-size:12px;">${discOpts}</select>
+      <span><b>空檔行為：</b></span>
+      <select id="gambitIdleSel" class="pixel-select" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;font-size:12px;">${idleOpts}</select>
+    </div>
+    <details style="margin:6px 0 4px 0;background:#f5eedc;border:1px dashed #bfa67e;border-radius:5px;padding:4px 8px;">
+      <summary style="cursor:pointer;font-size:11.5px;color:#5c3a16;font-weight:bold;">▸ 進階戰術開關（已依走位傾向自動套用，可展開微調）</summary>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">${flagsHtml}</div>
+    </details>
     <div id="gambitBehaviorDesc" class="behavior-desc-box">${BEHAVIOR_DESCS[h.behaviorMode] || ''}</div>
-    <div style="font-size:12px; color:#5a452e;">由上而下依序判斷（先選技能 ➔ 觸發條件 ➔ 對應目標）：</div>
+    <div style="font-size:12px; color:#5a452e;">由上而下依序判斷（先選技能 ➔ 觸發條件【高耗能技可選囤 AP】➔ 對應目標）：</div>
     ${rulesHtml}
   `;
 
-  document.getElementById('gambitModeSel').addEventListener('change', e => {
-    h.behaviorMode = e.target.value;
-    document.getElementById('gambitBehaviorDesc').textContent = BEHAVIOR_DESCS[h.behaviorMode] || '';
+  document.getElementById('squadPolicySel').addEventListener('change', e => {
+    squadTacticsConfig.policy = e.target.value;
     syncLiveBattleGambits(h);
   });
-  document.getElementById('btnApplyModePreset').addEventListener('click', () => {
-    h.gambits = buildBehaviorPresetGambits(h.skills, h.behaviorMode);
+  document.getElementById('squadTempoSel').addEventListener('change', e => {
+    squadTacticsConfig.tempo = e.target.value;
+    syncLiveBattleGambits(h);
+  });
+  document.getElementById('gambitModeSel').addEventListener('change', e => {
+    h.behaviorMode = e.target.value;
+    const d = getDefaultUnitTactics(h.behaviorMode);
+    h.survivalDiscipline = d.survivalDiscipline;
+    h.idleAction = d.idleAction;
+    h.tacticFlags = { ...d.tacticFlags };
     syncLiveBattleGambits(h);
     renderGambitEditor();
   });
-  document.getElementById('gambitReserveAp').addEventListener('change', e => {
-    h.reserveApWhenReady = e.target.checked;
+  document.getElementById('gambitDiscSel').addEventListener('change', e => {
+    h.survivalDiscipline = e.target.value;
     syncLiveBattleGambits(h);
+  });
+  document.getElementById('gambitIdleSel').addEventListener('change', e => {
+    h.idleAction = e.target.value;
+    syncLiveBattleGambits(h);
+  });
+  bodyEl.querySelectorAll('.g-flag').forEach(cb => {
+    cb.addEventListener('change', e => {
+      h.tacticFlags[cb.dataset.flag] = e.target.checked;
+      syncLiveBattleGambits(h);
+    });
+  });
+  document.getElementById('btnApplyModePreset').addEventListener('click', () => {
+    const d = getDefaultUnitTactics(h.behaviorMode);
+    h.survivalDiscipline = d.survivalDiscipline;
+    h.idleAction = d.idleAction;
+    h.tacticFlags = { ...d.tacticFlags };
+    h.gambits = buildBehaviorPresetGambits(h.skills, h.behaviorMode);
+    syncLiveBattleGambits(h);
+    renderGambitEditor();
   });
   bodyEl.querySelectorAll('.gambit-row').forEach(row => {
     const ri = Number(row.dataset.ri);
@@ -2123,7 +2197,8 @@ function renderGambitEditor() {
       const isAoe = !!(nextSk && nextSk.aoe_radius > 0);
       const rawCondPool = selfSk ? SELF_GAMBIT_CONDITIONS : (allySk ? ALLY_GAMBIT_CONDITIONS : ENEMY_GAMBIT_CONDITIONS);
       const rawTgtPool = selfSk ? SELF_GAMBIT_TARGETS : (pullSk ? PULL_GAMBIT_TARGETS : (allySk ? ALLY_GAMBIT_TARGETS : ENEMY_GAMBIT_TARGETS));
-      const condPool = isAoe ? rawCondPool : rawCondPool.filter(c => !c.id.startsWith('aoe_'));
+      const baseConds = isAoe ? rawCondPool : rawCondPool.filter(c => !c.id.startsWith('aoe_'));
+      const condPool = [...baseConds, ...getReserveApConditionsForSkill(nextSk)];
       const tgtPool = isAoe ? rawTgtPool : rawTgtPool.filter(t => t.id !== 'max_aoe_enemies');
       if (!condPool.some(c => c.id === h.gambits[ri].condition)) h.gambits[ri].condition = condPool[0].id;
       if (!tgtPool.some(t => t.id === h.gambits[ri].target)) h.gambits[ri].target = tgtPool[0].id;
@@ -2176,12 +2251,20 @@ function renderGambitEditor() {
 }
 
 function syncLiveBattleGambits(hero) {
+  saveGameProgress();
   if (!battle) return;
+  if (battle.squadTactics?.ally) {
+    battle.squadTactics.ally.policy = squadTacticsConfig.policy;
+    battle.squadTactics.ally.tempo = squadTacticsConfig.tempo;
+    battle.squadTactics.ally.focusCycle = 0; // force refresh
+  }
   const u = battle.getUnit(hero.id);
   if (u) {
     u.behaviorMode = hero.behaviorMode;
+    u.survivalDiscipline = hero.survivalDiscipline;
+    u.idleAction = hero.idleAction;
+    u.tacticFlags = { ...(hero.tacticFlags || {}) };
     u.gambits = hero.gambits;
-    u.reserveApWhenReady = hero.reserveApWhenReady;
   }
 }
 
@@ -2390,7 +2473,11 @@ async function startNodeBattle(node) {
   runBag.nextBattleBleedTurns = 0;
   runBag.nextBattlePoisonStacks = 0;
 
-  battle = new BattleSession(currentMap, [...allies, ...enemies], opts);
+  battle = new BattleSession(currentMap, [...allies, ...enemies], {
+    ...opts,
+    allySquadPolicy: squadTacticsConfig.policy,
+    allySquadTempo: squadTacticsConfig.tempo,
+  });
   selectedUnitId = allies[0]?.id || null;
   initVisualStates();
   syncPanels();

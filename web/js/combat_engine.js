@@ -15,7 +15,11 @@ import {
   hexDistance,
 } from './hex_engine.js';
 import { CORE_KEYSTONES, applySkillBranches } from './skills_talents.js';
-import { isSkillUsableWithWeapon } from './formulas.js';
+import {
+  getDefaultUnitTactics,
+  getReserveApTarget,
+  isSkillUsableWithWeapon,
+} from './formulas.js';
 
 const CTB_TRACK = 1000;
 const PASSIVE_PULL = 80;
@@ -26,11 +30,40 @@ export class BattleSession {
     this.options = options;
     this.groundObjects = []; // { id, kind: 'axe'|'trap', ownerId, faction, coord, col, row, expiresCycle, power }
     this.groundZones = [];   // { id, kind, ownerId, faction, centerCoord, col, row, radius, expiresCycle, power, reflectUsed, shotsCycle, shotsCount }
+    const hasBossOrElite = units.some(u => u.faction === 'enemy' && (u.boss || options.nodeType === 'elite' || options.nodeType === 'boss' || options.nodeType === 'ghost'));
+    this.squadTactics = {
+      ally: {
+        policy: options.allySquadPolicy || 'focus_dps',
+        tempo: options.allySquadTempo || 'steady',
+        focusTargetId: null,
+        focusCycle: 0,
+      },
+      enemy: {
+        policy: options.enemySquadPolicy || (hasBossOrElite ? 'focus_support' : 'max_damage'),
+        tempo: options.enemySquadTempo || 'steady',
+        focusTargetId: null,
+        focusCycle: 0,
+      },
+    };
+    this.standbyPool = [];
     this.units = units.map(u => {
       const startHp = typeof u.hp === 'number' ? Math.min(u.derived.max_hp, Math.max(1, u.hp)) : u.derived.max_hp;
       const startMp = typeof u.curMp === 'number' ? Math.min(u.derived.max_mp, Math.max(0, u.curMp)) : u.derived.max_mp;
+      const isT1Beast = u.faction === 'enemy' && !u.boss && options.nodeType === 'battle';
+      const defTac = getDefaultUnitTactics(u.behaviorMode || 'vanguard');
+      const unitFlags = isT1Beast
+        ? { dodge_lethal_zone: false, avoid_guard_and_hazards: false, bodyguard_squishy: false, priority_interrupt_break: false, prefer_backstab: false, los_courtesy_and_cover: false }
+        : { ...defTac.tacticFlags, ...(u.tacticFlags || {}) };
       return {
         ...u,
+        survivalDiscipline: u.survivalDiscipline || (isT1Beast ? 'reckless' : defTac.survivalDiscipline),
+        idleAction: u.idleAction || (isT1Beast ? 'basic_attack' : defTac.idleAction),
+        tacticFlags: unitFlags,
+        inStandby: false,
+        standbyElapsed: 0,
+        standbyStartCycle: 0,
+        healedCycle: 0,
+        healedCountThisCycle: 0,
         alive: startHp > 0,
         hp: startHp,
         maxHp: u.derived.max_hp,
@@ -349,10 +382,189 @@ export class BattleSession {
     return false;
   }
 
+  // === v0.9.10 Unified 0-Token Squad Blackboard, Risk, Standby & Free Basic Helpers ===
+  refreshFocusTarget(faction) {
+    const tac = this.squadTactics[faction];
+    if (!tac) return null;
+    if (tac.policy === 'max_damage') {
+      tac.focusTargetId = null;
+      tac.focusCycle = this.cycleNum;
+      return null;
+    }
+    const existing = tac.focusTargetId ? this.getUnit(tac.focusTargetId) : null;
+    if (existing && existing.alive && existing.stealth === 0 && tac.focusCycle === this.cycleNum) {
+      return existing.id;
+    }
+    const foes = this.units.filter(u => u.alive && u.faction !== faction && u.stealth === 0);
+    if (foes.length === 0) { tac.focusTargetId = null; return null; }
+    const realFoes = foes.filter(f => !(f.isSummon && f.stance !== 'guard'));
+    const pool = realFoes.length > 0 ? realFoes : foes;
+    const effHp = u => (u.hp + (u.shield || 0)) * (u.isSummon && u.stance !== 'guard' ? 1.35 : 1.0);
+    const hasSupportTag = u => (u.skills || []).some(s => s.kind === 'utility_spell' && (s.heal_base_mult || s.heal_max_hp_pct || s.shield_max_hp_pct || s.pull_ctb || s.purify));
+
+    let chosen = pool[0];
+    if (tac.policy === 'focus_fighter') {
+      const melees = pool.filter(f => (f.skills || []).some(s => (s.range || 1) <= 2 && s.kind === 'attack_skill') || f.behaviorMode === 'vanguard' || f.behaviorMode === 'flank');
+      if (melees.length > 0) {
+        const scoreFighter = f => {
+          let th = (f.derived?.phys_atk || 20) * 1.5 - ((f.derived?.phys_def || 20) + (f.derived?.mag_def || 20)) * 0.4;
+          if (f.stance === 'guard' || f.stance === 'shield_brace' || f.behaviorMode === 'hold_line') th *= 0.6;
+          return th;
+        };
+        chosen = [...melees].sort((a, b) => scoreFighter(b) - scoreFighter(a))[0];
+      } else {
+        const myBack = this.units.filter(a => a.alive && a.faction === faction).sort((a, b) => a.maxHp - b.maxHp)[0];
+        chosen = myBack ? [...pool].sort((a, b) => hexDistance(myBack.coord, a.coord) - hexDistance(myBack.coord, b.coord))[0] : pool[0];
+      }
+    } else if (tac.policy === 'focus_support') {
+      const sups = pool.filter(hasSupportTag);
+      if (sups.length > 0) {
+        chosen = [...sups].sort((a, b) => effHp(a) - effHp(b))[0];
+      } else {
+        chosen = [...pool].sort((a, b) => ((a.derived?.phys_def || 0) + (a.derived?.mag_def || 0)) - ((b.derived?.phys_def || 0) + (b.derived?.mag_def || 0)))[0];
+      }
+    } else if (tac.policy === 'focus_dps') {
+      const casters = pool.filter(f => f.casting || f.charging);
+      const maxAtk = u => Math.max(u.derived?.phys_atk || 0, u.derived?.mag_atk || 0);
+      if (casters.length > 0) {
+        chosen = [...casters].sort((a, b) => maxAtk(b) - maxAtk(a))[0];
+      } else {
+        chosen = [...pool].sort((a, b) => {
+          const diff = maxAtk(b) - maxAtk(a);
+          if (diff !== 0) return diff;
+          const ha = this.map.tiles.get(coordKey(a.coord))?.height || 0;
+          const hb = this.map.tiles.get(coordKey(b.coord))?.height || 0;
+          if (hb !== ha) return hb - ha;
+          return (a.shield || 0) - (b.shield || 0);
+        })[0];
+      }
+    }
+    tac.focusTargetId = chosen ? chosen.id : null;
+    tac.focusCycle = this.cycleNum;
+    return tac.focusTargetId;
+  }
+
+  getFocusBonus(actor, target) {
+    const tac = this.squadTactics[actor.faction];
+    if (!tac || !tac.focusTargetId || !target || target.id !== tac.focusTargetId) return 0;
+    const m = actor.behaviorMode;
+    if (m === 'flank' || m === 'snipe' || m === 'kite') return 54;
+    if (m === 'vanguard') return 45;
+    return 18; // hold_line / support
+  }
+
+  getEffectiveRisk(actor, foes = null) {
+    const RISK_BASE = { vanguard: 0.2, hold_line: 0.4, snipe: 1.0, flank: 1.2, kite: 1.3, support: 1.5 };
+    const rBase = RISK_BASE[actor.behaviorMode] ?? 0.6;
+    const disc = actor.survivalDiscipline || 'tactical';
+    if (disc === 'reckless') return { R: rBase * 0.6, abandonMin: -30, inCrisis: false };
+    if (disc === 'cautious') return { R: rBase * 1.4, abandonMin: 15, inCrisis: true };
+    const activeFoes = foes || this.units.filter(u => u.alive && u.faction !== actor.faction && u.stealth === 0);
+    const adjFoes = activeFoes.filter(f => hexDistance(actor.coord, f.coord) <= 1).length;
+    const isFrontliner = actor.behaviorMode === 'hold_line' || actor.behaviorMode === 'vanguard';
+    const inCrisis = (actor.hp / actor.maxHp < 0.50) || (!isFrontliner && adjFoes >= 2);
+    return { R: inCrisis ? rBase * 1.5 : rBase, abandonMin: inCrisis ? 15 : 0, inCrisis };
+  }
+
+  getBasicAttackApCost(actor) {
+    return ((actor.skillsCastThisTurn || 0) === 0 && (actor.basicAttacksThisTurn || 0) === 0) ? 0 : 1;
+  }
+
+  isInLethalRedZone(coord, myFaction) {
+    const k = coordKey(coord);
+    return this.units.some(u =>
+      u.alive && u.faction !== myFaction && u.charging && Array.isArray(u.charging.lineCoords) &&
+      u.charging.lineCoords.some(c => coordKey(c) === k)
+    );
+  }
+
+  isEnemyGuardAdj(coord, myFaction, myHeight = 0) {
+    return this.units.some(u => {
+      if (!u.alive || u.faction === myFaction || u.stance !== 'guard') return false;
+      if (hexDistance(coord, u.coord) !== 1) return false;
+      const uh = this.map.tiles.get(coordKey(u.coord))?.height || 0;
+      return Math.abs(uh - myHeight) <= 1;
+    });
+  }
+
+  hasReadyGambit(actor) {
+    if (!actor.alive || actor.stun > 0 || actor.charging || actor.casting) return false;
+    const foes = this.units.filter(u => u.alive && u.faction !== actor.faction && u.stealth === 0);
+    const allies = this.units.filter(u => u.alive && u.faction === actor.faction);
+    if (foes.length === 0) return false;
+    const actorWp = actor.equipment?.weapon?.weaponType || actor.appearance?.weaponType || actor.weaponType;
+    const mp = this.effectiveMovePoints(actor);
+    const reach = findReachableTiles(this.map, actor.coord, mp, this.getOccupiedKeys(actor.id), false, {
+      levitate: this.hasAffix(actor, 'aff_levitate_boots'),
+      acrobat: this.hasAffix(actor, 'aff_acrobat_boots'),
+    });
+    for (const rule of (actor.gambits || [])) {
+      if (!rule.enabled) continue;
+      const rawSk = (actor.skills || []).find(s => s.id === rule.skillId);
+      if (!rawSk) continue;
+      const sk = applySkillBranches(rawSk, actor.skillBranches?.[rawSk.id]);
+      if (actor.faction === 'ally' && !isSkillUsableWithWeapon(sk, actorWp)) continue;
+      const resTarget = getReserveApTarget(rule.condition, sk);
+      const needAp = (resTarget > 0 ? resTarget : (sk.ap || 1)) + (actor.freeze > 0 ? 1 : 0);
+      if (actor.ap < needAp || actor.curMp < (sk.mp || 0) || actor.cds[sk.id] > 0) continue;
+      const tgt = this.pickGambitTarget(rule.target, actor, foes, allies, sk);
+      if (!tgt) continue;
+      if (resTarget === 0 && !this.checkGambitCondition(rule.condition, actor, tgt, foes, allies, sk)) continue;
+      if (sk.self_only) {
+        if (sk.summon_kind && this.units.some(u => u.alive && u.isSummon && u.ownerId === actor.id && u.summonKind === sk.summon_kind)) continue;
+        return true;
+      }
+      const isHeal = sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult || sk.shield_max_hp_pct || sk.pull_ctb || sk.purify || sk.id === 'sk_420_4');
+      const range = Math.max(1, sk.range || 1) + (actor.aimBonusRange || 0);
+      if (this.pickBestTileInRange(actor, tgt, reach, range, isHeal || !!sk.arc)) return true;
+    }
+    return false;
+  }
+
   stepTurn() {
     if (this.winner || this.checkWinner()) return null;
 
-    const alive = this.units.filter(u => u.alive);
+    // 1. Standby Pool maintenance & CTB endpoint interruption scan (docs/03 & 400)
+    if (this.standbyPool.length > 0) {
+      const keep = [];
+      for (const uid of this.standbyPool) {
+        const u = this.getUnit(uid);
+        if (!u || !u.alive) { if (u) u.inStandby = false; continue; }
+        if (u.stun > 0 || u.standbyElapsed >= 500 || this.cycleNum > u.standbyStartCycle) {
+          u.inStandby = false;
+          u.justLeftStandby = true;
+          u.ctb = CTB_TRACK;
+          continue;
+        }
+        keep.push(uid);
+      }
+      this.standbyPool = keep;
+
+      // Scan ready standby units by ctb_speed descending for immediate interruption
+      const readyStandby = this.standbyPool
+        .map(id => this.getUnit(id))
+        .filter(u => u && this.hasReadyGambit(u))
+        .sort((a, b) => this.effectiveSpeed(b) - this.effectiveSpeed(a));
+      if (readyStandby.length > 0) {
+        const chosen = readyStandby[0];
+        chosen.inStandby = false;
+        this.standbyPool = this.standbyPool.filter(id => id !== chosen.id);
+        this.addPopup(chosen, '⚡待命插隊!', '#91d5ff');
+        return this.executeActorTurn(chosen);
+      }
+
+      // Deadlock guard: if ALL alive units are in standby, kick out fastest unit
+      const aliveAll = this.units.filter(u => u.alive);
+      if (aliveAll.length > 0 && aliveAll.every(u => u.inStandby)) {
+        const fastest = [...aliveAll].sort((a, b) => this.effectiveSpeed(b) - this.effectiveSpeed(a))[0];
+        fastest.inStandby = false;
+        fastest.ctb = CTB_TRACK;
+        this.standbyPool = this.standbyPool.filter(id => id !== fastest.id);
+      }
+    }
+
+    const alive = this.units.filter(u => u.alive && !u.inStandby);
+    if (alive.length === 0) return null;
     let minDt = Infinity;
     for (const u of alive) {
       const spd = this.effectiveSpeed(u);
@@ -368,16 +580,40 @@ export class BattleSession {
       if (u.charging) u.charging.traveled += adv;
       if (u.casting) u.casting.traveled += adv;
     }
-    if (alive.length > 0) {
-      this.cycleClock += minDt * (avgSpd / alive.length);
+    const elapsedGlobal = alive.length > 0 ? minDt * (avgSpd / alive.length) : 0;
+    if (elapsedGlobal > 0) {
+      this.cycleClock += elapsedGlobal;
       this.cycleNum = 1 + Math.floor(this.cycleClock / CTB_TRACK);
+      for (const uid of this.standbyPool) {
+        const su = this.getUnit(uid);
+        if (su && su.alive) su.standbyElapsed += elapsedGlobal;
+      }
     }
 
     alive.sort((a, b) => a.ctb - b.ctb || this.effectiveSpeed(b) - this.effectiveSpeed(a));
-    const actor = alive[0];
+    return this.executeActorTurn(alive[0]);
+  }
+
+  executeActorTurn(actor) {
+    this.refreshFocusTarget('ally');
+    this.refreshFocusTarget('enemy');
     this.activeUnitId = actor.id;
     this.turnCount++;
     actor.stats.turnsActed++;
+    actor.skillsCastThisTurn = 0;
+    actor.basicAttacksThisTurn = 0;
+    actor.didFreeBasicThisTurn = false;
+    actor.enteredStandbyThisTurn = false;
+    actor.reservedBrakeThisTurn = false;
+
+    // BOSS Cycle 6+ Soft Enrage (+15% dmg/cycle & auto-switch enemy tempo to push)
+    if (actor.boss && this.cycleNum >= 6 && actor.enrageLoggedCycle !== this.cycleNum) {
+      actor.enrageLoggedCycle = this.cycleNum;
+      this.squadTactics.enemy.tempo = 'push';
+      const pct = (this.cycleNum - 5) * 15;
+      this.addPopup(actor, `🔥狂怒 +${pct}%`, '#ff4d4f');
+      this.log(`🔥 ${actor.name} 進入第 ${this.cycleNum} 輪軟狂暴（全傷害 +${pct}%，敵陣全面強攻）！`);
+    }
 
     for (const k of Object.keys(actor.cds)) {
       if (actor.cds[k] > 0) actor.cds[k]--;
@@ -781,15 +1017,25 @@ export class BattleSession {
 
   finishTurn(actor, spentAp) {
     if (actor.tempoBroken > 0) actor.tempoBroken--;
+    if (actor.alive && actor.enteredStandbyThisTurn && !actor.charging && !actor.casting) {
+      actor.inStandby = true;
+      actor.ctb = 0;
+      actor.standbyElapsed = 0;
+      actor.standbyStartCycle = this.cycleNum;
+      if (!this.standbyPool.includes(actor.id)) this.standbyPool.push(actor.id);
+      return;
+    }
     if (actor.alive && !actor.charging && !actor.casting) {
       // 423【迅猛連擊】: Melee crit/kill removes CTB AP backswing penalty (fixed 1000)
-      const backswing = actor.quickExitReady ? 0 : spentAp * 120;
+      // 400 Free First Basic: still pays +120 basic attack backswing even when AP cost was 0!
+      const effectiveApBackswing = spentAp + (actor.didFreeBasicThisTurn ? 1 : 0);
+      const backswing = actor.quickExitReady ? 0 : effectiveApBackswing * 120;
       actor.ctb = CTB_TRACK + backswing;
     }
     // 414 Rule: Summon turns do NOT trigger global -80 passive CTB pull
     if (!actor.isSummon) {
       for (const u of this.units) {
-        if (u.alive && u.id !== actor.id) {
+        if (u.alive && !u.inStandby && u.id !== actor.id) {
           // 423【後發先至】: If effective AGI <= 49, passive pull upgrades from 8% (-80) to 12% (-120)
           const effAgi = (u.baseStats?.AGI || 15) + (u.evStats?.AGI || 0);
           const pull = (this.hasKeystone(u, 'ks_str_con') && effAgi <= 49) ? 120 : PASSIVE_PULL;
@@ -833,7 +1079,8 @@ export class BattleSession {
   }
 
   canFollowUpBasic(actor, tgt, basicSk) {
-    if (!actor.alive || !tgt || !tgt.alive || actor.ap < 1) return false;
+    const needAp = this.getBasicAttackApCost(actor) + (actor.freeze > 0 ? 1 : 0);
+    if (!actor.alive || !tgt || !tgt.alive || actor.ap < needAp) return false;
     const d = hexDistance(actor.coord, tgt.coord);
     if (d > basicSk.range) return false;
     if (basicSk.range > 1) {
@@ -844,11 +1091,17 @@ export class BattleSession {
     return true;
   }
 
-  /** docs/03 Sec 5-6: Flank Hit-and-Run post-attack retreat when surrounded or low HP */
+  /** docs/03: Survival Discipline post-attack retreat (reckless never retreats; tactical on crisis; cautious whenever threatened) */
   tryFlankRetreat(actor, foes) {
-    if (!actor.alive || actor.behaviorMode !== 'flank' || actor.stance === 'turret') return;
+    if (!actor.alive || actor.stance === 'turret') return;
+    const disc = actor.survivalDiscipline || 'tactical';
+    if (disc === 'reckless') return;
     const adjFoes = foes.filter(f => f.alive && hexDistance(actor.coord, f.coord) <= 1).length;
-    if (adjFoes < 2 && actor.hp / actor.maxHp >= 0.55) return;
+    const isFront = actor.behaviorMode === 'hold_line' || actor.behaviorMode === 'vanguard';
+    const wantRetreat = disc === 'cautious'
+      ? (adjFoes >= 1 || actor.hp / actor.maxHp < 0.65)
+      : (actor.behaviorMode === 'flank' && (adjFoes >= 2 || actor.hp / actor.maxHp < 0.50)) || (!isFront && (adjFoes >= 2 || actor.hp / actor.maxHp < 0.50));
+    if (!wantRetreat) return;
     const occ = this.getOccupiedKeys(actor.id);
     const retreatReach = findReachableTiles(this.map, actor.coord, 4, occ, false, {
       levitate: this.hasAffix(actor, 'aff_levitate_boots'),
@@ -1081,6 +1334,7 @@ export class BattleSession {
     if (!this.payFreezeBreakIfNeeded(actor, sk.ap)) return false;
     actor.ap = Math.max(0, actor.ap - sk.ap);
     actor.curMp = Math.max(0, actor.curMp - (sk.mp || 0));
+    actor.skillsCastThisTurn = (actor.skillsCastThisTurn || 0) + 1;
     if (sk.cd > 0) actor.cds[sk.id] = sk.cd;
     actor.stats.skillsUsed[sk.name] = (actor.stats.skillsUsed[sk.name] || 0) + 1;
     if (sk.summon_kind) {
@@ -1252,13 +1506,22 @@ export class BattleSession {
           const actorWp = actor.equipment?.weapon?.weaponType || actor.appearance?.weaponType || actor.weaponType;
           if (actor.faction === 'ally' && !isSkillUsableWithWeapon(sk, actorWp)) continue;
           if (actor.curMp < (sk.mp || 0) || actor.cds[sk.id] > 0) continue;
-          if (actor.ap < sk.ap) {
-            if (actor.reserveApWhenReady) { reservedWait = true; break; }
-            continue;
-          }
+
+          const resTarget = getReserveApTarget(rule.condition, sk);
           const tgt = this.pickGambitTarget(rule.target, actor, curFoes, curAllies, sk);
           if (!tgt) continue;
-          if (!this.checkGambitCondition(rule.condition, actor, tgt, curFoes, curAllies, sk)) continue;
+          if (resTarget === 0 && !this.checkGambitCondition(rule.condition, actor, tgt, curFoes, curAllies, sk)) continue;
+
+          // Single-rule Reserve AP brake (docs/03): if CD==0, MP OK, valid target exists, and ONLY short on AP -> brake!
+          const reqAp = (resTarget > 0 ? resTarget : (sk.ap || 1)) + (actor.freeze > 0 ? 1 : 0);
+          if (actor.ap < reqAp) {
+            if (resTarget > 0) {
+              actor.reservedBrakeThisTurn = true;
+              reservedWait = true;
+              break;
+            }
+            continue;
+          }
 
           // Dedicated self-stance / self-buff / summon branch (never attacks self!)
           if (sk.self_only) {
@@ -1303,19 +1566,19 @@ export class BattleSession {
       }
 
       if (actedCount > 0) {
-        if (!reservedWait && !actor.casting && !actor.charging && !actor.reserveApWhenReady && actor.ap >= 1) {
+        if (!reservedWait && !actor.casting && !actor.charging) {
           const followBasic = this.buildBasicAttackSkill(actor);
           const curFoes = this.units.filter(u => u.alive && u.faction !== actor.faction && u.stealth === 0);
           const followTgt = (lastAttackTgt && lastAttackTgt.alive)
             ? lastAttackTgt
             : curFoes.sort((a, b) => hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord))[0];
-          if (followTgt && this.canFollowUpBasic(actor, followTgt, followBasic)) {
+          const tempo = this.squadTactics[actor.faction]?.tempo || 'steady';
+          const wantFollow = tempo === 'push' || actor.idleAction === 'basic_attack' || this.getBasicAttackApCost(actor) === 0;
+          if (wantFollow && followTgt && this.canFollowUpBasic(actor, followTgt, followBasic)) {
             this.executeAttack(actor, followTgt, followBasic);
             didCombatAction = true;
           }
         }
-        // Only end turn here if unit actually attacked/healed/cast or already moved;
-        // if it ONLY cast self-only buffs (e.g. 卸力/心眼) without moving, fall through so it uses free move_points to advance!
         if (didCombatAction || actor.movedThisTurn) {
           this.tryFlankRetreat(actor, this.units.filter(u => u.alive && u.faction !== actor.faction));
           return;
@@ -1385,46 +1648,82 @@ export class BattleSession {
       }
     }
 
-    // 3. Smart Attack / Advance (v0.9.3: flying-filter, multi-target fallback, skill scoring, summon de-prioritization, hazard avoidance)
+    // 3. Unified Ally/Enemy Fallback, Idle Action & Tactical Scoring (v0.9.10)
+    const tac = this.squadTactics[actor.faction] || { policy: 'max_damage', tempo: 'steady', focusTargetId: null };
+    const flags = actor.tacticFlags || {};
+    const riskInfo = this.getEffectiveRisk(actor, foes);
+    const otherAlliesAlive = allies.some(a => a.id !== actor.id && !a.isSummon);
+    const effIdle = (actor.behaviorMode === 'support' && !otherAlliesAlive) ? 'basic_attack' : (actor.idleAction || 'basic_attack');
+
+    // Standby check (docs/03): only enter standby when already positioned near combat (prevents camping at spawn forever!)
+    if (effIdle === 'standby' && actor.faction === 'ally' && !actor.movedThisTurn && (actor.skillsCastThisTurn || 0) === 0 && !actor.didFreeBasicThisTurn && !actor.reservedBrakeThisTurn && (actor.gambits || []).length > 0 && !actor.justLeftStandby) {
+      const nearestFoeD = Math.min(...foes.map(f => hexDistance(actor.coord, f.coord)));
+      const frontAlly = allies.filter(a => a.id !== actor.id && !a.isSummon).sort((a, b) => b.col - a.col)[0];
+      const nearTeam = !frontAlly || hexDistance(actor.coord, frontAlly.coord) <= 3;
+      const positionedForStandby = actor.behaviorMode === 'support' ? nearTeam : (nearestFoeD <= 5);
+      if (positionedForStandby && !(flags.dodge_lethal_zone && this.isInLethalRedZone(actor.coord, actor.faction))) {
+        actor.enteredStandbyThisTurn = true;
+        this.addPopup(actor, '待命待機', '#91d5ff');
+        return;
+      }
+    }
+    actor.justLeftStandby = false;
+
     const actorWp = actor.equipment?.weapon?.weaponType || actor.appearance?.weaponType || actor.weaponType;
     const readyAtkSkills = (actor.skills || []).filter(
       sk => (sk.kind === 'attack_skill' || sk.kind === 'offensive_spell') &&
         (actor.faction !== 'ally' || isSkillUsableWithWeapon(sk, actorWp)) &&
-        actor.ap >= sk.ap && actor.curMp >= (sk.mp || 0) && !(actor.cds[sk.id] > 0)
+        actor.ap >= (sk.ap || 1) + (actor.freeze > 0 ? 1 : 0) && actor.curMp >= (sk.mp || 0) && !(actor.cds[sk.id] > 0)
     );
     const basicSk = this.buildBasicAttackSkill(actor);
-    const candidateSkills = [...readyAtkSkills, basicSk];
+    const canAffordBasic = actor.ap >= this.getBasicAttackApCost(actor) + (actor.freeze > 0 ? 1 : 0);
+    const candidateSkills = canAffordBasic ? [...readyAtkSkills, basicSk] : [...readyAtkSkills];
 
     const canHitFlying = sk => sk.kind === 'offensive_spell' || (sk.range || 1) > 1;
     const anyRangedOrSpell = candidateSkills.some(canHitFlying);
     const groundFoes = foes.filter(f => !f.flying);
     const targetPool = (!anyRangedOrSpell && groundFoes.length > 0) ? groundFoes : foes;
 
-    // Effective HP weighting: non-taunt summons get +35% effective HP for flank/snipe so ranged/assassins prefer real heroes
-    const effHpWeight = u => u.hp * (u.isSummon && u.stance !== 'guard' ? 1.35 : 1.0);
+    const effHpWeight = u => (u.hp + (u.shield || 0)) * (u.isSummon && u.stance !== 'guard' ? 1.35 : 1.0);
     const sortedFoes = [...targetPool].sort((a, b) => {
+      const fb = this.getFocusBonus(actor, b) - this.getFocusBonus(actor, a);
+      if (fb !== 0) return fb;
       if (actor.behaviorMode === 'flank' || actor.behaviorMode === 'snipe') {
         const diff = effHpWeight(a) - effHpWeight(b);
         return diff !== 0 ? diff : hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord);
       }
       const distDiff = hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord);
-      if (distDiff !== 0) return distDiff;
-      return effHpWeight(a) - effHpWeight(b);
+      return distDiff !== 0 ? distDiff : effHpWeight(a) - effHpWeight(b);
     });
 
-    // Evaluate all reachable (target, skill) pairs so monsters don't skip turn when primary target is blocked
+    // Evaluate all reachable (target, skill) pairs with Squad Policy, Interrupt/Break, and Abandon Threshold
     let bestPlan = null;
     for (let ti = 0; ti < sortedFoes.length; ti++) {
       const candTgt = sortedFoes[ti];
       for (const sk of candidateSkills) {
         if (candTgt.flying && !canHitFlying(sk)) continue;
         const r = Math.max(1, sk.range || 1) + (actor.aimBonusRange || 0);
-        const dest = this.pickBestTileInRange(actor, candTgt, reach, r, !!sk.arc);
-        if (!dest) continue;
+        const destObj = this.pickBestTileInRange(actor, candTgt, reach, r, !!sk.arc, true);
+        if (!destObj) continue;
+        const { coord: dest, tileScore } = destObj;
         const isBasic = sk.id === 'basic_attack';
         const aoeHits = sk.aoe_radius ? this.countAoeHits(sk.aoe_center_self ? dest : candTgt.coord, sk.aoe_radius, targetPool) : 1;
-        let planScore = (isBasic ? 10 : 45) + (sk.mult || 1.0) * 18 + Math.max(0, aoeHits - 1) * 26 - ti * 14;
+        const aoeWeight = tac.policy === 'max_damage' ? 15 : 10;
+        const estRaw = (sk.kind === 'offensive_spell' ? actor.derived.mag_atk : actor.derived.phys_atk) * (sk.mult || 1.0);
+        const estKill = estRaw * 0.72 >= candTgt.hp + (candTgt.shield || 0);
+
+        let planScore = (isBasic ? 14 : 45) + (sk.mult || 1.0) * 16 + Math.max(0, aoeHits - 1) * aoeWeight + this.getFocusBonus(actor, candTgt) + tileScore * 0.35;
+        if (estKill) planScore += 120;
+        if (tac.policy === 'max_damage' && candTgt.hp / candTgt.maxHp <= 0.35) planScore += 40;
+        if (flags.priority_interrupt_break) {
+          if (candTgt.casting && (sk.stun_turns || sk.knockback || sk.pull)) planScore += 95;
+          else if (candTgt.charging && (sk.stagger || sk.stun_turns)) planScore += 65;
+          if (candTgt.stance && sk.stance_break) planScore += 75;
+          if (candTgt.shield > 0 && (sk.id === 'sk_407_2' || sk.dispel)) planScore += 55;
+        }
         if (candTgt.isSummon && targetPool.some(f => !f.isSummon)) planScore -= 16;
+        // Survival Discipline abandon threshold (-30 reckless / 0 tactical / +15 crisis & cautious)
+        if (planScore < riskInfo.abandonMin && !estKill) continue;
         if (!bestPlan || planScore > bestPlan.score) {
           bestPlan = { target: candTgt, skill: sk, dest, score: planScore };
         }
@@ -1437,14 +1736,22 @@ export class BattleSession {
       this.executeAttack(actor, bestPlan.target, bestPlan.skill);
       const followBasic = this.buildBasicAttackSkill(actor);
       const canFollow = !bestPlan.target.flying || canHitFlying(followBasic);
-      if (!actor.reserveApWhenReady && canFollow && this.canFollowUpBasic(actor, bestPlan.target, followBasic)) {
+      const wantFollow = tac.tempo === 'push' || effIdle === 'basic_attack';
+      if (wantFollow && canFollow && this.canFollowUpBasic(actor, bestPlan.target, followBasic)) {
         this.executeAttack(actor, bestPlan.target, followBasic);
       }
+      this.tryFlankRetreat(actor, foes);
     } else if (mp > 0 && target) {
-      // docs/03 Sec 5-6: Risk-weighted advance routing (prevents flank assassins from diving solo into 3+ foes)
-      const RISK_COEFF = { vanguard: 0.2, hold_line: 0.4, snipe: 1.0, flank: 1.2, kite: 1.3, support: 1.5 };
-      const R = RISK_COEFF[actor.behaviorMode] ?? 0.6;
+      // Unified Risk-Weighted Advance Routing (Squad Tempo + 6 Tactic Flags + Bodyguard)
+      const R = riskInfo.R;
       const avoidThunder = !actor.flying && !this.hasAffix(actor, 'aff_levitate_boots');
+      const squishyAlly = flags.bodyguard_squishy
+        ? [...allies].filter(a => a.id !== actor.id && !a.isSummon).sort((a, b) => a.maxHp - b.maxHp)[0]
+        : null;
+      const threatToSquishy = squishyAlly
+        ? [...foes].sort((a, b) => hexDistance(squishyAlly.coord, a.coord) - hexDistance(squishyAlly.coord, b.coord))[0]
+        : null;
+
       let bestTile = actor.coord;
       let bestScore = -1e9;
       for (const [k] of reach.entries()) {
@@ -1454,18 +1761,50 @@ export class BattleSession {
         const adjFoes = foes.filter(f => hexDistance(t.coord, f.coord) <= 1).length;
         const nearFoes = foes.filter(f => hexDistance(t.coord, f.coord) <= 2).length;
         let sc = -d * 10;
+
+        // Squad Tempo (push / steady / fortify)
+        if (tac.tempo === 'push') {
+          sc += (actor.faction === 'ally' ? t.col : (14 - t.col)) * 8;
+        } else if (tac.tempo === 'fortify') {
+          const pastMid = actor.faction === 'ally' ? Math.max(0, t.col - 7) : Math.max(0, 7 - t.col);
+          sc -= pastMid * 12;
+          if (pastMid === 0) sc += 15;
+        }
+
         if (actor.behaviorMode === 'flank') {
-          // Wing routing (top/bottom edges) + strong anti-surround penalty
           if (t.row <= 2 || t.row >= 10) sc += 18;
           if (t.terrain === 'bush') sc += 10;
           sc -= adjFoes * 32 * R;
           if (nearFoes >= 2) sc -= (nearFoes - 1) * 20 * R;
         } else if (actor.behaviorMode === 'snipe' || actor.behaviorMode === 'kite' || actor.behaviorMode === 'support') {
-          sc = t.height * 16 - Math.abs(d - 5) * 6 - adjFoes * 35 * R - nearFoes * 14 * R;
+          sc += t.height * 16 - Math.abs(d - 5) * 6 - adjFoes * 35 * R - nearFoes * 14 * R;
+          if (flags.los_courtesy_and_cover && nearFoes > 0 && t.terrain === 'bush') sc += 22;
         } else if (actor.behaviorMode === 'hold_line') {
           sc += t.height * 8 + Math.min(adjFoes, 2) * 8;
         }
-        if (avoidThunder && this.isEnemyThunderJail(t.coord, actor.faction)) sc -= 28;
+
+        // Bodyguard Squishy flag (+40 on Ally_S <-> Enemy_T corridor with D<=2)
+        if (squishyAlly && threatToSquishy) {
+          const dS = hexDistance(t.coord, squishyAlly.coord);
+          const dE = hexDistance(t.coord, threatToSquishy.coord);
+          const dSE = hexDistance(squishyAlly.coord, threatToSquishy.coord);
+          if (dS <= 2 && dS + dE <= dSE + 1) sc += 40;
+          if (dE <= 2 && Math.abs((t.height || 0) - (this.map.tiles.get(coordKey(threatToSquishy.coord))?.height || 0)) <= 1) sc += 15;
+        }
+
+        // Lethal Red Zone Dodge (independent of R!)
+        if (flags.dodge_lethal_zone && this.isInLethalRedZone(t.coord, actor.faction)) {
+          sc -= 220;
+        }
+        // Avoid Guard & Hazards flag
+        if (flags.avoid_guard_and_hazards) {
+          if (!actor.flying && actor.stealth === 0 && this.isEnemyGuardAdj(t.coord, actor.faction, t.height)) sc -= 45 * R;
+          if (avoidThunder && this.isEnemyThunderJail(t.coord, actor.faction)) sc -= 30 * R;
+          if (!actor.flying && (this.groundObjects || []).some(o => o.kind === 'trap' && o.faction !== actor.faction && coordKey(o.coord) === k)) sc -= 55 * R;
+        } else if (avoidThunder && this.isEnemyThunderJail(t.coord, actor.faction)) {
+          sc -= 28;
+        }
+
         if (sc > bestScore) {
           bestScore = sc;
           bestTile = t.coord;
@@ -1474,13 +1813,14 @@ export class BattleSession {
       this.moveUnit(actor, bestTile, occ);
       const bestDist = hexDistance(actor.coord, target.coord);
       const guardCost = (this.hasPersonality(actor, '銅牆鐵壁') || this.isReadyForBattle(actor)) ? 0 : 1;
-      if (actor.ap >= guardCost && bestDist <= 2) {
+      const wantGuard = (effIdle === 'auto_guard' || tac.tempo === 'fortify' || actor.behaviorMode === 'hold_line') && !actor.reservedBrakeThisTurn;
+      if (wantGuard && actor.ap >= guardCost && bestDist <= 3) {
         actor.ap -= guardCost;
         actor.stance = 'guard';
         this.notifyTacticalTrigger(actor);
         this.animQueue.push({ type: 'vfx', shape: 'shield_dome', fromCol: actor.col, fromRow: actor.row, toCol: actor.col, toRow: actor.row, color: '#91d5ff', size: 1.0 });
         this.addPopup(actor, guardCost === 0 ? '免費堅守' : '堅守', '#91d5ff');
-        this.log(`🛡️ ${actor.name} 推進就位並進入【堅守】${guardCost === 0 ? '（銅牆鐵壁 0 AP）' : ''}。`);
+        this.log(`🛡️ ${actor.name} 推進就位並進入【堅守】${guardCost === 0 ? '（免費 0 AP）' : ''}。`);
       }
     }
   }
@@ -1491,14 +1831,17 @@ export class BattleSession {
     );
   }
 
-  pickBestTileInRange(actor, target, reach, baseRange, ignoreLoS) {
+  pickBestTileInRange(actor, target, reach, baseRange, ignoreLoS, returnObj = false) {
     const tTile = this.map.tiles.get(coordKey(target.coord));
     const occ = this.getOccupiedKeys(actor.id);
     occ.delete(coordKey(target.coord));
     const foes = this.units.filter(u => u.alive && u.faction !== actor.faction && u.stealth === 0);
-    const RISK_COEFF = { vanguard: 0.2, hold_line: 0.4, snipe: 1.0, flank: 1.2, kite: 1.3, support: 1.5 };
-    let R = RISK_COEFF[actor.behaviorMode] ?? 0.6;
-    if (actor.behaviorMode === 'flank' && actor.hp / actor.maxHp < 0.5) R = 2.0;
+    const { R } = this.getEffectiveRisk(actor, foes);
+    const flags = actor.tacticFlags || {};
+    const tac = this.squadTactics[actor.faction] || { tempo: 'steady' };
+    const rangedAllies = (baseRange === 1 && flags.los_courtesy_and_cover)
+      ? this.units.filter(a => a.alive && a.faction === actor.faction && a.id !== actor.id && (a.behaviorMode === 'snipe' || a.behaviorMode === 'kite'))
+      : [];
 
     let bestCoord = null;
     let bestScore = -1e9;
@@ -1514,25 +1857,48 @@ export class BattleSession {
       const isFlank = actor.behaviorMode === 'flank';
       if (baseRange === 1) {
         const fm = facingMultiplier(tile.coord, target.coord, target.facing);
-        if (fm >= 1.5) score += isFlank ? 50 : 35;
-        else if (fm >= 1.3) score += isFlank ? 30 : 20;
+        if (fm >= 1.5) score += (flags.prefer_backstab || isFlank) ? 50 : 25;
+        else if (fm >= 1.3) score += (flags.prefer_backstab || isFlank) ? 30 : 15;
       }
-      score += tile.height * 18;
-      if (tile.terrain === 'bush') score += 12;
+      score += tile.height * 16;
+      if (tile.terrain === 'bush') score += (flags.los_courtesy_and_cover ? 18 : 10);
       if (isFlank && (tile.row <= 2 || tile.row >= 10)) score += 15;
       if (actor.behaviorMode === 'snipe' || actor.behaviorMode === 'kite') score += dist * 6;
+      if (tac.tempo === 'fortify') {
+        const pastMid = actor.faction === 'ally' ? Math.max(0, tile.col - 7) : Math.max(0, 7 - tile.col);
+        score -= pastMid * 12;
+      }
 
-      // docs/03 Sec 5-6: Anti-focus-fire surround penalty scaled by mode Risk Coefficient R
+      // Lethal Red Zone Dodge (independent of R!)
+      if (flags.dodge_lethal_zone && this.isInLethalRedZone(tile.coord, actor.faction)) {
+        score -= 200;
+      }
+
+      // Anti-focus-fire surround penalty scaled by effective risk R
       const adjFoes = foes.filter(f => hexDistance(tile.coord, f.coord) <= 1).length;
       const nearFoes = foes.filter(f => hexDistance(tile.coord, f.coord) <= 2).length;
-      if (R >= 1.0) {
+      if (R >= 0.9) {
         if (adjFoes > 1) score -= (adjFoes - 1) * 26 * R;
         if (nearFoes >= 3) score -= (nearFoes - 2) * 18 * R;
       } else if (actor.behaviorMode === 'hold_line') {
         score += Math.min(adjFoes, 3) * 8;
       }
-      if (!actor.flying && !this.hasAffix(actor, 'aff_levitate_boots') && this.isEnemyThunderJail(tile.coord, actor.faction)) {
+      if (flags.avoid_guard_and_hazards) {
+        if (!actor.flying && actor.stealth === 0 && this.isEnemyGuardAdj(tile.coord, actor.faction, tile.height)) score -= 45 * R;
+        if (!actor.flying && !this.hasAffix(actor, 'aff_levitate_boots') && this.isEnemyThunderJail(tile.coord, actor.faction)) score -= 30 * R;
+        if (!actor.flying && (this.groundObjects || []).some(o => o.kind === 'trap' && o.faction !== actor.faction && coordKey(o.coord) === k)) score -= 55 * R;
+      } else if (!actor.flying && !this.hasAffix(actor, 'aff_levitate_boots') && this.isEnemyThunderJail(tile.coord, actor.faction)) {
         score -= 28;
+      }
+      // LoS courtesy: avoid standing directly on an allied ranged unit's line of fire
+      if (rangedAllies.length > 0) {
+        const testOcc = new Set([k]);
+        for (const ra of rangedAllies) {
+          if (!hasDirectLoS(this.map, ra.coord, target.coord, testOcc, false)) {
+            score -= 18;
+            break;
+          }
+        }
       }
 
       if (score > bestScore) {
@@ -1540,7 +1906,8 @@ export class BattleSession {
         bestCoord = tile.coord;
       }
     }
-    return bestCoord;
+    if (!bestCoord) return null;
+    return returnObj ? { coord: bestCoord, tileScore: bestScore } : bestCoord;
   }
 
   /** Reconstruct shortest walkable hex path for smooth step-by-step walking animation. */
@@ -1779,6 +2146,7 @@ export class BattleSession {
 
   castHeal(actor, target, skill) {
     actor.ap -= skill.ap;
+    actor.skillsCastThisTurn = (actor.skillsCastThisTurn || 0) + 1;
     let mpCost = skill.mp || 0;
     let overloadMult = 1.0;
     // 423【奧術超載】: MP >= 50% auto-spends +25% MP for +20% spell/shield power
@@ -1875,9 +2243,16 @@ export class BattleSession {
       : [target];
     let totalHealed = 0;
     for (const ht of healTargets) {
+      // docs/400 Single-Cycle Heal Diminishing (Anti-Turtle: 1st 100%, 2nd 75%, 3rd+ 50%)
+      if (ht.healedCycle !== this.cycleNum) {
+        ht.healedCycle = this.cycleNum;
+        ht.healedCountThisCycle = 0;
+      }
+      ht.healedCountThisCycle++;
+      const dimMult = ht.healedCountThisCycle === 1 ? 1.0 : (ht.healedCountThisCycle === 2 ? 0.75 : 0.50);
       const freezeHealMult = ht.freeze > 0 ? 0.5 : 1.0;
       const grievousMult = ht.grievous > 0 ? 0.5 : 1.0;
-      const amt = Math.round(ht.maxHp * basePct * (actor.derived.heal_shield_pct / 100) * healKsMult * freezeHealMult * grievousMult);
+      const amt = Math.round(ht.maxHp * basePct * (actor.derived.heal_shield_pct / 100) * healKsMult * freezeHealMult * grievousMult * dimMult);
       const actual = Math.min(ht.maxHp - ht.hp, amt);
       const overflow = Math.max(0, amt - actual);
       ht.hp += actual;
@@ -1960,15 +2335,23 @@ export class BattleSession {
     }
     const aTilePre = this.map.tiles.get(coordKey(actor.coord));
     if (!isAoeSplash) {
-      let apCost = skill.ap || 0;
+      const isBasic = skill.id === 'basic_attack' && !skill.isCounter;
+      let apCost = isBasic ? this.getBasicAttackApCost(actor) : (skill.ap || 0);
       // Personality【高地獵手】: First ranged attack per turn from height >= +1 costs -1 AP (min 0)
       if (isRanged && apCost > 0 && !actor.highgroundUsedThisTurn && aTilePre && aTilePre.height >= 1 && this.hasPersonality(actor, '高地獵手')) {
         actor.highgroundUsedThisTurn = true;
         apCost = Math.max(0, apCost - 1);
         this.addPopup(actor, '高地省AP!', '#ffe58f');
       }
-      if (apCost > 0 && !this.payFreezeBreakIfNeeded(actor, apCost)) return;
+      // 400 Freeze Break: even 0-AP free first basic must pay 0+1 = 1 AP to break Freeze!
+      if (!this.payFreezeBreakIfNeeded(actor, apCost)) return;
       actor.ap = Math.max(0, actor.ap - apCost);
+      if (isBasic) {
+        actor.basicAttacksThisTurn = (actor.basicAttacksThisTurn || 0) + 1;
+        if (apCost === 0) actor.didFreeBasicThisTurn = true;
+      } else if (!skill.isCounter) {
+        actor.skillsCastThisTurn = (actor.skillsCastThisTurn || 0) + 1;
+      }
       actor.curMp -= (skill.mp || 0);
       if (skill.cd > 0) actor.cds[skill.id] = skill.cd;
       actor.facing = hexDirectionIndex(actor.coord, target.coord);
@@ -2080,6 +2463,10 @@ export class BattleSession {
     }
 
     let mult = (skill.mult || 1.0) * this.getKeepAwayTier(actor).dmg;
+    // docs/400 BOSS Cycle 6+ Soft Enrage (+15% per cycle from Cycle 6 onward)
+    if (actor.boss && this.cycleNum >= 6) {
+      mult *= (1 + 0.15 * (this.cycleNum - 5));
+    }
     // 404【瞄準】stance: stationary ranged attacks gain +25% damage
     if (isRanged && actor.stance === 'aim' && !actor.movedThisTurn) {
       mult *= 1.25;

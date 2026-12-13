@@ -46,6 +46,110 @@ export const BEHAVIOR_DESCS = {
   support: '留在友軍後方安全位置，專注施放治療與輔助技能。',
 };
 
+// === v0.9.10 Unified Ally/Enemy 0-Token Tactical Schemas (docs/03) ===
+export const SQUAD_POLICIES = [
+  { id: 'focus_fighter', label: '集火戰士（斬斷突進，避開純坦）' },
+  { id: 'focus_support', label: '集火後勤（專破補師與烏龜陣）' },
+  { id: 'focus_dps', label: '集火 DPS（壓制大招與主核）' },
+  { id: 'max_damage', label: '傷害最大化（AoE 壓血➔殘血收割）' },
+];
+
+export const SQUAD_TEMPOS = [
+  { id: 'push', label: '強攻（前壓搶線、打光 AP）' },
+  { id: 'steady', label: '穩健（依角色定位自然接戰）' },
+  { id: 'fortify', label: '固守（不越中線、堅守反打）' },
+];
+
+export const SURVIVAL_DISCIPLINES = [
+  { id: 'reckless', label: '死戰不退（R×0.6｜絕不撤離）' },
+  { id: 'tactical', label: '見好就收（預設｜殘血或包夾抽身）' },
+  { id: 'cautious', label: '保命優先（R×1.4｜無退路不出手）' },
+];
+
+export const IDLE_ACTIONS = [
+  { id: 'standby', label: '原地待命（CTB 終點插隊）' },
+  { id: 'auto_guard', label: '自動堅守（卡位警戒攔截）' },
+  { id: 'basic_attack', label: '普攻補刀（首發 0 AP 免費）' },
+];
+
+export const TACTIC_FLAGS = [
+  { id: 'dodge_lethal_zone', label: '閃紅區', desc: '避開敵方已鎖定之蓄力／詠唱預警紅區（與風險係數脫鉤）。' },
+  { id: 'avoid_guard_and_hazards', label: '避堅守陷阱', desc: '繞開敵方【堅守】攔截區、已知陷阱與【雷獄】地面。' },
+  { id: 'bodyguard_squishy', label: '護衛脆皮', desc: '主動卡在敵方近戰威脅與我方最脆後排之間並開啟【堅守】。' },
+  { id: 'priority_interrupt_break', label: '斷法破勢', desc: '優先打斷詠唱／蓄力敵人、拆除敵方態勢與高額護盾。' },
+  { id: 'prefer_backstab', label: '執著側背', desc: '放大正後 1.5×（+50）與側後 1.3×（+30）繞背權重。' },
+  { id: 'los_courtesy_and_cover', label: '射線與掩體', desc: '近戰避開友軍遠程直射線；後排被貼身時優先找掩體與草叢。' },
+];
+
+export const MODE_DEFAULT_TACTICS = {
+  hold_line: {
+    survivalDiscipline: 'tactical',
+    idleAction: 'auto_guard',
+    tacticFlags: { dodge_lethal_zone: true, avoid_guard_and_hazards: false, bodyguard_squishy: true, priority_interrupt_break: true, prefer_backstab: false, los_courtesy_and_cover: false },
+  },
+  vanguard: {
+    survivalDiscipline: 'tactical',
+    idleAction: 'basic_attack',
+    tacticFlags: { dodge_lethal_zone: true, avoid_guard_and_hazards: false, bodyguard_squishy: false, priority_interrupt_break: true, prefer_backstab: false, los_courtesy_and_cover: false },
+  },
+  flank: {
+    survivalDiscipline: 'tactical',
+    idleAction: 'standby',
+    tacticFlags: { dodge_lethal_zone: true, avoid_guard_and_hazards: true, bodyguard_squishy: false, priority_interrupt_break: false, prefer_backstab: true, los_courtesy_and_cover: false },
+  },
+  snipe: {
+    survivalDiscipline: 'tactical',
+    idleAction: 'basic_attack',
+    tacticFlags: { dodge_lethal_zone: true, avoid_guard_and_hazards: true, bodyguard_squishy: false, priority_interrupt_break: false, prefer_backstab: false, los_courtesy_and_cover: true },
+  },
+  kite: {
+    survivalDiscipline: 'tactical',
+    idleAction: 'basic_attack',
+    tacticFlags: { dodge_lethal_zone: true, avoid_guard_and_hazards: true, bodyguard_squishy: false, priority_interrupt_break: false, prefer_backstab: false, los_courtesy_and_cover: true },
+  },
+  support: {
+    survivalDiscipline: 'tactical',
+    idleAction: 'standby',
+    tacticFlags: { dodge_lethal_zone: true, avoid_guard_and_hazards: true, bodyguard_squishy: false, priority_interrupt_break: false, prefer_backstab: false, los_courtesy_and_cover: true },
+  },
+};
+
+export function getDefaultUnitTactics(behaviorMode = 'vanguard') {
+  const tpl = MODE_DEFAULT_TACTICS[behaviorMode] || MODE_DEFAULT_TACTICS.vanguard;
+  return {
+    survivalDiscipline: tpl.survivalDiscipline,
+    idleAction: tpl.idleAction,
+    tacticFlags: { ...tpl.tacticFlags },
+  };
+}
+
+export function isXCostSkill(sk) {
+  return !!(sk && (sk.id === 'sk_413_4' || sk.id === 'sk_404_4'));
+}
+
+export function getReserveApConditionsForSkill(sk) {
+  if (!sk) return [];
+  if (isXCostSkill(sk)) {
+    return [
+      { id: 'reserve_ap_2', label: '存至 2 AP 施放（囤 AP）' },
+      { id: 'reserve_ap_3', label: '存至 3 AP 施放（囤 AP）' },
+      { id: 'reserve_ap_4', label: '存至 4 AP 施放（囤 AP）' },
+    ];
+  }
+  if ((sk.ap || 1) >= 2) {
+    return [{ id: 'reserve_ap_skill', label: `冷卻好就囤 AP 施放（需 ${sk.ap} AP）` }];
+  }
+  return [];
+}
+
+export function getReserveApTarget(cond, sk) {
+  if (cond === 'reserve_ap_2') return 2;
+  if (cond === 'reserve_ap_3') return 3;
+  if (cond === 'reserve_ap_4') return 4;
+  if (cond === 'reserve_ap_skill') return Math.max(2, sk?.ap || 2);
+  return 0;
+}
+
 export const ENEMY_GAMBIT_CONDITIONS = [
   { id: 'always', label: '隨時（冷卻好就放）' },
   { id: 'enemy_in_range', label: '敵人在本招射程內' },
@@ -438,9 +542,9 @@ export function generateTavernHero(uid, usedNames = new Set(), guildLevel = 1, o
     movePoints: derived.move_points,
     personalities: pickedPers,
     behaviorMode,
+    ...getDefaultUnitTactics(behaviorMode),
     skills,
     gambits,
-    reserveApWhenReady: false,
     recruited: false,
   };
   // Auto-pick first keystone only if hero already meets its exact 423 threshold
