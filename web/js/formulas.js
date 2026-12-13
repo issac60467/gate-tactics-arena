@@ -367,16 +367,26 @@ export function computeCombatStats(s) {
   const accuracy_pct = Number((epe * 0.55).toFixed(1));
   const phys_pen_pct = 0;
   const mag_pen_pct = 0;
+  const heal_sustain_pct = 0;
   const leadership_ally_dmg_pct = Number(Math.min(44.1, ech * 0.42).toFixed(1));
   const move_points = s.AGI >= 30 ? 8 : 6;
 
   return {
     phys_atk, mag_atk, phys_def, mag_def, max_hp, max_mp, ctb_speed,
     crit_rate, phys_crit_dmg, mag_crit_dmg, status_res, heal_shield_pct, mp_regen,
-    block_pct, dodge_pct, toughness_pct, accuracy_pct, phys_pen_pct, mag_pen_pct, leadership_ally_dmg_pct,
+    block_pct, dodge_pct, toughness_pct, accuracy_pct, phys_pen_pct, mag_pen_pct, heal_sustain_pct, leadership_ally_dmg_pct,
     move_points,
   };
 }
+
+export const WEAPON_PASSIVES = {
+  greatsword: { name: '重刃破盾', desc: '普攻與武器戰技對護盾傷害 +35%，對持有【態勢】目標傷害 +10%。' },
+  shield_sword: { name: '持盾守勢', desc: '基礎格擋率 +8%，格擋成功時回復自身 3% 失去生命（保底 +1）。' },
+  polearm: { name: '長柄刺擊', desc: '普攻與武器戰技近戰射程 +1（共 2 格），隔格攻擊不觸發近身反擊。' },
+  dagger: { name: '背刺穿隙', desc: '對敵方側背／正背攻擊時，額外無視目標 15% 物理防禦。' },
+  bow: { name: '遠距狙心', desc: '攻擊距離 >= 4 格之目標時，暴擊率額外 +8%。' },
+  staff: { name: '魔導共鳴', desc: '普攻為魔法傷害（不可物理格擋），且普攻命中時回復自身 3% 失去魔力（保底 +1）。' },
+};
 
 function inferBehaviorMode(stats, weaponType = null, skills = []) {
   if (weaponType === 'shield_sword' || weaponType === 'polearm') return 'hold_line';
@@ -602,6 +612,10 @@ export function refreshHeroStats(h, syncSkills = false) {
         ? Number((computed[dk] + dv).toFixed(1))
         : Math.round(computed[dk] + dv);
     }
+  }
+  const activeWeaponType = eqMap.weapon?.weaponType || h.appearance?.weaponType || 'greatsword';
+  if (activeWeaponType === 'shield_sword') {
+    computed.block_pct = Number(Math.min(80.0, (computed.block_pct || 0) + 8.0).toFixed(1));
   }
   h.derived = computed;
   const deltaHp = Math.max(0, h.derived.max_hp - prevMax);

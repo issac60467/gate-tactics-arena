@@ -75,6 +75,7 @@ const DERIVED_POOL = [
   { key: 'ctb_speed', label: '速度', scale: [3, 7], weight: 1.0 },
   { key: 'phys_pen_pct', label: '★物穿%', scale: [1.0, 2.0], weight: 0.35, rare: true, slots: ['weapon', 'accessory'] },
   { key: 'mag_pen_pct', label: '★法穿%', scale: [1.0, 2.0], weight: 0.35, rare: true, slots: ['weapon', 'accessory'] },
+  { key: 'heal_sustain_pct', label: '★續療%', scale: [2.0, 3.5], weight: 0.35, rare: true, slots: ['weapon', 'accessory'] },
 ];
 
 const WEAPON_STAT_POOLS = {
@@ -125,7 +126,7 @@ export function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armo
     if (d.slots && !d.slots.includes(slot)) return false;
     if (slot === 'weapon') {
       if (weaponType === 'staff' && (d.key === 'phys_atk' || d.key === 'phys_pen_pct')) return false;
-      if (weaponType !== 'staff' && (d.key === 'mag_atk' || d.key === 'mag_pen_pct')) return false;
+      if (weaponType !== 'staff' && (d.key === 'mag_atk' || d.key === 'mag_pen_pct' || d.key === 'heal_sustain_pct')) return false;
     } else if (isArmorSlot) {
       const allowed = ARMOR_DERIVED_POOLS[armorClass] || ['phys_def', 'mag_def', 'ctb_speed'];
       if (!allowed.includes(d.key)) return false;

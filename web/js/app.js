@@ -3950,7 +3950,18 @@ function renderCodexDynamicTab(tab) {
           <thead><tr style="border-bottom:2px solid #9c7d54;text-align:left;"><th>品質</th><th>解鎖</th><th>基礎素質</th><th>材料</th><th>詞綴率</th></tr></thead>
           <tbody>${tierRows}</tbody>
         </table>
-        <div style="font-size:11px;color:#5a452e;margin-top:6px;">※ 物理武器不出魔攻、法杖不出物攻；重鎧分部位減敏（甲 -8 / 盔 -3 / 鞋 -4）。</div>
+        <div style="font-size:11px;color:#5a452e;margin-top:6px;">※ 物理武器不出魔攻、法杖不出物攻；重鎧分部位減敏（甲 -8 / 盔 -3 / 鞋 -4）。武器與飾品低機率骰出三軌稀有衍生詞：<b>★物穿%</b>（物理武／飾）、<b>★法穿%</b>（法杖／飾）、<b>★續療%</b>（法杖／飾，抵銷單輪治療遞減與怪物減療折損，最高還原至 100%）。</div>
+      </div>
+      <div class="codex-section">
+        <h4>六大武器類型・天生被動特性（0-Token）</h4>
+        <div style="font-size:12px;line-height:1.6;">
+          • <b>重劍／巨斧【重刃破盾】</b>：普攻與武器戰技對護盾傷害 +35%，對持有【態勢】目標傷害 +10%。<br/>
+          • <b>單手劍盾【持盾守勢】</b>：基礎格擋率 +8%，格擋成功時回復自身 3% 失去生命（保底 +1）。<br/>
+          • <b>長槍／戰戟【長柄刺擊】</b>：普攻與武器戰技近戰射程 +1（共 2 格），隔格攻擊不觸發近身反擊。<br/>
+          • <b>雙匕／短刃【背刺穿隙】</b>：對敵方側背／正背攻擊時，額外無視目標 15% 物理防禦。<br/>
+          • <b>戰弓／輕弩【遠距狙心】</b>：攻擊距離 ≥ 4 格之目標時，暴擊率額外 +8%。<br/>
+          • <b>法杖／魔導書【魔導共鳴】</b>：普攻為魔法傷害（不可物理格擋），且普攻命中時回復自身 3% 失去魔力（保底 +1）。
+        </div>
       </div>
       <div class="codex-section">
         <h4>5 部位特殊詞綴總表（全 20 條｜1:1 裸體承載：強詞 60 / 弱詞 45）</h4>

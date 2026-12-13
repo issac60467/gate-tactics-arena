@@ -45,6 +45,7 @@ export class BattleSession {
         focusCycle: 0,
       },
     };
+    this.nodeType = options.nodeType || 'battle';
     this.standbyPool = [];
     this.units = units.map(u => {
       const startHp = typeof u.hp === 'number' ? Math.min(u.derived.max_hp, Math.max(1, u.hp)) : u.derived.max_hp;
@@ -64,6 +65,8 @@ export class BattleSession {
         standbyStartCycle: 0,
         healedCycle: 0,
         healedCountThisCycle: 0,
+        staggerCycle: 0,
+        staggerAccumThisCycle: 0,
         alive: startHp > 0,
         hp: startHp,
         maxHp: u.derived.max_hp,
@@ -291,25 +294,87 @@ export class BattleSession {
     };
   }
 
-  /** Deterministic Hard CC with cc_adapt (-25 threshold, +35 base + diff compensation). */
+  getUnitWeaponType(u) {
+    return u?.equipment?.weapon?.weaponType || u?.appearance?.weaponType || 'greatsword';
+  }
+
+  getTierCcResistBonus(u) {
+    if (u.boss || u.areaBoss) return 25;
+    if (u.elite || (u.faction === 'enemy' && this.nodeType === 'elite')) return 15;
+    return 0;
+  }
+
+  applyStagger(target, amount, label = '失衡!') {
+    if (!target || !target.alive || amount <= 0) return 0;
+    let eff = amount;
+    if (target.areaBoss) {
+      if (target.staggerCycle !== this.cycleNum) {
+        target.staggerCycle = this.cycleNum;
+        target.staggerAccumThisCycle = 0;
+      }
+      const rem = Math.max(0, 150 - target.staggerAccumThisCycle);
+      eff = Math.min(amount, rem);
+      target.staggerAccumThisCycle += eff;
+      if (eff <= 0) {
+        this.addPopup(target, '區王抗失衡!', '#91d5ff');
+        return 0;
+      }
+    }
+    target.ctb += eff;
+    if (label) this.addPopup(target, label, '#ffa940');
+    return eff;
+  }
+
+  /** Deterministic Hard CC with cc_adapt & enemy tier resistance (-25 threshold). */
   applyHardControl(caster, target, track, statusKey, turns = 1) {
     if (!target.alive) return false;
     if (statusKey === 'stun' && target.shield > 0 && this.getKeystoneEffects(target).some(ef => ef.shieldCcImmune)) {
       this.addPopup(target, '霸體免疫暈眩!', '#91d5ff');
       return false;
     }
-    const { apply, resist } = this.getTrackPowers(caster, target, track);
-    const deltaCc = apply - (resist + (target.ccAdapt || 0));
+    const { apply, resist } = this.getTrackPowers(caster || { baseStats: { STR: 20, MAG: 20, CHA: 20 } }, target, track);
+    const tierRes = this.getTierCcResistBonus(target);
+    const effResist = resist + tierRes;
+    const deltaCc = apply - (effResist + (target.ccAdapt || 0));
     target.ccQuietTurns = 0;
     if (deltaCc >= -25) {
       target[statusKey] = Math.max(target[statusKey] || 0, turns);
       target.statusApplyPower[statusKey] = apply;
-      target.ccAdapt = (target.ccAdapt || 0) + 35 + Math.max(0, resist - apply);
+      target.ccAdapt = (target.ccAdapt || 0) + 35 + Math.max(0, effResist - apply);
       return true;
     }
     target.ccAdapt = 0;
     this.addPopup(target, '抗控免疫!', '#91d5ff');
     this.log(`🛡️ ${target.name} 觸發【抗控適應】免疫硬控（適應值清空）！`);
+    return false;
+  }
+
+  /** Deterministic Displacement CC (Over-shoulder throw, Hook pull, Swap, Knockback). */
+  applyDisplacementControl(caster, target, track = 'phys') {
+    if (!target || !target.alive) return false;
+    if (target.boss || target.areaBoss) {
+      this.addPopup(target, '霸主威嚴!', '#ffd666');
+      return false;
+    }
+    if (this.hasKeystone(target, 'ks_con') || target.stance === 'turret') {
+      this.addPopup(target, '不動如山!', '#91d5ff');
+      return false;
+    }
+    if (target.shield > 0 && this.hasKeystone(target, 'ks_con_mag')) {
+      this.addPopup(target, '霸體免位移!', '#91d5ff');
+      return false;
+    }
+    const { apply, resist } = this.getTrackPowers(caster || { baseStats: { STR: 20 } }, target, track);
+    const tierRes = this.getTierCcResistBonus(target);
+    const deltaCc = apply - (resist + tierRes + (target.ccAdapt || 0));
+    target.ccQuietTurns = 0;
+    if (deltaCc >= -25) {
+      target.ccAdapt = (target.ccAdapt || 0) + 20;
+      return true;
+    }
+    target.ccAdapt = 0;
+    this.addPopup(target, '抗控免位移!', '#91d5ff');
+    this.log(`🛡️ ${target.name} 觸發【抗控適應】免疫強制位移（適應值清空）！`);
     return false;
   }
 
@@ -2023,9 +2088,9 @@ export class BattleSession {
         const trap = this.groundObjects.splice(trapIdx, 1)[0];
         const owner = this.getUnit(trap.ownerId);
         const tDmg = Math.max(15, Math.round((trap.power || 60) * 0.75 * (100 / (100 + u.derived.phys_def))));
-        u.root = Math.max(u.root || 0, 2);
+        const rooted = this.applyHardControl(owner, u, 'phys', 'root', 2);
         this.applyRawDamage(u, tDmg, `🪤 束縛 -${tDmg}`, '#ff7875', owner);
-        this.log(`🪤 ${u.name} 誤踩【束縛陷阱】，承受 ${tDmg} 傷害並陷入【定身】2 輪！`);
+        this.log(`🪤 ${u.name} 誤踩【束縛陷阱】，承受 ${tDmg} 傷害${rooted ? '並陷入【定身】2 輪' : '（免疫定身）'}！`);
         break;
       }
 
@@ -2252,7 +2317,10 @@ export class BattleSession {
       const dimMult = ht.healedCountThisCycle === 1 ? 1.0 : (ht.healedCountThisCycle === 2 ? 0.75 : 0.50);
       const freezeHealMult = ht.freeze > 0 ? 0.5 : 1.0;
       const grievousMult = ht.grievous > 0 ? 0.5 : 1.0;
-      const amt = Math.round(ht.maxHp * basePct * (actor.derived.heal_shield_pct / 100) * healKsMult * freezeHealMult * grievousMult * dimMult);
+      const rawPenalty = freezeHealMult * grievousMult * dimMult;
+      const sustainBonus = (actor.derived?.heal_sustain_pct || 0) / 100;
+      const effPenalty = Math.min(1.0, rawPenalty + sustainBonus);
+      const amt = Math.round(ht.maxHp * basePct * (actor.derived.heal_shield_pct / 100) * healKsMult * effPenalty);
       const actual = Math.min(ht.maxHp - ht.hp, amt);
       const overflow = Math.max(0, amt - actual);
       ht.hp += actual;
@@ -2556,6 +2624,11 @@ export class BattleSession {
     let fMult = facingMultiplier(actor.coord, target.coord, target.facing);
     // 423【暗影態勢】: Upgrade flank (1.3x) to full rear backstab (1.5x)
     if (fMult >= 1.3 && this.hasKeystone(actor, 'ks_agi')) fMult = 1.5;
+    const actorWeapon = this.getUnitWeaponType(actor);
+    // Weapon Passive【背刺穿隙】(dagger): Flank/backstab ignores 15% phys_def
+    if (!isSpell && fMult >= 1.3 && actorWeapon === 'dagger') {
+      def = Math.round(def * 0.85);
+    }
     const hDiff = (aTile ? aTile.height : 0) - (tTile ? tTile.height : 0);
     // Ranged keeps full ±8%/level (-15%..+20%); melee height bonus/penalty halved to ±4%/level (-8%..+10%)
     const hMult = isRanged
@@ -2563,6 +2636,10 @@ export class BattleSession {
       : 1 + Math.max(-0.08, Math.min(0.10, hDiff * 0.04));
 
     let extraCrit = 0;
+    // Weapon Passive【遠距狙心】(bow): +8% crit rate at distance >= 4
+    if (isRanged && !isSpell && actorWeapon === 'bow' && hexDistance(actor.coord, target.coord) >= 4) {
+      extraCrit += 8;
+    }
     for (const ef of actorKs) {
       if (ef.critBonus) extraCrit += ef.critBonus;
       if (ef.flankCritBonus && fMult >= 1.3) extraCrit += ef.flankCritBonus;
@@ -2586,6 +2663,17 @@ export class BattleSession {
       physBlocked = true;
       drMult *= 0.70;
       this.addPopup(target, '🛡️格擋!', '#91d5ff');
+      // Weapon Passive【持盾守勢】(shield_sword): Recover 3% missing HP on successful block
+      if (this.getUnitWeaponType(target) === 'shield_sword' && target.hp < target.maxHp) {
+        const recHp = Math.max(1, Math.round((target.maxHp - target.hp) * 0.03));
+        target.hp = Math.min(target.maxHp, target.hp + recHp);
+        this.addPopup(target, `持盾 +${recHp}`, '#73d13d');
+      }
+    }
+    // Weapon Passive【重刃破盾】(greatsword): +35% dmg vs shield, +10% dmg vs active stance
+    if (!isSpell && actorWeapon === 'greatsword' && (skill.kind === 'basic_attack' || skill.category === '武器戰技')) {
+      if (target.shield > 0) drMult *= 1.35;
+      if (target.stance) drMult *= 1.10;
     }
     if (!isSpell && target.stance === 'guard') drMult *= 0.75;
     if (!isSpell && target.stance === 'shield_brace') drMult *= 0.75;
@@ -2621,6 +2709,12 @@ export class BattleSession {
     const prevShield = target.shield || 0;
     this.applyRawDamage(target, finalDmg, crit ? `暴擊 ${finalDmg}!` : `-${finalDmg}`, crit ? '#ffcf52' : '#ff7875', actor);
     this.log(`${isSpell ? '🔮' : '⚔️'} ${actor.name} 以【${skill.name}】命中 ${target.name}（${fMult.toFixed(1)}×）造成 ${finalDmg} 傷害${crit ? '（暴擊！）' : ''}！`);
+    // Weapon Passive【魔導共鳴】(staff): Basic attack hit recovers 3% missing MP (min +1)
+    if (skill.kind === 'basic_attack' && !skill.isCounter && actorWeapon === 'staff' && actor.alive && actor.curMp < actor.maxMp) {
+      const recMp = Math.max(1, Math.round((actor.maxMp - actor.curMp) * 0.03));
+      actor.curMp = Math.min(actor.maxMp, actor.curMp + recMp);
+      this.addPopup(actor, `共鳴 +${recMp}MP`, '#69c0ff');
+    }
 
     // 400 Rule: Casting hit setback (+80 CTB, halved to +40 by【處變不驚】)
     if (target.alive && target.casting) {
@@ -2706,7 +2800,8 @@ export class BattleSession {
       }
       if (skill.poison_stacks) {
         const unitDmg = 6 + Math.round(Math.max(actor.baseStats.AGI || 0, actor.baseStats.MAG || 0) * 0.15);
-        target.poison = Math.min(10, target.poison + skill.poison_stacks);
+        const flankBonus = (skill.id === 'sk_403_1' && fMult >= 1.3) ? 1 : 0;
+        target.poison = Math.min(10, target.poison + skill.poison_stacks + flankBonus);
         target.poisonUnitDmg = Math.max(target.poisonUnitDmg || 0, unitDmg);
         this.animQueue.push({ type: 'vfx', shape: 'curse_sigil', fromCol: target.col, fromRow: target.row, toCol: target.col, toRow: target.row, color: '#b37feb', size: 1.0 });
       }
@@ -2715,13 +2810,12 @@ export class BattleSession {
       if (skill.slow_pct) { target.slowPct = skill.slow_pct; target.slowTurns = (skill.slow_turns || 2) + formExt; }
       if (skill.stagger || (skill.bleed_stagger && target.bleed > 0)) {
         const stg = skill.stagger || skill.bleed_stagger;
-        target.ctb += stg;
+        this.applyStagger(target, stg, '失衡!');
         if (this.hasKeystone(actor, 'ks_con_agi') && actor.absorbPullAccum < 400) {
           actor.ctb = Math.max(0, actor.ctb - 100);
           actor.absorbPullAccum += 100;
         }
         this.triggerMomentumWave(actor, target);
-        this.addPopup(target, '失衡!', '#ffa940');
       }
       target.hitCycle = this.cycleNum;
       // 419【炎鎧魔劍】melee burn
@@ -2751,10 +2845,11 @@ export class BattleSession {
         actor.pendingTeleport = { kind: skill.id === 'sk_411_1' ? 'thunder' : 'stalk', targetId: target.id };
         this.addPopup(target, skill.id === 'sk_411_1' ? '⚡ 雷印!' : '🎯 追殺印記!', '#b37feb');
       }
-      // 408【大地抓握】: apply 2 turns Root (blocks active movement & teleport)
+      // 408【大地抓握】: apply 2 turns Root via deterministic applyHardControl
       if (skill.id === 'sk_408_3' && target.alive) {
-        target.root = Math.max(target.root || 0, 2);
-        this.addPopup(target, '🪨 定身 2 輪!', '#d48806');
+        if (this.applyHardControl(actor, target, 'magic', 'root', 2)) {
+          this.addPopup(target, '🪨 定身 2 輪!', '#d48806');
+        }
       }
       // 401【躍擊】& 416【梯雲蹤】: leap to open tile adjacent to target & stagger nearby foes
       if (!isAoeSplash && (skill.id === 'sk_401_5' || skill.id === 'sk_416_3') && actor.alive) {
@@ -2797,8 +2892,8 @@ export class BattleSession {
         const backDir = (hexDirectionIndex(actor.coord, target.coord) + 3) % 6;
         this.applyKnockback(actor, backDir, 2, actor, true);
       }
-      // 416【過肩摔】: throw adjacent foe to 1 hex behind caster
-      if (skill.id === 'sk_416_1' && hexDistance(actor.coord, target.coord) <= 1) {
+      // 416【過肩摔】: throw adjacent foe to 1 hex behind caster (respects displacement immunity & ccAdapt)
+      if (skill.id === 'sk_416_1' && hexDistance(actor.coord, target.coord) <= 1 && this.applyDisplacementControl(actor, target, 'phys')) {
         const behindDir = (hexDirectionIndex(actor.coord, target.coord) + 3) % 6;
         const d = HEX_DIRS[behindDir];
         const dst = { q: actor.coord.q + d.q, r: actor.coord.r + d.r, s: actor.coord.s + d.s };
@@ -2810,16 +2905,15 @@ export class BattleSession {
           this.addPopup(target, '過肩摔!', '#ffa940');
         }
       }
-      // 416【雲手牽引】: swap coordinates with adjacent foe + stagger +100
-      if (skill.id === 'sk_416_2' && hexDistance(actor.coord, target.coord) <= 1) {
+      // 416【雲手牽引】: swap coordinates with adjacent foe + stagger +100 (respects displacement immunity & ccAdapt)
+      if (skill.id === 'sk_416_2' && hexDistance(actor.coord, target.coord) <= 1 && this.applyDisplacementControl(actor, target, 'phys')) {
         const ac = actor.coord, acol = actor.col, arow = actor.row;
         actor.coord = target.coord; actor.col = target.col; actor.row = target.row;
         target.coord = ac; target.col = acol; target.row = arow;
-        target.ctb += 100;
-        this.addPopup(target, '陰陽換位!', '#91d5ff');
+        this.applyStagger(target, 100, '陰陽換位!');
       }
-      // 418【鉤索鎖鏈】: pull foe adjacent if caster STR >= target STR
-      if (skill.id === 'sk_418_1' && hexDistance(actor.coord, target.coord) > 1 && (actor.baseStats?.STR || 15) >= (target.baseStats?.STR || 15)) {
+      // 418【鉤索鎖鏈】: pull foe adjacent (respects displacement immunity & ccAdapt)
+      if (skill.id === 'sk_418_1' && hexDistance(actor.coord, target.coord) > 1 && this.applyDisplacementControl(actor, target, 'phys')) {
         const pullDir = hexDirectionIndex(target.coord, actor.coord);
         this.applyKnockback(target, pullDir, hexDistance(actor.coord, target.coord) - 1, actor, true);
         this.addPopup(target, '鉤索拉近!', '#ffa940');
@@ -2999,6 +3093,12 @@ export class BattleSession {
       return;
     }
 
+    // Boss【霸主威嚴】: Immune to forced displacement (no melee reflect)
+    if (target.boss || target.areaBoss) {
+      this.addPopup(target, '霸主威嚴!', '#ffd666');
+      return;
+    }
+
     // 423【不動如山】(Pure CON Keystone) or 407【重座砲台】: Immune to knockback/pull
     if (this.hasKeystone(target, 'ks_con') || target.stance === 'turret') {
       this.addPopup(target, '不動如山!', '#91d5ff');
@@ -3012,6 +3112,11 @@ export class BattleSession {
     if (target.shield > 0 && this.hasKeystone(target, 'ks_con_mag')) {
       this.addPopup(target, '霸體免疫擊退!', '#91d5ff');
       return;
+    }
+
+    // Standard forced knockback checks deterministic ccAdapt (+20 on hit) when non-reflected & enemy-sourced
+    if (!reflected && source && source.id !== target.id && source.faction !== target.faction) {
+      if (!this.applyDisplacementControl(source, target, 'phys')) return;
     }
 
     // Affix【鐵履紮根】: Reduce incoming knockback distance by 1
