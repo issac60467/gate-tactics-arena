@@ -841,20 +841,25 @@ export class BattleSession {
       }
     }
 
-    // Apply start-of-turn Ground Zone effects (sanctuary shield, mirage_mist heal, thunder_jail dmg)
+    // Apply start-of-turn Ground Zone effects (max 1 active zone per kind per unit, no overlap stacking)
+    const triggeredZoneKinds = new Set();
     for (const z of this.groundZones) {
       if (hexDistance(actor.coord, z.centerCoord) > z.radius) continue;
+      if (triggeredZoneKinds.has(z.kind)) continue;
       if (z.kind === 'sanctuary' && actor.faction === z.faction) {
+        triggeredZoneKinds.add('sanctuary');
         const sh = Math.max(15, Math.round(actor.maxHp * 0.14 * (z.power || 1)));
         actor.shield = Math.max(actor.shield, sh);
         this.addPopup(actor, `庇護盾 +${sh}`, '#ffd666');
       } else if (z.kind === 'mirage_mist' && actor.faction === z.faction) {
+        triggeredZoneKinds.add('mirage_mist');
         const hAmt = Math.min(actor.maxHp - actor.hp, Math.round(actor.maxHp * 0.06));
         if (hAmt > 0) {
           actor.hp += hAmt;
           this.addPopup(actor, `水霧 +${hAmt}`, '#87e8de');
         }
       } else if (z.kind === 'thunder_jail' && actor.faction !== z.faction && !actor.flying && !this.hasAffix(actor, 'aff_levitate_boots')) {
+        triggeredZoneKinds.add('thunder_jail');
         const lDmg = Math.max(12, Math.round((z.power || 60) * 0.45 * (100 / (100 + actor.derived.mag_def))));
         const owner = this.getUnit(z.ownerId);
         this.applyRawDamage(actor, lDmg, `雷獄 -${lDmg}`, '#91d5ff', owner);
@@ -2244,7 +2249,7 @@ export class BattleSession {
         this.placeGroundZone(actor, 'sanctuary', target.coord, 1, 2, (actor.derived.heal_shield_pct || 100) / 100);
       }
       if (skill.id === 'sk_409_3') { actor.stance = 'guard'; actor.oathWallActive = true; }
-      if (skill.self_only) target.stance = 'guard';
+      if (skill.id === 'sk_402_4') target.stance = 'guard';
       this.animQueue.push({ type: 'vfx', shape: 'shield_dome', fromCol: actor.col, fromRow: actor.row, toCol: target.col, toRow: target.row, color: '#91d5ff', size: 1.15 });
       this.addPopup(target, `護盾 +${shAmt}`, '#91d5ff');
       this.log(`🛡️ ${actor.name} 施放【${skill.name}】為 ${target.name} 加上 ${shAmt} 護盾！`);
