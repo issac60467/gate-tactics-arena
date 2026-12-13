@@ -73,15 +73,17 @@ function makePlayerHero(r, i, targetSum, gearTier) {
   };
 }
 
-function makeGhostUnit(m, i) {
+function makeGhostUnit(m, i, targetAvg) {
   const wt = m.weaponType || 'greatsword';
   const ac = m.armorClass || 'leather';
+  const gTier = targetAvg >= 145 ? 1 : 0;
+  const scaledStats = scaleStats(m.stats, targetAvg);
   const equipment = makeStarterEquipment(wt, ac);
-  if (m.gearTier >= 1 || true) {
-    equipment.weapon = forgeEquipment({ slot: 'weapon', tier: 1, weaponType: wt });
-    equipment.armor = forgeEquipment({ slot: 'armor', tier: 1, armorClass: ac });
+  if (gTier >= 1) {
+    equipment.weapon = forgeEquipment({ slot: 'weapon', tier: gTier, weaponType: wt });
+    equipment.armor = forgeEquipment({ slot: 'armor', tier: gTier, armorClass: ac });
   }
-  const eff = { ...m.stats };
+  const eff = { ...scaledStats };
   const extra = {};
   for (const eq of Object.values(equipment)) {
     if (!eq) continue;
@@ -105,7 +107,7 @@ function makeGhostUnit(m, i) {
     col: GHOST_SPAWNS[i][0], row: GHOST_SPAWNS[i][1], coord: offsetToCube(GHOST_SPAWNS[i][0], GHOST_SPAWNS[i][1]), facing: 3,
     hp: derived.max_hp, maxHp: derived.max_hp, curMp: derived.max_mp, maxMp: derived.max_mp,
     movePoints: derived.move_points, boss: false,
-    baseStats: { ...m.stats }, derived, equipment: makeStarterEquipment(wt, ac),
+    baseStats: scaledStats, derived, equipment,
     personalities: [], keystones: [],
     behaviorMode: m.behaviorMode || 'vanguard',
     survivalDiscipline: m.survivalDiscipline || 'tactical',
@@ -136,7 +138,8 @@ if (!isMainThread) {
   for (let i = 0; i < runs; i++) {
     const map = buildHexMap(mapData);
     const allies = STD_ROLES.map((r, idx) => makePlayerHero(r, idx, pt.targetSum, pt.gearTier));
-    const enemies = gs.members.map((m, idx) => makeGhostUnit(m, idx));
+    const matchedAvg = Math.max(115, Math.round(pt.targetSum * (0.90 + Math.random() * 0.20)));
+    const enemies = gs.members.map((m, idx) => makeGhostUnit(m, idx, matchedAvg));
     const b = new BattleSession(map, [...allies, ...enemies], {
       nodeType: 'ghost',
       allySquadPolicy: pt.policy,

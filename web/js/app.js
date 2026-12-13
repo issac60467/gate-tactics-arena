@@ -64,7 +64,7 @@ import {
   mutateHexMap,
   offsetToCube,
 } from './hex_engine.js';
-import { generateHumanAppearance, renderPaperDollDataUrl, renderPaperDollPoses } from './paperdoll.js';
+import { generateHumanAppearance, renderCloakedSilhouetteDataUrl, renderPaperDollDataUrl, renderPaperDollPoses } from './paperdoll.js';
 import {
   CORE_KEYSTONES,
   MILESTONE_THRESHOLDS,
@@ -1694,9 +1694,41 @@ document.getElementById('btnCampLeave').addEventListener('click', () => {
   renderTowerMap();
 });
 
+function pickMatchedGhostSquad() {
+  if (!npcGhostSquads || npcGhostSquads.length === 0) return null;
+  const playerAvg = playerSquad.length > 0
+    ? Math.round(playerSquad.reduce((s, h) => s + getHeroGrowthSum(h), 0) / playerSquad.length)
+    : 140;
+
+  // 1. Prefer real cloud player squads within ±10%, progressively widening to ±20%
+  const cloudSquads = npcGhostSquads.filter(g => g.isCloud);
+  for (const pct of [0.10, 0.20]) {
+    const band = cloudSquads.filter(g => Math.abs((g.avgNakedSum || 140) - playerAvg) <= playerAvg * pct);
+    if (band.length > 0) return band[Math.floor(Math.random() * band.length)];
+  }
+
+  // 2. Fallback to built-in 5 RL NPC squads dynamically scaled to playerAvg ±10%
+  const npcPool = npcGhostSquads.filter(g => !g.isCloud);
+  const base = (npcPool.length > 0 ? npcPool : npcGhostSquads)[Math.floor(Math.random() * (npcPool.length || npcGhostSquads.length))];
+  const targetAvg = Math.max(115, Math.round(playerAvg * (0.90 + Math.random() * 0.20)));
+  return {
+    ...base,
+    avgNakedSum: targetAvg,
+    gearTier: targetAvg >= 145 ? 1 : 0,
+    members: (base.members || []).map(m => {
+      const cur = STAT_KEYS.reduce((s, k) => s + (m.stats?.[k] || 15), 0);
+      const ratio = targetAvg / Math.max(1, cur);
+      const scaledStats = {};
+      for (const k of STAT_KEYS) scaledStats[k] = Math.max(12, Math.min(100, Math.round((m.stats?.[k] || 15) * ratio)));
+      return { ...m, stats: scaledStats };
+    }),
+  };
+}
+
 // ================= GHOST SQUAD PRISONER'S DILEMMA MODAL =================
 function openGhostEncounterModal(phase) {
-  const ghost = npcGhostSquads[Math.floor(Math.random() * npcGhostSquads.length)];
+  const ghost = pickMatchedGhostSquad();
+  if (!ghost) { openCampfireModal(currentCampfireIsSafe); return; }
   pendingGhostEncounter = { ghost, startBattle: false };
   const titleEl = document.getElementById('ghostTitle');
   const storyEl = document.getElementById('ghostStory');
@@ -2067,7 +2099,7 @@ document.getElementById('btnCloseEvent').addEventListener('click', () => {
     const type = pendingAfterEventBattle;
     pendingAfterEventBattle = null;
     if (type === 'ghost_random' && npcGhostSquads.length > 0) {
-      const ghost = npcGhostSquads[Math.floor(Math.random() * npcGhostSquads.length)];
+      const ghost = pickMatchedGhostSquad();
       startNodeBattle({ ...activeNode, type: 'ghost', label: '藏寶點・陌生冒險小隊', ghostSquad: ghost });
       return;
     }
@@ -2548,6 +2580,8 @@ async function startNodeBattle(node) {
         skills = getAvailableWeaponSkills(m.stats, ghostApp.weaponType).slice(0, 3);
       }
       const ghostSprite = renderPaperDollDataUrl(ghostApp);
+      const cloakSprite = renderCloakedSilhouetteDataUrl();
+      preloadSprite(ghostSprite);
       return {
         id: `g_${i}_${node.ghostSquad.id}`,
         name: '陌生冒險家',
@@ -2561,9 +2595,11 @@ async function startNodeBattle(node) {
         curMp: derived.max_mp,
         movePoints: derived.move_points,
         boss: false,
+        cloaked: true,
+        realSprite: ghostSprite,
         appearance: ghostApp,
         equipment: eqMap,
-        sprite: ghostSprite,
+        sprite: cloakSprite,
         baseStats: m.stats,
         derived,
         personalities: [{ name: '陌生冒險家', desc: `來自「${node.ghostSquad.archetype || '其他公會'}」的探索隊員` }],
@@ -2726,6 +2762,19 @@ document.getElementById('btnPrepAdjust').addEventListener('click', () => {
 
 function startBattleLoop() {
   if (!battle || battle.winner) return;
+  // Unveil cloaked ghost squad members the instant combat begins!
+  let unveiled = false;
+  for (const u of battle.units) {
+    if (u.cloaked && u.realSprite) {
+      u.sprite = u.realSprite;
+      u.cloaked = false;
+      unveiled = true;
+    }
+  }
+  if (unveiled) {
+    battle.log('🧥 陌生冒險小隊掀開兜帽斗篷，亮出兵器正式開戰！');
+    syncPanels();
+  }
   isRunning = true;
   document.getElementById('btnStartBattle').style.display = 'none';
   document.getElementById('btnPauseBattle').style.display = 'inline-block';

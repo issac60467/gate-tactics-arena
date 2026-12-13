@@ -398,3 +398,34 @@ export function renderPaperDollPoses(appearance) {
     attack: renderPaperDollDataUrl(appearance, 'attack'),
   };
 }
+
+let _cachedCloakUrl = null;
+/** Pre-battle hooded travel cloak silhouette for anonymous ghost squads (hides weapon/armor until battle starts). */
+export function renderCloakedSilhouetteDataUrl() {
+  if (_cachedCloakUrl) return _cachedCloakUrl;
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+      <ellipse cx="64" cy="116" rx="28" ry="8" fill="rgba(0,0,0,0.34)"/>
+      <!-- Flowing dark travel cloak covering full body & weapons -->
+      <path d="M40 50 Q28 84 32 114 L96 114 Q100 84 88 50 Q76 42 64 42 Q52 42 40 50 Z"
+            fill="#2c3038" stroke="#14161a" stroke-width="3" stroke-linejoin="round"/>
+      <!-- Cloak folds & mantle -->
+      <path d="M46 54 Q42 84 44 113 M82 54 Q86 84 84 113"
+            fill="none" stroke="#1e2128" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M36 56 Q64 72 92 56 Q86 44 64 42 Q42 44 36 56 Z"
+            fill="#393f4a" stroke="#14161a" stroke-width="2.6"/>
+      <!-- Clasp pin -->
+      <circle cx="64" cy="59" r="3.2" fill="#c8a86b" stroke="#2b1e14" stroke-width="1.5"/>
+      <!-- Deep shadow hood -->
+      <path d="M42 46 Q40 16 64 14 Q88 16 86 46 Q76 54 64 54 Q52 54 42 46 Z"
+            fill="#2f343e" stroke="#14161a" stroke-width="3"/>
+      <!-- Hood inner void -->
+      <ellipse cx="64" cy="37" rx="14" ry="13" fill="#111318"/>
+      <!-- Mysterious glowing eyes -->
+      <ellipse cx="59" cy="36" rx="2.6" ry="1.8" fill="#ffd666"/>
+      <ellipse cx="69" cy="36" rx="2.6" ry="1.8" fill="#ffd666"/>
+    </svg>
+  `.trim();
+  _cachedCloakUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  return _cachedCloakUrl;
+}
