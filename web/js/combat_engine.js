@@ -606,11 +606,11 @@ export class BattleSession {
     actor.enteredStandbyThisTurn = false;
     actor.reservedBrakeThisTurn = false;
 
-    // BOSS Cycle 6+ Soft Enrage (+15% dmg/cycle & auto-switch enemy tempo to push)
-    if (actor.boss && this.cycleNum >= 6 && actor.enrageLoggedCycle !== this.cycleNum) {
+    // BOSS Cycle 8+ Soft Enrage (+12% dmg/cycle & auto-switch enemy tempo to push)
+    if (actor.boss && this.cycleNum >= 8 && actor.enrageLoggedCycle !== this.cycleNum) {
       actor.enrageLoggedCycle = this.cycleNum;
       this.squadTactics.enemy.tempo = 'push';
-      const pct = (this.cycleNum - 5) * 15;
+      const pct = (this.cycleNum - 7) * 12;
       this.addPopup(actor, `🔥狂怒 +${pct}%`, '#ff4d4f');
       this.log(`🔥 ${actor.name} 進入第 ${this.cycleNum} 輪軟狂暴（全傷害 +${pct}%，敵陣全面強攻）！`);
     }
@@ -1655,8 +1655,8 @@ export class BattleSession {
     const otherAlliesAlive = allies.some(a => a.id !== actor.id && !a.isSummon);
     const effIdle = (actor.behaviorMode === 'support' && !otherAlliesAlive) ? 'basic_attack' : (actor.idleAction || 'basic_attack');
 
-    // Standby check (docs/03): only enter standby when already positioned near combat (prevents camping at spawn forever!)
-    if (effIdle === 'standby' && actor.faction === 'ally' && !actor.movedThisTurn && (actor.skillsCastThisTurn || 0) === 0 && !actor.didFreeBasicThisTurn && !actor.reservedBrakeThisTurn && (actor.gambits || []).length > 0 && !actor.justLeftStandby) {
+    // Standby check (docs/03): only enter standby when NOT in push tempo and already positioned near combat
+    if (effIdle === 'standby' && tac.tempo !== 'push' && actor.faction === 'ally' && !actor.movedThisTurn && (actor.skillsCastThisTurn || 0) === 0 && !actor.didFreeBasicThisTurn && !actor.reservedBrakeThisTurn && (actor.gambits || []).length > 0 && !actor.justLeftStandby) {
       const nearestFoeD = Math.min(...foes.map(f => hexDistance(actor.coord, f.coord)));
       const frontAlly = allies.filter(a => a.id !== actor.id && !a.isSummon).sort((a, b) => b.col - a.col)[0];
       const nearTeam = !frontAlly || hexDistance(actor.coord, frontAlly.coord) <= 3;
@@ -2463,9 +2463,9 @@ export class BattleSession {
     }
 
     let mult = (skill.mult || 1.0) * this.getKeepAwayTier(actor).dmg;
-    // docs/400 BOSS Cycle 6+ Soft Enrage (+15% per cycle from Cycle 6 onward)
-    if (actor.boss && this.cycleNum >= 6) {
-      mult *= (1 + 0.15 * (this.cycleNum - 5));
+    // docs/400 BOSS Cycle 8+ Soft Enrage (+12% per cycle from Cycle 8 onward)
+    if (actor.boss && this.cycleNum >= 8) {
+      mult *= (1 + 0.12 * (this.cycleNum - 7));
     }
     // 404【瞄準】stance: stationary ranged attacks gain +25% damage
     if (isRanged && actor.stance === 'aim' && !actor.movedThisTurn) {
