@@ -68,6 +68,7 @@ import { generateHumanAppearance, renderPaperDollDataUrl, renderPaperDollPoses }
 import {
   CORE_KEYSTONES,
   MILESTONE_THRESHOLDS,
+  SKILL_LIBRARY,
   checkKeystoneRequirement,
   getHeroNakedSum,
   getMaxSkillWeight,
@@ -76,6 +77,7 @@ import {
   loadAll90Skills,
 } from './skills_talents.js';
 import { VfxManager } from './vfx_engine.js';
+import { fetchCloudGhostSquads, sendCloudBattleLog, uploadCloudGhostSquad } from './cloud_sync.js';
 
 // ================= STORY PAGES =================
 const INTRO_PAGES = [
@@ -2410,9 +2412,66 @@ function traceHex(cx, cy, r) {
   ctx.closePath();
 }
 
+function rollMonsterStats(baseStats, isBoss = false) {
+  const baseTotal = STAT_KEYS.reduce((s, k) => s + (baseStats[k] || 10), 0);
+  const mult = isBoss ? (0.96 + Math.random() * 0.08) : (0.92 + Math.random() * 0.20);
+  const targetTotal = Math.round(baseTotal * mult);
+  const keepRatio = isBoss ? 0.85 : 0.70;
+  const out = {};
+  let assigned = 0;
+  for (const k of STAT_KEYS) {
+    out[k] = Math.max(8, Math.round((baseStats[k] || 10) * keepRatio));
+    assigned += out[k];
+  }
+  const flex = Math.max(0, targetTotal - assigned);
+  if (flex > 0) {
+    const shuffled = [...STAT_KEYS].sort(() => Math.random() - 0.5);
+    const focus = [shuffled[0], shuffled[1]];
+    const weights = {};
+    let wSum = 0;
+    for (const k of STAT_KEYS) {
+      const w = focus.includes(k) ? 2.2 : 0.65;
+      weights[k] = w;
+      wSum += w;
+    }
+    for (const k of STAT_KEYS) {
+      out[k] = Math.min(100, out[k] + Math.round((flex * weights[k]) / wSum));
+    }
+  }
+  return out;
+}
+
+function rollMonsterPersonalities(fixedNames = [], isBoss = false, isElite = false) {
+  const result = [];
+  const used = new Set();
+  if (isBoss || isElite) {
+    for (const n of fixedNames.slice(0, 1)) {
+      const p = PERSONALITIES.find(x => x.name === n);
+      result.push(p ? { ...p } : { name: n });
+      used.add(n);
+    }
+  }
+  const normalPool = PERSONALITIES.filter(p => !p.rare && !used.has(p.name));
+  if (Math.random() < 0.008) {
+    const chosen = PERSONALITIES.find(p => p.id === 'chosen');
+    if (chosen && !used.has(chosen.name)) {
+      result.push({ ...chosen });
+      used.add(chosen.name);
+    }
+  }
+  if (normalPool.length > 0 && result.length < (isBoss || isElite ? 2 : 1)) {
+    const pick = normalPool[Math.floor(Math.random() * normalPool.length)];
+    result.push({ ...pick });
+  }
+  return result;
+}
+
 function makeEnemyFromDb(mid, col, row, idx) {
   const m = monsterDb[mid];
-  const derived = computeCombatStats(m.stats);
+  const isBoss = !!m.is_boss;
+  const isElite = mid.startsWith('elite_') || mid === 'scissor_hand';
+  const rolledStats = rollMonsterStats(m.stats, isBoss);
+  const derived = computeCombatStats(rolledStats);
   return {
     id: `e_${idx}_${mid}`,
     name: m.name,
@@ -2425,11 +2484,12 @@ function makeEnemyFromDb(mid, col, row, idx) {
     maxHp: derived.max_hp,
     curMp: derived.max_mp,
     movePoints: derived.move_points,
-    boss: !!m.is_boss,
+    boss: isBoss,
+    elite: isElite,
     sprite: m.sprite,
-    baseStats: m.stats,
+    baseStats: rolledStats,
     derived,
-    personalities: (m.personalities || []).map(n => ({ name: n })),
+    personalities: rollMonsterPersonalities(m.personalities || [], isBoss, isElite),
     behaviorMode: m.behavior_mode || 'vanguard',
     skills: m.skills || [],
   };
@@ -2453,12 +2513,37 @@ async function startNodeBattle(node) {
       { col: 11, row: 10 },
     ];
     customEnemies = node.ghostSquad.members.map((m, i) => {
-      const derived = computeCombatStats(m.stats);
+      const wt = m.weaponType || 'greatsword';
+      const ac = m.armorClass || 'leather';
+      const gTier = node.ghostSquad.gearTier || 0;
+      const eqMap = makeStarterEquipment(wt, ac);
+      if (gTier >= 1) {
+        eqMap.weapon = forgeEquipment({ slot: 'weapon', tier: gTier, weaponType: wt });
+        eqMap.armor = forgeEquipment({ slot: 'armor', tier: gTier, armorClass: ac });
+      }
+      const effStats = { ...m.stats };
+      const extraDer = {};
+      for (const eq of Object.values(eqMap)) {
+        if (!eq) continue;
+        if (eq.baseStat) effStats[eq.baseStat.key] = Math.min(150, (effStats[eq.baseStat.key] || 0) + eq.baseStat.val);
+        for (const [dk, dv] of Object.entries(eq.derivedBonuses || {})) extraDer[dk] = (extraDer[dk] || 0) + dv;
+      }
+      const derived = computeCombatStats(effStats);
+      for (const [dk, dv] of Object.entries(extraDer)) {
+        if (typeof derived[dk] === 'number') derived[dk] = dk.includes('pct') || dk === 'crit_rate' ? Number((derived[dk] + dv).toFixed(1)) : Math.round(derived[dk] + dv);
+      }
+      if (wt === 'shield_sword') derived.block_pct = Number(Math.min(80, derived.block_pct + 8).toFixed(1));
       let skills = (m.skillIds || [])
-        .map(sid => HERO_STARTER_SKILLS.find(s => s.id === sid))
+        .map(sid => SKILL_LIBRARY.find(s => s.id === sid) || HERO_STARTER_SKILLS.find(s => s.id === sid))
         .filter(Boolean)
-        .map(s => ({ ...s }));
+        .map(s => {
+          const c = { ...s };
+          if (wt === 'polearm' && c.category === '武器戰技' && c.range === 1) c.range = 2;
+          return c;
+        });
       const ghostApp = generateHumanAppearance(m.stats);
+      if (m.weaponType) ghostApp.weaponType = m.weaponType;
+      if (m.armorClass) ghostApp.armorType = m.armorClass;
       if (skills.length === 0) {
         skills = getAvailableWeaponSkills(m.stats, ghostApp.weaponType).slice(0, 3);
       }
@@ -2476,11 +2561,15 @@ async function startNodeBattle(node) {
         curMp: derived.max_mp,
         movePoints: derived.move_points,
         boss: false,
+        appearance: ghostApp,
+        equipment: eqMap,
         sprite: ghostSprite,
         baseStats: m.stats,
         derived,
-        personalities: [{ name: '陌生冒險家', desc: '來自其他公會的界門探索小隊成員' }],
+        personalities: [{ name: '陌生冒險家', desc: `來自「${node.ghostSquad.archetype || '其他公會'}」的探索隊員` }],
         behaviorMode: m.behaviorMode || 'vanguard',
+        survivalDiscipline: m.survivalDiscipline || 'tactical',
+        idleAction: m.idleAction || 'basic_attack',
         skills,
       };
     });
@@ -2577,6 +2666,8 @@ async function startNodeBattle(node) {
     ...opts,
     allySquadPolicy: squadTacticsConfig.policy,
     allySquadTempo: squadTacticsConfig.tempo,
+    enemySquadPolicy: node.type === 'ghost' ? node.ghostSquad?.squadPolicy : undefined,
+    enemySquadTempo: node.type === 'ghost' ? node.ghostSquad?.squadTempo : undefined,
   });
   selectedUnitId = allies[0]?.id || null;
   initVisualStates();
@@ -3034,13 +3125,23 @@ function onBattleFinished() {
     }
   }
 
-  // Silently send telemetry to local dev_server.py (#8)
+  // Silently send telemetry to local dev_server.py (#8) & Supabase cloud battle_logs
   const report = battle.getBattleReport();
   fetch('/api/telemetry', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(report),
   }).catch(() => {});
+  sendCloudBattleLog(report, {
+    stageLabel: activeNode ? `第1層・第${activeNode.col + 1}階 ${activeNode.label}` : '',
+    nodeType: activeNode?.type || 'battle',
+    allyPolicy: squadTacticsConfig.policy,
+    allyTempo: squadTacticsConfig.tempo,
+  });
+  if (battle.winner === 'ally' && (activeNode?.type === 'boss' || activeNode?.type === 'elite') && !runBag.uploadedGhostThisRun) {
+    runBag.uploadedGhostThisRun = true;
+    uploadCloudGhostSquad(playerSquad, squadTacticsConfig, 'area1_floor1');
+  }
 
   // Reward & per-battle 8:2 growth calculation
   let matGain = 0;
@@ -3194,6 +3295,20 @@ function getUnitCastKind(u) {
   return null;
 }
 
+function getExpeditionMaxPer() {
+  const pool = [...playerSquad, ...reserveSquad];
+  let best = 15;
+  for (const h of pool) {
+    const base = (h.baseStats?.PER || 0) + (h.evStats?.PER || 0);
+    let gear = 0;
+    for (const eq of Object.values(h.equipment || {})) {
+      if (eq?.baseStat?.key === 'PER') gear += eq.baseStat.val || 0;
+    }
+    best = Math.max(best, Math.min(150, base + gear));
+  }
+  return best;
+}
+
 function formatUnitHoverTooltip(u) {
   if (!u) return '';
   const d = u.derived;
@@ -3214,7 +3329,59 @@ function formatUnitHoverTooltip(u) {
   if (u.ccAdapt > 0) tags.push(`抗控+${u.ccAdapt}`);
   if (u.armorBreak > 0) tags.push('破甲');
   const statusLine = tags.length > 0 ? `\n狀態：${tags.join(' ')}` : '';
-  return `${u.name}（${BEHAVIOR_LABELS[u.behaviorMode] || (u.behaviorMode === 'flee' ? '全力逃竄' : u.behaviorMode)}）\n生命 ${u.hp}/${u.maxHp} ｜ 魔力 ${u.curMp}/${u.maxMp} ｜ AP ${u.ap}\n物攻 ${d.phys_atk} / 魔攻 ${d.mag_atk} ｜ 物防 ${d.phys_def} / 魔防 ${d.mag_def}\n暴擊 ${d.crit_rate}% ｜ 閃避 ${d.dodge_pct}% ｜ 速度 ${d.ctb_speed}\n個性：${pers}\n技能：${sks}${statusLine}`;
+  const bmLabel = BEHAVIOR_LABELS[u.behaviorMode] || (u.behaviorMode === 'flee' ? '全力逃竄' : u.behaviorMode);
+
+  if (u.faction === 'ally') {
+    return `${u.name}（${bmLabel}）\n生命 ${u.hp}/${u.maxHp} ｜ 魔力 ${u.curMp}/${u.maxMp} ｜ AP ${u.ap}\n物攻 ${d.phys_atk} / 魔攻 ${d.mag_atk} ｜ 物防 ${d.phys_def} / 魔防 ${d.mag_def}\n暴擊 ${d.crit_rate}% ｜ 閃避 ${d.dodge_pct}% ｜ 速度 ${d.ctb_speed}\n個性：${pers}\n技能：${sks}${statusLine}`;
+  }
+
+  // Enemy 5-Tier Deterministic Scouting (Δ_scout = Expedition Max PER - Enemy AGI)
+  const teamPer = getExpeditionMaxPer();
+  const enemyAgi = u.baseStats?.AGI || 15;
+  const delta = teamPer - enemyAgi;
+  const POLICY_MAP = { focus_fighter: '集火戰士', focus_support: '集火後勤', focus_dps: '集火DPS', max_damage: '傷害最大化' };
+  const TEMPO_MAP = { push: '強攻', steady: '穩健', fortify: '固守' };
+  const DISC_MAP = { reckless: '死戰不退', tactical: '見好就收', cautious: '保命優先' };
+  const eTac = battle?.squadTactics?.enemy;
+  const tacStr = eTac ? `${POLICY_MAP[eTac.policy] || eTac.policy}／${TEMPO_MAP[eTac.tempo] || eTac.tempo}` : '未知';
+
+  // Tier 0: < -15 (Complete Mystery ???)
+  if (delta < -15) {
+    return `❓【未知威脅】${u.name}\n（遠征最高感知 ${teamPer} 不足以看穿此目標）\n生命：??? ｜ 物防／魔防：??? / ???\n敵方方針／走位：???\n招式與特質：???${statusLine}`;
+  }
+
+  // Tier 1: -15 ~ -1 (Rough Estimate + Evocative High-Stat Clues)
+  if (delta < 0) {
+    const lo = Math.max(100, Math.floor(u.maxHp / 100) * 100);
+    const hi = lo + 100;
+    const defGrade = v => (v >= 80 ? '高' : v >= 40 ? '中' : '低');
+    const STAT_CLUES = {
+      STR: '💪 肌力驚人、殺氣騰騰',
+      AGI: '💨 似乎行動迅速',
+      CON: '🛡️ 體格厚重、難以撼動',
+      PER: '🎯 目光銳利、擅抓破綻',
+      MAG: '🔮 體內湧動濃烈魔力',
+      CHA: '✨ 散發指揮／支援氣場',
+    };
+    const topStat = STAT_KEYS.slice().sort((a, b) => (u.baseStats?.[b] || 0) - (u.baseStats?.[a] || 0))[0];
+    const clueLine = STAT_CLUES[topStat] || '';
+    return `👁️【粗略偵察】${u.name}\n直覺特徵：${clueLine}\n生命：約 ${lo}～${hi} ｜ 物防：${defGrade(d.phys_def)} / 魔防：${defGrade(d.mag_def)}\n敵方方針／走位：???（需最高 PER ≥ ${enemyAgi} 洞察）\n招式與特質：???${statusLine}`;
+  }
+
+  // Tier 2: 0 ~ +19 (Policy & Behavior Insight)
+  if (delta < 20) {
+    return `🎯【方針洞察】${u.name}（${bmLabel}）\n敵隊方針：${tacStr}\n生命 ${u.hp}/${u.maxHp} ｜ 魔力 ${u.curMp}/${u.maxMp}\n招式與特質：???（需最高 PER ≥ ${enemyAgi + 20} 看穿）${statusLine}`;
+  }
+
+  // Tier 3: +20 ~ +54 (Skills & Traits Revealed)
+  const tierTrait = u.boss ? '👑 霸主威嚴（+25抗控・免疫位移）' : (u.elite || activeNode?.type === 'elite') ? '💀 菁英抗控（+15抗控）' : '一般魔物';
+  if (delta < 55) {
+    return `📜【招式看穿】${u.name}（${bmLabel}）\n敵隊方針：${tacStr} ｜ ${tierTrait}\n生命 ${u.hp}/${u.maxHp} ｜ 魔力 ${u.curMp}/${u.maxMp}\n個性：${pers}\n技能：${sks}\n精準雙防／紀律：???（需最高 PER ≥ ${enemyAgi + 55} 完全透視）${statusLine}`;
+  }
+
+  // Tier 4: >= +55 (Full Clairvoyance)
+  const discStr = DISC_MAP[u.survivalDiscipline] || '見好就收';
+  return `🔮【完全透視】${u.name}（${bmLabel}｜${discStr}）\n敵隊方針：${tacStr} ｜ ${tierTrait}\n生命 ${u.hp}/${u.maxHp} ｜ 魔力 ${u.curMp}/${u.maxMp} ｜ AP ${u.ap}\n物攻 ${d.phys_atk} / 魔攻 ${d.mag_atk} ｜ 物防 ${d.phys_def} / 魔防 ${d.mag_def}\n暴擊 ${d.crit_rate}% ｜ 閃避 ${d.dodge_pct}% ｜ 速度 ${d.ctb_speed}\n個性：${pers}\n技能：${sks}${statusLine}`;
 }
 
 function syncPanels() {
@@ -4150,6 +4317,10 @@ async function boot() {
   eventManifest = evJson.events || [];
   const ghostJson = await ghostRes.json();
   npcGhostSquads = ghostJson.squads || [];
+  // Asynchronously merge real-player cloud ghost squads from Supabase (non-blocking, offline-safe)
+  fetchCloudGhostSquads('area1_floor1', 25).then(cloudList => {
+    if (cloudList.length > 0) npcGhostSquads = [...cloudList, ...npcGhostSquads];
+  }).catch(() => {});
 
   if (loadGameProgress()) {
     openTown('歡迎回到邊境公會！已自動載入你上次的公會名冊與倉庫進度。');

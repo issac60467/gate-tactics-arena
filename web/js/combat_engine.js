@@ -543,6 +543,27 @@ export class BattleSession {
     );
   }
 
+  /** Discipline-aware Red-Zone Dodge: reckless=never, cautious=always, tactical=only if enemy charge lands before my next turn. */
+  shouldDodgeRedZone(actor, coord) {
+    if (!actor?.tacticFlags?.dodge_lethal_zone) return false;
+    const disc = actor.survivalDiscipline || 'tactical';
+    if (disc === 'reckless') return false;
+    const k = coordKey(coord);
+    const threats = this.units.filter(u =>
+      u.alive && u.faction !== actor.faction && u.charging && Array.isArray(u.charging.lineCoords) &&
+      u.charging.lineCoords.some(c => coordKey(c) === k)
+    );
+    if (threats.length === 0) return false;
+    if (disc === 'cautious') return true;
+    const mySpeed = Math.max(30, this.getEffectiveSpeed(actor));
+    const myNextTurnTime = CTB_TRACK / mySpeed;
+    return threats.some(u => {
+      const uSpeed = Math.max(30, this.getEffectiveSpeed(u));
+      const impactTime = Math.max(0, u.ctb) / uSpeed;
+      return myNextTurnTime >= impactTime;
+    });
+  }
+
   isEnemyGuardAdj(coord, myFaction, myHeight = 0) {
     return this.units.some(u => {
       if (!u.alive || u.faction === myFaction || u.stance !== 'guard') return false;
@@ -1731,7 +1752,7 @@ export class BattleSession {
       const frontAlly = allies.filter(a => a.id !== actor.id && !a.isSummon).sort((a, b) => b.col - a.col)[0];
       const nearTeam = !frontAlly || hexDistance(actor.coord, frontAlly.coord) <= 3;
       const positionedForStandby = actor.behaviorMode === 'support' ? nearTeam : (nearestFoeD <= 5);
-      if (positionedForStandby && !(flags.dodge_lethal_zone && this.isInLethalRedZone(actor.coord, actor.faction))) {
+      if (positionedForStandby && !this.shouldDodgeRedZone(actor, actor.coord)) {
         actor.enteredStandbyThisTurn = true;
         this.addPopup(actor, '待命待機', '#91d5ff');
         return;
@@ -1862,8 +1883,8 @@ export class BattleSession {
           if (dE <= 2 && Math.abs((t.height || 0) - (this.map.tiles.get(coordKey(threatToSquishy.coord))?.height || 0)) <= 1) sc += 15;
         }
 
-        // Lethal Red Zone Dodge (independent of R!)
-        if (flags.dodge_lethal_zone && this.isInLethalRedZone(t.coord, actor.faction)) {
+        // Discipline-aware Lethal Red Zone Dodge (reckless=never, tactical=CTB check, cautious=always)
+        if (this.shouldDodgeRedZone(actor, t.coord)) {
           sc -= 220;
         }
         // Avoid Guard & Hazards flag
@@ -1939,8 +1960,8 @@ export class BattleSession {
         score -= pastMid * 12;
       }
 
-      // Lethal Red Zone Dodge (independent of R!)
-      if (flags.dodge_lethal_zone && this.isInLethalRedZone(tile.coord, actor.faction)) {
+      // Discipline-aware Lethal Red Zone Dodge (reckless=never, tactical=CTB check, cautious=always)
+      if (this.shouldDodgeRedZone(actor, tile.coord)) {
         score -= 200;
       }
 
