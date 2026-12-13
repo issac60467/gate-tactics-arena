@@ -22,20 +22,26 @@ export const WEAPON_TYPES = [
 ];
 
 export const ARMOR_CLASSES = [
-  { id: 'plate', label: '重鎧', agiPenalty: { armor: -8, helmet: -3, boots: -4 } },
+  { id: 'plate', label: '重鎧', agiPenalty: { armor: 0, helmet: 0, boots: 0 } },
   { id: 'leather', label: '皮甲', agiPenalty: { armor: 0, helmet: 0, boots: 0 } },
   { id: 'robe', label: '法袍', agiPenalty: { armor: 0, helmet: 0, boots: 0 } },
 ];
 
 export const FORGE_TIERS = [
-  { tier: 1, name: 'T1 粗製凡品', quality: '粗製凡品', cost: 25, reqRepLv: 1, baseRange: [0, 2], derivedCount: 1, weakChance: 0.15, strongChance: 0.00, color: '#a8b5a6' },
-  { tier: 2, name: 'T2 精鍛良兵', quality: '精鍛良兵', cost: 70, reqRepLv: 2, baseRange: [1, 3], derivedCount: 2, weakChance: 0.25, strongChance: 0.05, color: '#7cc97e' },
-  { tier: 3, name: 'T3 百鍊名器', quality: '百鍊名器', cost: 180, reqRepLv: 3, baseRange: [3, 5], derivedCount: 2, weakChance: 0.30, strongChance: 0.15, color: '#6bc4ff' },
-  { tier: 4, name: 'T4 秘銀珍品', quality: '秘銀珍品', cost: 450, reqRepLv: 4, baseRange: [5, 7], derivedCount: 2, weakChance: 0.35, strongChance: 0.25, color: '#c78aff' },
-  { tier: 5, name: 'T5 無雙寶具', quality: '無雙寶具', cost: 1000, reqRepLv: 5, baseRange: [6, 8], derivedCount: 2, weakChance: 0.35, strongChance: 0.35, color: '#ff9c6e' },
-  { tier: 6, name: 'T6 傳世聖兵', quality: '傳世聖兵', cost: 2200, reqRepLv: 6, baseRange: [8, 10], derivedCount: 2, weakChance: 0.30, strongChance: 0.50, color: '#ff6b6b' },
-  { tier: 7, name: 'T7 絕世神兵', quality: '絕世神兵', cost: 4500, reqRepLv: 7, baseRange: [10, 12], derivedCount: 2, weakChance: 0.25, strongChance: 0.65, color: '#ffd65a' },
+  { tier: 1, name: 'T1 粗製凡品', quality: '粗製凡品', cost: 25, reqRepLv: 1, reqNakedSum: 0, baseRange: [0, 2], derivedCount: 1, weakChance: 0.15, strongChance: 0.00, color: '#a8b5a6' },
+  { tier: 2, name: 'T2 精鍛良兵', quality: '精鍛良兵', cost: 70, reqRepLv: 2, reqNakedSum: 155, baseRange: [1, 3], derivedCount: 2, weakChance: 0.25, strongChance: 0.05, color: '#7cc97e' },
+  { tier: 3, name: 'T3 百鍊名器', quality: '百鍊名器', cost: 180, reqRepLv: 3, reqNakedSum: 180, baseRange: [3, 5], derivedCount: 2, weakChance: 0.30, strongChance: 0.15, color: '#6bc4ff' },
+  { tier: 4, name: 'T4 秘銀珍品', quality: '秘銀珍品', cost: 450, reqRepLv: 4, reqNakedSum: 210, baseRange: [5, 7], derivedCount: 2, weakChance: 0.35, strongChance: 0.25, color: '#c78aff' },
+  { tier: 5, name: 'T5 無雙寶具', quality: '無雙寶具', cost: 1000, reqRepLv: 5, reqNakedSum: 245, baseRange: [6, 8], derivedCount: 2, weakChance: 0.35, strongChance: 0.35, color: '#ff9c6e' },
+  { tier: 6, name: 'T6 傳世聖兵', quality: '傳世聖兵', cost: 2200, reqRepLv: 6, reqNakedSum: 280, baseRange: [8, 10], derivedCount: 2, weakChance: 0.30, strongChance: 0.50, color: '#ff6b6b' },
+  { tier: 7, name: 'T7 絕世神兵', quality: '絕世神兵', cost: 4500, reqRepLv: 7, reqNakedSum: 320, baseRange: [10, 12], derivedCount: 2, weakChance: 0.25, strongChance: 0.65, color: '#ffd65a' },
 ];
+
+export function getEquipReqNakedSum(eq) {
+  if (!eq || eq.isStarter || (eq.tier || 0) <= 1) return 0;
+  const tCfg = FORGE_TIERS.find(t => t.tier === eq.tier);
+  return tCfg ? (tCfg.reqNakedSum || 0) : 0;
+}
 
 export const SPECIAL_AFFIXES = [
   // Weapon (2 strong + 2 weak — 100% aligned with docs/formulas/04)
@@ -271,6 +277,7 @@ export function sanitizeEquipment(eq) {
       if (eq.name.includes(oldN)) eq.name = eq.name.replace(oldN, newN);
     }
   }
+  if (eq.agiPenalty && eq.agiPenalty < 0) eq.agiPenalty = 0;
   const isArmorSlot = eq.slot === 'armor' || eq.slot === 'helmet' || eq.slot === 'boots';
   if (eq.baseStat) {
     if (eq.baseStat.val > tCfg.baseRange[1]) eq.baseStat.val = tCfg.baseRange[1];
@@ -330,6 +337,8 @@ export function sanitizeEquipment(eq) {
 export function formatEquipSummary(eq, nakedStats = null) {
   if (!eq) return '空槽位';
   const parts = [];
+  const reqSum = getEquipReqNakedSum(eq);
+  if (reqSum > 0) parts.push(`需裸體≥${reqSum}`);
   if (eq.baseStat && eq.baseStat.val > 0) parts.push(`${eq.baseStat.key} +${eq.baseStat.val}`);
   for (const [k, v] of Object.entries(eq.derivedBonuses || {})) {
     const lbl = DERIVED_POOL.find(d => d.key === k)?.label || k;

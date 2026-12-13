@@ -14,6 +14,7 @@ import {
   WEAPON_TYPES,
   forgeEquipment,
   formatEquipSummary,
+  getEquipReqNakedSum,
   sanitizeEquipment,
 } from './forge_engine.js';
 import {
@@ -141,6 +142,8 @@ let tavernNeedsFreshBatch = true;
 let tavernFromTown = false;
 let guildRoster = []; // Up to 30 recruited guild members
 let playerSquad = []; // Active 5-member squad (references into guildRoster)
+let reserveSquad = []; // Up to 2 reserve members brought into the tower (5+2 = 7-pick-5)
+let selectedSwapReserveId = null;
 
 let guildVault = {
   materials: 0,
@@ -527,6 +530,7 @@ function saveGameProgress() {
         return rest;
       }),
       squadIds: playerSquad.map(h => h.id),
+      reserveIds: reserveSquad.map(h => h.id),
       tavern: {
         candidates: (tavernCandidates || []).map(h => { const { sprite, ...rest } = h; return rest; }),
         refreshesLeft: tavernRefreshesLeft,
@@ -561,6 +565,8 @@ function loadGameProgress() {
     const byId = new Map(guildRoster.map(h => [h.id, h]));
     playerSquad = (data.squadIds || []).map(id => byId.get(id)).filter(Boolean);
     if (playerSquad.length < 5) playerSquad = guildRoster.slice(0, 5);
+    const activeSet = new Set(playerSquad.map(h => h.id));
+    reserveSquad = (data.reserveIds || []).map(id => byId.get(id)).filter(h => h && !activeSet.has(h.id)).slice(0, 2);
     if (data.tavern && Array.isArray(data.tavern.candidates)) {
       tavernCandidates = data.tavern.candidates.map(hydrateSavedHero);
       tavernRefreshesLeft = typeof data.tavern.refreshesLeft === 'number' ? data.tavern.refreshesLeft : 0;
@@ -596,8 +602,9 @@ function renderTown() {
 
   const enterBtn = document.getElementById('btnTownEnterGate');
   enterBtn.disabled = playerSquad.length !== 5;
+  const resTag = reserveSquad.length > 0 ? `（含 🪑 ${reserveSquad.length} 名後備，戰前可 7 選 5 輪換）` : '（可於公會名冊額外編入最多 2 名後備）';
   enterBtn.querySelector('.town-card-desc').innerHTML = playerSquad.length === 5
-    ? '第 1 區《幽暗森林》・第 1 層《密林外圍》<br/>全隊滿血滿魔出征 13 階爬塔'
+    ? `第 1 區《幽暗森林》・第 1 層《密林外圍》<br/>全隊滿血滿魔出征 13 階爬塔${resTag}`
     : `出戰小隊未滿 5 人（目前 ${playerSquad.length} / 5），請先於「公會成員與編隊」挑選成員`;
 
   const grid = document.getElementById('townSquadGrid');
@@ -636,13 +643,22 @@ function renderRosterModal() {
     : '🍎 倉庫靈果：0 顆';
 
   const activeIds = new Set(playerSquad.map(h => h.id));
-  document.getElementById('rosterActiveChips').innerHTML = playerSquad.map(h => `
+  const reserveIds = new Set(reserveSquad.map(h => h.id));
+  const mainChips = playerSquad.map(h => `
     <div class="squad-chip" style="background:#3a4f38; color:#fff;">
       <img src="${h.sprite}" alt="${h.name}" />
-      <span>${h.name}</span>
+      <span>⚔️${h.name}</span>
       <button class="pixel-btn sm btn-roster-remove" data-hid="${h.id}" style="padding:1px 5px;margin-left:2px;">✕</button>
     </div>
   `).join('') || '<span style="font-size:12px; color:#6b5539;">尚未指派任何出戰隊員</span>';
+  const resChips = reserveSquad.map(h => `
+    <div class="squad-chip" style="background:#5c4a2d; color:#fff3d6;">
+      <img src="${h.sprite}" alt="${h.name}" />
+      <span>🪑${h.name}</span>
+      <button class="pixel-btn sm btn-reserve-remove" data-hid="${h.id}" style="padding:1px 5px;margin-left:2px;">✕</button>
+    </div>
+  `).join('');
+  document.getElementById('rosterActiveChips').innerHTML = mainChips + (resChips ? `<span style="margin:0 4px;color:#8a6d43;font-size:12px;">｜後備(${reserveSquad.length}/2)：</span>${resChips}` : `<span style="margin-left:8px;color:#8a6d43;font-size:11px;">｜🪑後備 ${reserveSquad.length}/2</span>`);
 
   document.querySelectorAll('.btn-roster-remove').forEach(b => {
     b.addEventListener('click', () => {
@@ -651,10 +667,18 @@ function renderRosterModal() {
       renderTown();
     });
   });
+  document.querySelectorAll('.btn-reserve-remove').forEach(b => {
+    b.addEventListener('click', () => {
+      reserveSquad = reserveSquad.filter(h => h.id !== b.dataset.hid);
+      renderRosterModal();
+      renderTown();
+    });
+  });
 
   const grid = document.getElementById('rosterGrid');
   grid.innerHTML = guildRoster.map(h => {
     const inSquad = activeIds.has(h.id);
+    const inReserve = reserveIds.has(h.id);
     const evAllocated = STAT_KEYS.reduce((s, k) => s + (h.evStats?.[k] || 0), 0);
     const statLine = STAT_KEYS.map(k => {
       const tot = (h.baseStats[k] || 0) + (h.evStats?.[k] || 0);
@@ -690,13 +714,14 @@ function renderRosterModal() {
         <div class="tag-row">${skTags}</div>
         <div class="roster-actions">
           <button class="pixel-btn sm ${inSquad ? '' : 'gold'} btn-roster-toggle" data-hid="${h.id}" ${!inSquad && playerSquad.length >= 5 ? 'disabled' : ''}>
-            ${inSquad ? '移出出戰小隊' : '編入出戰小隊'}
+            ${inSquad ? '移出主力' : '編入主力'}
           </button>
+          ${!inSquad ? `<button class="pixel-btn sm btn-reserve-toggle" data-hid="${h.id}" ${!inReserve && reserveSquad.length >= 2 ? 'disabled' : ''}>${inReserve ? '移出後備' : '🪑 編入後備'}</button>` : ''}
           <button class="pixel-btn sm btn-roster-equip" data-hid="${h.id}">🛡️ 裝備</button>
           <button class="pixel-btn sm btn-roster-build" data-hid="${h.id}">📚 技能/天賦</button>
           ${evAllocated > 0 ? `<button class="pixel-btn sm btn-ev-respec" data-hid="${h.id}">↺ 洗點</button>` : ''}
           ${guildVault.fruits > 0 ? `<button class="pixel-btn sm btn-roster-fruit" data-hid="${h.id}">🍎 靈果 (+3)</button>` : ''}
-          ${!inSquad && guildRoster.length > 5 ? `<button class="pixel-btn sm btn-roster-fire" data-hid="${h.id}" style="margin-left:auto;">解雇</button>` : ''}
+          ${!inSquad && !inReserve && guildRoster.length > 5 ? `<button class="pixel-btn sm btn-roster-fire" data-hid="${h.id}" style="margin-left:auto;">解雇</button>` : ''}
         </div>
       </div>
     `;
@@ -751,7 +776,22 @@ function renderRosterModal() {
       if (playerSquad.some(x => x.id === h.id)) {
         playerSquad = playerSquad.filter(x => x.id !== h.id);
       } else if (playerSquad.length < 5) {
+        reserveSquad = reserveSquad.filter(x => x.id !== h.id);
         playerSquad.push(h);
+      }
+      renderRosterModal();
+      renderTown();
+    });
+  });
+
+  grid.querySelectorAll('.btn-reserve-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const h = guildRoster.find(x => x.id === btn.dataset.hid);
+      if (!h) return;
+      if (reserveSquad.some(x => x.id === h.id)) {
+        reserveSquad = reserveSquad.filter(x => x.id !== h.id);
+      } else if (reserveSquad.length < 2 && !playerSquad.some(x => x.id === h.id)) {
+        reserveSquad.push(h);
       }
       renderRosterModal();
       renderTown();
@@ -953,9 +993,13 @@ function renderEquipModal() {
   if (!h.equipment) h.equipment = { weapon: null, armor: null, helmet: null, boots: null, accessory: null };
 
   const naked = {};
-  for (const k of STAT_KEYS) naked[k] = (h.baseStats[k] || 0) + (h.evStats?.[k] || 0);
+  let nakedSum = 0;
+  for (const k of STAT_KEYS) {
+    naked[k] = (h.baseStats[k] || 0) + (h.evStats?.[k] || 0);
+    nakedSum += naked[k];
+  }
 
-  document.getElementById('equipModalTitle').textContent = `🛡️ ${h.name}・5 部位裝備配置`;
+  document.getElementById('equipModalTitle').textContent = `🛡️ ${h.name}・5 部位裝備配置（裸體總和 ${nakedSum}）`;
   const skTags = h.skills.map(s => `<span class="skill-tag" data-skill-tip="${formatSkillTooltip(s).replace(/"/g, '&quot;')}">${s.name}</span>`).join(' ');
 
   const slotsHtml = EQUIP_SLOTS.map(sl => {
@@ -964,7 +1008,11 @@ function renderEquipModal() {
     const selectHtml = compatInv.length > 0
       ? `<select class="pixel-select eq-pick-sel" data-slot="${sl.id}" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;font-size:12px;">
            <option value="">-- 從倉庫換裝 (${compatInv.length}件) --</option>
-           ${compatInv.map(eq => `<option value="${eq.id}">${eq.name} [${formatEquipSummary(eq, naked)}]</option>`).join('')}
+           ${compatInv.map(eq => {
+             const req = getEquipReqNakedSum(eq);
+             const locked = req > nakedSum;
+             return `<option value="${eq.id}" ${locked ? 'disabled' : ''}>${locked ? `🔒[裸體${nakedSum}/${req}] ` : ''}${eq.name} [${formatEquipSummary(eq, naked)}]</option>`;
+           }).join('')}
          </select>`
       : `<span style="font-size:11px; color:#7a654a;">倉庫無此部位裝備</span>`;
 
@@ -1001,6 +1049,12 @@ function renderEquipModal() {
       if (!eqId) return;
       const idx = guildVault.inventory.findIndex(x => x.id === eqId);
       if (idx === -1) return;
+      const reqSum = getEquipReqNakedSum(guildVault.inventory[idx]);
+      if (reqSum > nakedSum) {
+        window.alert(`🔒 ${h.name} 裸體總和（${nakedSum}）未達此裝備穿戴需求（需 ≥ ${reqSum}）！`);
+        sel.value = '';
+        return;
+      }
       const [picked] = guildVault.inventory.splice(idx, 1);
       if (h.equipment[slot]) guildVault.inventory.unshift(h.equipment[slot]);
       h.equipment[slot] = picked;
@@ -1351,7 +1405,8 @@ function startNewFloorRun() {
     nextBattlePoisonStacks: 0,
     nextCampfireSafe: false,
   };
-  for (const h of playerSquad) {
+  selectedSwapReserveId = null;
+  for (const h of [...playerSquad, ...reserveSquad]) {
     h.hp = h.derived.max_hp;
     h.curMp = h.derived.max_mp;
   }
@@ -1459,12 +1514,14 @@ function renderTowerMap() {
     btn.addEventListener('click', () => enterTowerNode(btn.dataset.nid));
   });
 
-  // Squad HP/MP strip
-  document.getElementById('mapSquadStrip').innerHTML = playerSquad.map(h => {
+  // Squad HP/MP strip (5 Starters + up to 2 Reserves with one-click 7-pick-5 swap)
+  const stripEl = document.getElementById('mapSquadStrip');
+  const starterHtml = playerSquad.map(h => {
     const hpPct = Math.round((h.hp / h.derived.max_hp) * 100);
     const mpPct = Math.round((h.curMp / h.derived.max_mp) * 100);
+    const swapTargetStyle = selectedSwapReserveId ? 'cursor:pointer; outline:2px dashed #ffd666;' : '';
     return `
-      <div class="strip-hero">
+      <div class="strip-hero strip-starter" data-hid="${h.id}" style="${swapTargetStyle}" title="${selectedSwapReserveId ? '點擊將選取之後備與此主力互換' : '主力出戰成員'}">
         <img src="${h.sprite}" alt="${h.name}" />
         <div>
           <div style="font-weight:bold;">${h.name} <span style="color:#9eb09b;font-weight:normal;">${h.hp}/${h.derived.max_hp}</span></div>
@@ -1476,6 +1533,47 @@ function renderTowerMap() {
       </div>
     `;
   }).join('');
+  const reserveHtml = reserveSquad.length > 0
+    ? `<div style="font-size:11px;color:#ffd666;align-self:center;padding:0 4px;">｜🪑後備(點選替換)：</div>` + reserveSquad.map(h => {
+        const hpPct = Math.round((h.hp / h.derived.max_hp) * 100);
+        const mpPct = Math.round((h.curMp / h.derived.max_mp) * 100);
+        const isSel = selectedSwapReserveId === h.id;
+        return `
+          <div class="strip-hero strip-reserve" data-hid="${h.id}" style="cursor:pointer; opacity:${isSel ? '1' : '0.88'}; border-color:${isSel ? '#ffd666' : '#6c5a3e'}; background:${isSel ? 'rgba(130,98,42,0.55)' : 'rgba(54,44,30,0.65)'};" title="點擊選取後備，再點任意主力即可 7 選 5 替換（坐板凳每戰自動回 5% 血魔、無實戰成長）">
+            <img src="${h.sprite}" alt="${h.name}" />
+            <div>
+              <div style="font-weight:bold;color:#ffe7ba;">🪑${h.name} <span style="color:#d6c3a3;font-weight:normal;">${h.hp}/${h.derived.max_hp}</span></div>
+              <div class="strip-bars">
+                <div class="mini-bar"><div class="mini-bar-fill hp" style="width:${hpPct}%"></div></div>
+                <div class="mini-bar"><div class="mini-bar-fill mp" style="width:${mpPct}%"></div></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('')
+    : '';
+  stripEl.innerHTML = starterHtml + reserveHtml;
+  stripEl.querySelectorAll('.strip-reserve').forEach(el => {
+    el.addEventListener('click', () => {
+      selectedSwapReserveId = selectedSwapReserveId === el.dataset.hid ? null : el.dataset.hid;
+      renderTowerMap();
+    });
+  });
+  stripEl.querySelectorAll('.strip-starter').forEach(el => {
+    el.addEventListener('click', () => {
+      if (!selectedSwapReserveId) return;
+      const sIdx = playerSquad.findIndex(x => x.id === el.dataset.hid);
+      const rIdx = reserveSquad.findIndex(x => x.id === selectedSwapReserveId);
+      if (sIdx >= 0 && rIdx >= 0) {
+        const tmp = playerSquad[sIdx];
+        playerSquad[sIdx] = reserveSquad[rIdx];
+        reserveSquad[rIdx] = tmp;
+        selectedSwapReserveId = null;
+        saveGameProgress();
+        renderTowerMap();
+      }
+    });
+  });
 }
 
 function enterTowerNode(nid) {
@@ -1526,7 +1624,7 @@ function openCampfireModal(isSafe) {
 }
 
 document.getElementById('btnCampRest').addEventListener('click', () => {
-  for (const h of playerSquad) {
+  for (const h of [...playerSquad, ...reserveSquad]) {
     h.hp = Math.min(h.derived.max_hp, h.hp + Math.round(h.derived.max_hp * 0.40));
     h.curMp = Math.min(h.derived.max_mp, h.curMp + Math.round(h.derived.max_mp * 0.50));
   }
@@ -1534,7 +1632,7 @@ document.getElementById('btnCampRest').addEventListener('click', () => {
   document.getElementById('btnCampTrain').disabled = true;
   const res = document.getElementById('campResult');
   res.style.display = 'block';
-  res.textContent = '✨ 全隊在休息處帳棚內休整完畢，回復了 40% 生命與 50% 魔力！';
+  res.textContent = '✨ 全隊（含後備成員）在休息處帳棚內休整完畢，回復了 40% 生命與 50% 魔力！';
   renderTowerMap();
 });
 
@@ -1986,16 +2084,18 @@ document.getElementById('btnCloseEvent').addEventListener('click', () => {
 
 // ================= GAMBIT EDITOR MODAL (#4) =================
 function openGambitEditor() {
-  if (playerSquad.length === 0) return;
-  if (gambitActiveHeroIdx >= playerSquad.length) gambitActiveHeroIdx = 0;
+  const allHeroes = [...playerSquad, ...reserveSquad];
+  if (allHeroes.length === 0) return;
+  if (gambitActiveHeroIdx >= allHeroes.length) gambitActiveHeroIdx = 0;
   renderGambitEditor();
   document.getElementById('gambitModal').classList.add('open');
 }
 
 function renderGambitEditor() {
+  const allHeroes = [...playerSquad, ...reserveSquad];
   const tabsEl = document.getElementById('gambitHeroTabs');
-  tabsEl.innerHTML = playerSquad.map((h, i) => `
-    <button class="gambit-tab ${i === gambitActiveHeroIdx ? 'active' : ''}" data-idx="${i}">${h.name}</button>
+  tabsEl.innerHTML = allHeroes.map((h, i) => `
+    <button class="gambit-tab ${i === gambitActiveHeroIdx ? 'active' : ''}" data-idx="${i}">${i >= playerSquad.length ? '🪑' : ''}${h.name}</button>
   `).join('');
   tabsEl.querySelectorAll('.gambit-tab').forEach(b => {
     b.addEventListener('click', () => {
@@ -2004,7 +2104,7 @@ function renderGambitEditor() {
     });
   });
 
-  const h = playerSquad[gambitActiveHeroIdx];
+  const h = allHeroes[gambitActiveHeroIdx];
   const cardEl = document.getElementById('gambitHeroCard');
   if (cardEl) {
     const spriteUrl = h.appearance
@@ -2964,6 +3064,20 @@ function onBattleFinished() {
     }
     if (cappedAllies > 0) {
       growthSummary.push(`${cappedAllies}人已達本層上限(${cap})`);
+    }
+    // 5+2 Reserve Bench Recovery: benched units gain 0 growth but recover 5% max HP & 5% max MP per battle
+    const benchRecovered = [];
+    for (const rh of reserveSquad) {
+      const hpRec = Math.max(1, Math.round(rh.derived.max_hp * 0.05));
+      const mpRec = Math.max(1, Math.round(rh.derived.max_mp * 0.05));
+      const oldHp = rh.hp;
+      const oldMp = rh.curMp;
+      rh.hp = Math.min(rh.derived.max_hp, rh.hp + hpRec);
+      rh.curMp = Math.min(rh.derived.max_mp, rh.curMp + mpRec);
+      if (rh.hp > oldHp || rh.curMp > oldMp) benchRecovered.push(rh.name);
+    }
+    if (benchRecovered.length > 0) {
+      growthSummary.push(`🪑後備輪休回血魔5%(${benchRecovered.join('、')})`);
     }
     saveGameProgress();
   }
@@ -3936,8 +4050,8 @@ function renderCodexDynamicTab(tab) {
   }
   if (tab === 'forge') {
     const tierRows = [
-      `<tr><td><b>T0 破銅爛鐵</b></td><td>初心者自帶</td><td>+1</td><td>0（拆解 0）</td><td>0%</td></tr>`,
-      ...FORGE_TIERS.map(t => `<tr><td><b style="color:${t.color};background:#232b24;padding:1px 5px;border-radius:3px;">${t.name}</b></td><td>Lv.${t.reqRepLv}</td><td>+${t.baseRange[0]}～${t.baseRange[1]}</td><td>${t.cost} 材（拆解 +${Math.round(t.cost * 0.3)}）</td><td>${Math.round((t.weakChance + t.strongChance) * 100)}%</td></tr>`),
+      `<tr><td><b>T0 破銅爛鐵</b></td><td>初心者自帶</td><td>無</td><td>+1</td><td>0（拆解 0）</td><td>0%</td></tr>`,
+      ...FORGE_TIERS.map(t => `<tr><td><b style="color:${t.color};background:#232b24;padding:1px 5px;border-radius:3px;">${t.name}</b></td><td>Lv.${t.reqRepLv}</td><td>${t.reqNakedSum > 0 ? `≥ ${t.reqNakedSum}` : '無'}</td><td>+${t.baseRange[0]}～${t.baseRange[1]}</td><td>${t.cost} 材（拆解 +${Math.round(t.cost * 0.3)}）</td><td>${Math.round((t.weakChance + t.strongChance) * 100)}%</td></tr>`),
     ].join('');
     const slotLabels = { weapon: '⚔️ 武器', armor: '🛡️ 護甲', helmet: '🪖 頭盔', boots: '👢 鞋履', accessory: '💍 飾品' };
     const affList = SPECIAL_AFFIXES.map(a =>
@@ -3947,10 +4061,10 @@ function renderCodexDynamicTab(tab) {
       <div class="codex-section">
         <h4>T0～T7 鍛造品質階梯（對應 7 區／公會聲望 Lv.1–7）</h4>
         <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;">
-          <thead><tr style="border-bottom:2px solid #9c7d54;text-align:left;"><th>品質</th><th>解鎖</th><th>基礎素質</th><th>材料</th><th>詞綴率</th></tr></thead>
+          <thead><tr style="border-bottom:2px solid #9c7d54;text-align:left;"><th>品質</th><th>解鎖</th><th>穿戴裸體</th><th>基礎素質</th><th>材料</th><th>詞綴率</th></tr></thead>
           <tbody>${tierRows}</tbody>
         </table>
-        <div style="font-size:11px;color:#5a452e;margin-top:6px;">※ 物理武器不出魔攻、法杖不出物攻；重鎧分部位減敏（甲 -8 / 盔 -3 / 鞋 -4）。武器與飾品低機率骰出三軌稀有衍生詞：<b>★物穿%</b>（物理武／飾）、<b>★法穿%</b>（法杖／飾）、<b>★續療%</b>（法杖／飾，抵銷單輪治療遞減與怪物減療折損，最高還原至 100%）。</div>
+        <div style="font-size:11px;color:#5a452e;margin-top:6px;">※ 物理武器不出魔攻、法杖不出物攻；三種防具（重鎧／皮甲／法袍）同預算且皆 <b>0 扣敏</b>，依材質分流詞條池。武器與飾品低機率骰出三軌稀有衍生詞：<b>★物穿%</b>（物理武／飾）、<b>★法穿%</b>（法杖／飾）、<b>★續療%</b>（法杖／飾，抵銷單輪治療遞減與怪物減療折損，最高還原至 100%）。</div>
       </div>
       <div class="codex-section">
         <h4>六大武器類型・天生被動特性（0-Token）</h4>
@@ -3980,6 +4094,7 @@ function renderCodexDynamicTab(tab) {
         • <b>第 1–11 階</b>：自由選擇推進路線（⚔️ 魔物／💀 菁英／❓ 事件／⛺ 休息處），相鄰路線絕不連出兩個休息處或兩個菁英。<br/>
         • <b>第 12 階（安全休息處）</b>：層主前的絕對安全帳棚，可於「紮營休整（回 40% 血 / 50% 魔）」與「潛心修練（全隊 +2 成長點）」二選一。<br/>
         • <b>第 13 階（層主頭目）</b>：擊敗【誓木狂犬】安全帶回全部界門材料與靈果；若不幸戰敗撤退，仍可保底帶回 <b>30% 材料</b>與本趟已累積之實戰成長！<br/>
+        • <b>5＋2 遠征後備制（7 選 5）</b>：開局先招 5 人，進入公會後可於名冊額外編入最多 <b>2 名後備</b>隨隊入塔；於爬塔地圖列點擊後備即可與主力互換。僅實際上場的 5 人獲得實戰成長，坐板凳後備每過 1 場勝戰自動回復 <b>5% 生命與 5% 魔力</b>。<br/>
         • <b>樓層裸體總和硬上限（防卡層農怪）</b>：全遊戲 7 區 × 4 層採等差階梯 <b>175 ➔ 365</b>（每深入 1 層 +7、每大區 +28：第 1 區 175/182/189/196 … 第 7 區 343/350/357/365）。達當層上限後該層戰鬥成長＝0（仍可帶隊內新人成長與刷材料），靈果亦受已解鎖最高樓層上限約束。
       </div>
       <div class="codex-section">
