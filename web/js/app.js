@@ -5129,17 +5129,29 @@ async function openArenaModal() {
     }
   }
   const list = arenaTop16Cache?.squads || [];
-  // Intentionally hide seed_rank (#1~#16) for immersion; display custom guildName or archetype title + best map
+  // Intentionally hide seed_rank for immersion; display custom guildName or archetype/specialist title + best map
   grid.innerHTML = list.map((sq, idx) => {
-    const displayTitle = (sq.guildName && sq.guildName.trim()) ? sq.guildName.trim() : `${sq.archetype}演武團`;
-    const bestMapLabel = sq.best_map_name ? `主場：${sq.best_map_name}` : '';
+    const isSpec = !!sq.is_specialist;
+    const defaultTitle = isSpec ? `${sq.specialist_map_name || ''}專精團` : `${sq.archetype}演武團`;
+    const displayTitle = (sq.guildName && sq.guildName.trim()) ? sq.guildName.trim() : defaultTitle;
+    const bestMapLabel = isSpec
+      ? (sq.specialist_badge || `🏟️ 主場專精：${sq.specialist_map_name || ''}`)
+      : (sq.best_map_name ? `主場：${sq.best_map_name}` : '');
+    const compText = sq.composition || (Array.isArray(sq.roles) ? sq.roles.join(' / ') : '');
+    const tierVal = sq.gearTier ?? arenaTop16Cache?.floor ?? 2;
+    const cardStyle = isSpec
+      ? 'background:#fbf2d8; border:1.5px solid #c9922a; border-radius:7px; padding:10px 12px; display:flex; flex-direction:column; gap:6px;'
+      : 'background:#f8f0dc; border:1px solid #bba47d; border-radius:7px; padding:10px 12px; display:flex; flex-direction:column; gap:6px;';
+    const badgeStyle = isSpec
+      ? 'font-size:11px; color:#7c4a03; background:#f5dfa0; padding:2px 6px; border-radius:4px; font-weight:700;'
+      : 'font-size:11px; color:#6b4e2e; background:#ece0c4; padding:2px 6px; border-radius:4px;';
     return `
-      <div style="background:#f8f0dc; border:1px solid #bba47d; border-radius:7px; padding:10px 12px; display:flex; flex-direction:column; gap:6px;">
+      <div style="${cardStyle}">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-          <b style="font-size:13px; color:#2b2118;">🛡️ ${displayTitle}</b>
-          <span style="font-size:11px; color:#6b4e2e; background:#ece0c4; padding:2px 6px; border-radius:4px;">${sq.archetype} ｜ T${sq.gearTier}</span>
+          <b style="font-size:13px; color:#2b2118;">${isSpec ? '👑' : '🛡️'} ${displayTitle}</b>
+          <span style="${badgeStyle}">${sq.archetype} ｜ T${tierVal}</span>
         </div>
-        <div style="font-size:12px; color:#4a3824;">陣容：${sq.composition || ''}</div>
+        <div style="font-size:12px; color:#4a3824;">陣容：${compText}</div>
         <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:#6a543c;">
           <span>${bestMapLabel}</span>
           <button class="pixel-btn gold sm btn-challenge-top16" data-idx="${idx}">⚔️ 挑戰</button>
@@ -5154,7 +5166,8 @@ async function openArenaModal() {
       try {
         // Unified loader: 100% shared anti-tamper decoder with friend room codes
         const loaded = decodeAndValidateShareCode(sq.share_code);
-        loaded.name = (sq.guildName && sq.guildName.trim()) ? sq.guildName.trim() : `${sq.archetype}演武團`;
+        const fallbackTitle = sq.is_specialist ? `${sq.specialist_map_name || ''}專精團` : `${sq.archetype}演武團`;
+        loaded.name = (sq.guildName && sq.guildName.trim()) ? sq.guildName.trim() : fallbackTitle;
         launchArenaBattle(loaded);
       } catch (err) {
         alert(`隊伍載入校驗失敗：${err.message}`);

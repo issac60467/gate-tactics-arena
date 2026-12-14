@@ -413,6 +413,175 @@
       "squadPolicy": "aoe_pressure",
       "squadTempo": "blitz",
       "share_code": "GTA2-F2-7021feea:eyJ2IjoyLCJmIjoyLCJuIjoi6YeN6KOd6Zmj5ryU5q2m5ZyYIiwicCI6ImFvZV9wcmVzc3VyZSIsInQiOiJibGl0eiIsImd0IjoyLCJtIjpbeyJubSI6IumHjeWdpiIsInJsIjoi6YeN5Z2mIiwid3QiOiJzaGllbGRfc3dvcmQiLCJzYiI6ImtuaWdodF9zaGllbGQiLCJhYyI6InBsYXRlIiwiYm0iOiJob2xkX2xpbmUiLCJzdCI6WzI3LDE2LDU3LDE5LDE2LDM0XSwiZXEiOm51bGwsInBzIjpbIueZvuaKmOS4jeaSkyJdLCJrcyI6WyJrc19jb24iXSwic2siOlsic2tfNDE1XzEiLCJza180MTRfNCIsInNrXzQxN18yIl0sImJyIjp7fSwiZ2IiOltdfSx7Im5tIjoi6ZW35p-EIiwicmwiOiLplbfmn4QiLCJ3dCI6InBvbGVhcm0iLCJzYiI6InBpa2UiLCJhYyI6InBsYXRlIiwiYm0iOiJ2YW5ndWFyZCIsInN0IjpbNDUsMjQsNDUsMjksMTYsMThdLCJlcSI6bnVsbCwicHMiOlsi6Ky55oWO5ri45pOKIl0sImtzIjpbImtzX2NvbiJdLCJzayI6WyJza180MTdfNCIsInNrXzQwMV8zIiwic2tfNDIwXzMiXSwiYnIiOnt9LCJnYiI6W119LHsibm0iOiLplbfmn4QiLCJybCI6IumVt-afhCIsInd0IjoicG9sZWFybSIsInNiIjoicGlrZSIsImFjIjoicGxhdGUiLCJibSI6InZhbmd1YXJkIiwic3QiOls0MywyMyw0MywyOCwxNSwxOF0sImVxIjpudWxsLCJwcyI6WyLkuI3lsYjkuYvprYIiXSwia3MiOltdLCJzayI6WyJza180MThfNCIsInNrXzQwNl81Iiwic2tfNDA0XzQiXSwiYnIiOnt9LCJnYiI6W119LHsibm0iOiLprZTlio0iLCJybCI6IumtlOWKjSIsInd0IjoiZ3JlYXRzd29yZCIsInNiIjoic2NpbWl0YXIiLCJhYyI6ImxlYXRoZXIiLCJibSI6ImZsYW5rIiwic3QiOls0MywzMSwyOCwxOCw0MywxNV0sImVxIjpudWxsLCJwcyI6WyLlvozli6TlsIjlrrYiLCLnrpfnhKHpgbrnrZYiXSwia3MiOltdLCJzayI6WyJza180MDVfMyIsInNrXzQxNF8yIiwic2tfNDE3XzMiXSwiYnIiOnt9LCJnYiI6W119LHsibm0iOiLogZboo5wiLCJybCI6IuiBluijnCIsInd0Ijoic3RhZmYiLCJzYiI6ImdyaW1vaXJlIiwiYWMiOiJyb2JlIiwiYm0iOiJzdXBwb3J0Iiwic3QiOlsxNSwyMCwzNiwyMCwzMSw1Nl0sImVxIjpudWxsLCJwcyI6WyLlj6rpoafnnLzliY0iLCLlpKnnuLHlpYfmiY0iXSwia3MiOlsia3NfY2hhIl0sInNrIjpbInNrXzQwOV8xIiwic2tfNDA5XzQiLCJza180MDNfMyJdLCJiciI6e30sImdiIjpbXX1dfQ"
+    },
+    {
+      "id": "arena_spec_f2_map_campfire_rest",
+      "guildName": "",
+      "is_specialist": true,
+      "specialist_map_id": "map_campfire_rest",
+      "specialist_map_name": "休息處營地",
+      "specialist_badge": "🔥 營火角鬥場・主場專精",
+      "archetype": "主場專精",
+      "policy": "balanced",
+      "tempo": "blitz",
+      "roles": [
+        "射手",
+        "重坦",
+        "法坦",
+        "長柄",
+        "長柄"
+      ],
+      "score_rate": 81.3,
+      "win_rate": 68.8,
+      "draw_rate": 25,
+      "away_score_rate": 81.3,
+      "avg_cycles": 11.1,
+      "best_map_id": "map_campfire_rest",
+      "best_map_name": "休息處營地",
+      "map_winrates": {
+        "map_campfire_rest": 81.3,
+        "map_arena_twin_hills": 87.5,
+        "map_arena_pillar_ruins": 87.5,
+        "map_arena_shallow_bridges": 75,
+        "map_arena_central_citadel": 75
+      },
+      "share_code": "GTA2-F2-92c51515:eyJ2IjoyLCJmIjoyLCJuIjoi54ef54Gr6KeS6ayl5aC05bCI57K-5ZyYIiwicCI6ImJhbGFuY2VkIiwidCI6InN0ZWFkeSIsImd0IjoyLCJtIjpbeyJubSI6IuWwhOaJizEiLCJybCI6IuWwhOaJiyIsInd0IjoiYm93Iiwic2IiOiJzY291dF9ib3ciLCJhYyI6ImxlYXRoZXIiLCJibSI6InNuaXBlIiwic3QiOlsyNywzOCwyMSw1NiwxNiwxOV0sImVxIjpudWxsLCJwcyI6WyLlk4DlhbXlv4Xli50iXSwia3MiOlsia3NfcGVyIl0sInNrIjpbInNrXzQwNF8yIiwic2tfNDE0XzIiLCJza180MDVfMiJdLCJiciI6e30sImdiIjpbXX0seyJubSI6IumHjeWdpjIiLCJybCI6IumHjeWdpiIsInd0Ijoic2hpZWxkX3N3b3JkIiwic2IiOiJ0b3dlcl9zaGllbGQiLCJhYyI6InBsYXRlIiwiYm0iOiJob2xkX2xpbmUiLCJzdCI6WzI4LDE3LDU5LDIwLDE3LDM1XSwiZXEiOm51bGwsInBzIjpbIuWIgOWwluiIlOihgCJdLCJrcyI6WyJrc19jb24iXSwic2siOlsic2tfNDAyXzEiLCJza180MDlfMyIsInNrXzQyMF8yIl0sImJyIjp7fSwiZ2IiOltdfSx7Im5tIjoi5rOV5Z2mMyIsInJsIjoi5rOV5Z2mIiwid3QiOiJzdGFmZiIsInNiIjoiYmF0dGxlbWFnZV9zdGFmZiIsImFjIjoicGxhdGUiLCJibSI6ImRpc3J1cHQiLCJzdCI6WzE3LDE3LDQ3LDIwLDQ3LDIyXSwiZXEiOm51bGwsInBzIjpbIuWXnOihgOaIkOaApyJdLCJrcyI6WyJrc19tYWciXSwic2siOlsic2tfNDE1XzIiLCJza180MDhfMSIsInNrXzQwNl8xIl0sImJyIjp7fSwiZ2IiOltdfSx7Im5tIjoi6ZW35p-ENCIsInJsIjoi6ZW35p-EIiwid3QiOiJwb2xlYXJtIiwic2IiOiJwaWtlIiwiYWMiOiJwbGF0ZSIsImJtIjoidmFuZ3VhcmQiLCJzdCI6WzQ1LDI0LDQ1LDI5LDE2LDE4XSwiZXEiOm51bGwsInBzIjpbIuayieiRl-W-heapnyIsIuWGt-mdnOS9iOWxgCJdLCJrcyI6WyJrc19zdHIiXSwic2siOlsic2tfNDA5XzQiLCJza180MDFfNCIsInNrXzQxNF8zIl0sImJyIjp7fSwiZ2IiOltdfSx7Im5tIjoi6ZW35p-ENSIsInJsIjoi6ZW35p-EIiwid3QiOiJwb2xlYXJtIiwic2IiOiJza2lybWlzaF9oYWxiZXJkIiwiYWMiOiJwbGF0ZSIsImJtIjoidmFuZ3VhcmQiLCJzdCI6WzQ1LDI0LDQ1LDI5LDE2LDE5XSwiZXEiOm51bGwsInBzIjpbIuaAp-aDheaApei6gSJdLCJrcyI6WyJrc19zdHIiXSwic2siOlsic2tfNDE5XzMiLCJza180MTVfMiIsInNrXzQwMV8yIl0sImJyIjp7fSwiZ2IiOltdfV19"
+    },
+    {
+      "id": "arena_spec_f2_map_arena_twin_hills",
+      "guildName": "",
+      "is_specialist": true,
+      "specialist_map_id": "map_arena_twin_hills",
+      "specialist_map_name": "雙翼高台演武場",
+      "specialist_badge": "⛰️ 雙翼高台・主場專精",
+      "archetype": "主場專精",
+      "policy": "focus_dps",
+      "tempo": "blitz",
+      "roles": [
+        "聖補",
+        "聖補",
+        "砲法",
+        "射手",
+        "長柄"
+      ],
+      "score_rate": 90.6,
+      "win_rate": 90.6,
+      "draw_rate": 0,
+      "away_score_rate": 31.3,
+      "avg_cycles": 7.2,
+      "best_map_id": "map_arena_twin_hills",
+      "best_map_name": "雙翼高台演武場",
+      "map_winrates": {
+        "map_arena_twin_hills": 90.6,
+        "map_campfire_rest": 25,
+        "map_arena_pillar_ruins": 25,
+        "map_arena_shallow_bridges": 50,
+        "map_arena_central_citadel": 25
+      },
+      "share_code": "GTA2-F2-9b325e7d:eyJ2IjoyLCJmIjoyLCJuIjoi6ZuZ57-86auY5Y-w5bCI57K-5ZyYIiwicCI6ImJhbGFuY2VkIiwidCI6InN0ZWFkeSIsImd0IjoyLCJtIjpbeyJubSI6IuiBluijnDEiLCJybCI6IuiBluijnCIsInd0Ijoic3RhZmYiLCJzYiI6ImJhdHRsZW1hZ2Vfc3RhZmYiLCJhYyI6InJvYmUiLCJibSI6InN1cHBvcnQiLCJzdCI6WzE1LDIwLDM2LDIwLDMxLDU2XSwiZXEiOm51bGwsInBzIjpbIuiHqOWNseS4jeS6giJdLCJrcyI6WyJrc19jaGEiXSwic2siOlsic2tfNDA2XzMiLCJza180MTFfMSIsInNrXzQyMF8zIl0sImJyIjp7fSwiZ2IiOltdfSx7Im5tIjoi6IGW6KOcMiIsInJsIjoi6IGW6KOcIiwid3QiOiJzdGFmZiIsInNiIjoiZ3JpbW9pcmUiLCJhYyI6InJvYmUiLCJibSI6InN1cHBvcnQiLCJzdCI6WzE1LDIwLDM1LDIwLDMwLDU1XSwiZXEiOm51bGwsInBzIjpbIuatu-ebr-S4jeaUviJdLCJrcyI6WyJrc19jaGEiXSwic2siOlsic2tfNDA5XzQiLCJza180MTFfMyIsInNrXzQwOF80Il0sImJyIjp7fSwiZ2IiOltdfSx7Im5tIjoi56Cy5rOVMyIsInJsIjoi56Cy5rOVIiwid3QiOiJzdGFmZiIsInNiIjoiaG9seV9zY2VwdGVyIiwiYWMiOiJyb2JlIiwiYm0iOiJzbmlwZSIsInN0IjpbMTYsMjMsMjMsMzEsNTcsMjZdLCJlcSI6bnVsbCwicHMiOlsi5Ly65qmf6ICM5YuVIiwi55m-5oqY5LiN5pKTIl0sImtzIjpbImtzX21hZyJdLCJzayI6WyJza180MTRfMyIsInNrXzQxM18xIiwic2tfNDE1XzMiXSwiYnIiOnt9LCJnYiI6W119LHsibm0iOiLlsITmiYs0IiwicmwiOiLlsITmiYsiLCJ3dCI6ImJvdyIsInNiIjoiaGVhdnlfY3Jvc3Nib3ciLCJhYyI6ImxlYXRoZXIiLCJibSI6InNuaXBlIiwic3QiOlsyNiwzNiwyMSw1NCwxNiwxOF0sImVxIjpudWxsLCJwcyI6WyLotormiLDotorli4ciXSwia3MiOlsia3NfcGVyIl0sInNrIjpbInNrXzQyMV8yIiwic2tfNDEzXzEiLCJza180MDlfMyJdLCJiciI6e30sImdiIjpbXX0seyJubSI6IumVt-afhDUiLCJybCI6IumVt-afhCIsInd0IjoicG9sZWFybSIsInNiIjoiaGVhdnlfYXhlIiwiYWMiOiJwbGF0ZSIsImJtIjoidmFuZ3VhcmQiLCJzdCI6WzQyLDIzLDQyLDI4LDE1LDE4XSwiZXEiOm51bGwsInBzIjpbIuS4jeWxiOS5i-mtgiIsIuWIgOWwluiIlOihgCJdLCJrcyI6W10sInNrIjpbInNrXzQwOV8zIiwic2tfNDEwXzEiLCJza180MTNfMSJdLCJiciI6eyJza180MTBfMSI6WyJza180MTBfMV9iMiJdfSwiZ2IiOltdfV19"
+    },
+    {
+      "id": "arena_spec_f2_map_arena_pillar_ruins",
+      "guildName": "",
+      "is_specialist": true,
+      "specialist_map_id": "map_arena_pillar_ruins",
+      "specialist_map_name": "石柱斷垣迴廊",
+      "specialist_badge": "🏛️ 石柱斷垣・主場專精",
+      "archetype": "主場專精",
+      "policy": "focus_dps",
+      "tempo": "blitz",
+      "roles": [
+        "聖補",
+        "聖補",
+        "砲法",
+        "射手",
+        "法坦"
+      ],
+      "score_rate": 81.3,
+      "win_rate": 81.3,
+      "draw_rate": 0,
+      "away_score_rate": 75,
+      "avg_cycles": 8.8,
+      "best_map_id": "map_arena_pillar_ruins",
+      "best_map_name": "石柱斷垣迴廊",
+      "map_winrates": {
+        "map_arena_pillar_ruins": 81.3,
+        "map_campfire_rest": 75,
+        "map_arena_twin_hills": 75,
+        "map_arena_shallow_bridges": 75,
+        "map_arena_central_citadel": 75
+      },
+      "share_code": "GTA2-F2-da979c04:eyJ2IjoyLCJmIjoyLCJuIjoi55-z5p-x5pa35Z6j5bCI57K-5ZyYIiwicCI6ImJhbGFuY2VkIiwidCI6InN0ZWFkeSIsImd0IjoyLCJtIjpbeyJubSI6IuiBluijnDEiLCJybCI6IuiBluijnCIsInd0Ijoic3RhZmYiLCJzYiI6ImJhdHRsZW1hZ2Vfc3RhZmYiLCJhYyI6InJvYmUiLCJibSI6InN1cHBvcnQiLCJzdCI6WzE1LDIwLDM2LDIwLDMxLDU2XSwiZXEiOm51bGwsInBzIjpbIuiHqOWNseS4jeS6giJdLCJrcyI6WyJrc19jaGEiXSwic2siOlsic2tfNDA2XzMiLCJza180MTZfMiIsInNrXzQyMF8zIl0sImJyIjp7fSwiZ2IiOltdfSx7Im5tIjoi6IGW6KOcMiIsInJsIjoi6IGW6KOcIiwid3QiOiJzdGFmZiIsInNiIjoiZ3JpbW9pcmUiLCJhYyI6InJvYmUiLCJibSI6InN1cHBvcnQiLCJzdCI6WzE1LDIwLDM1LDIwLDMwLDU1XSwiZXEiOm51bGwsInBzIjpbIuWWrumojuaVkeS4uyIsIuegtOmHnOayieiInyJdLCJrcyI6WyJrc19jaGEiXSwic2siOlsic2tfNDA5XzQiLCJza180MTFfMyIsInNrXzQwOF80Il0sImJyIjp7fSwiZ2IiOltdfSx7Im5tIjoi56Cy5rOVMyIsInJsIjoi56Cy5rOVIiwid3QiOiJzdGFmZiIsInNiIjoiaG9seV9zY2VwdGVyIiwiYWMiOiJyb2JlIiwiYm0iOiJzbmlwZSIsInN0IjpbMTYsMjMsMjMsMzEsNTcsMjZdLCJlcSI6bnVsbCwicHMiOlsi5Y-q6aGn55y85YmNIl0sImtzIjpbImtzX21hZyJdLCJzayI6WyJza180MTRfMyIsInNrXzQxM18xIiwic2tfNDE1XzMiXSwiYnIiOnt9LCJnYiI6W119LHsibm0iOiLlsITmiYs0IiwicmwiOiLlsITmiYsiLCJ3dCI6ImJvdyIsInNiIjoiaGVhdnlfY3Jvc3Nib3ciLCJhYyI6ImxlYXRoZXIiLCJibSI6InNuaXBlIiwic3QiOlsyNiwzNiwyMSw1NCwxNiwxOF0sImVxIjpudWxsLCJwcyI6WyLotormiLDotorli4ciXSwia3MiOlsia3NfcGVyIl0sInNrIjpbInNrXzQyMV8yIiwic2tfNDEzXzEiLCJza180MDlfMyJdLCJiciI6e30sImdiIjpbXX0seyJubSI6IuazleWdpjUiLCJybCI6IuazleWdpiIsInd0Ijoic3RhZmYiLCJzYiI6ImVsZW1lbnRhbF9zdGFmZiIsImFjIjoicGxhdGUiLCJibSI6ImRpc3J1cHQiLCJzdCI6WzE3LDE3LDQ3LDIwLDQ3LDIyXSwiZXEiOm51bGwsInBzIjpbIuiOveaSniJdLCJrcyI6WyJrc19tYWciXSwic2siOlsic2tfNDA2XzQiLCJza180MDZfMyIsInNrXzQwNl81Il0sImJyIjp7fSwiZ2IiOltdfV19"
+    },
+    {
+      "id": "arena_spec_f2_map_arena_shallow_bridges",
+      "guildName": "",
+      "is_specialist": true,
+      "specialist_map_id": "map_arena_shallow_bridges",
+      "specialist_map_name": "淺灘雙橋水場",
+      "specialist_badge": "🌊 淺灘雙橋・主場專精",
+      "archetype": "主場專精",
+      "policy": "focus_dps",
+      "tempo": "turtle",
+      "roles": [
+        "射手",
+        "射手",
+        "法坦",
+        "長柄",
+        "法坦"
+      ],
+      "score_rate": 87.5,
+      "win_rate": 81.3,
+      "draw_rate": 12.5,
+      "away_score_rate": 50,
+      "avg_cycles": 9.2,
+      "best_map_id": "map_arena_shallow_bridges",
+      "best_map_name": "淺灘雙橋水場",
+      "map_winrates": {
+        "map_arena_shallow_bridges": 87.5,
+        "map_campfire_rest": 75,
+        "map_arena_twin_hills": 25,
+        "map_arena_pillar_ruins": 12.5,
+        "map_arena_central_citadel": 87.5
+      },
+      "share_code": "GTA2-F2-4f733d6b:eyJ2IjoyLCJmIjoyLCJuIjoi5re654GY6ZuZ5qmL5bCI57K-5ZyYIiwicCI6ImJhbGFuY2VkIiwidCI6InN0ZWFkeSIsImd0IjoyLCJtIjpbeyJubSI6IuWwhOaJizEiLCJybCI6IuWwhOaJiyIsInd0IjoiYm93Iiwic2IiOiJzY291dF9ib3ciLCJhYyI6ImxlYXRoZXIiLCJibSI6InNuaXBlIiwic3QiOlsyNywzOCwyMSw1NiwxNiwxOV0sImVxIjpudWxsLCJwcyI6WyLlk4DlhbXlv4Xli50iXSwia3MiOlsia3NfcGVyIl0sInNrIjpbInNrXzQwNF8yIiwic2tfNDE0XzIiLCJza180MDVfMiJdLCJiciI6e30sImdiIjpbXX0seyJubSI6IuWwhOaJizIiLCJybCI6IuWwhOaJiyIsInd0IjoiYm93Iiwic2IiOiJoZWF2eV9jcm9zc2JvdyIsImFjIjoibGVhdGhlciIsImJtIjoic25pcGUiLCJzdCI6WzI2LDM2LDIxLDU1LDE2LDE4XSwiZXEiOm51bGwsInBzIjpbIueul-eEoemBuuetliJdLCJrcyI6WyJrc19wZXIiXSwic2siOlsic2tfNDE0XzMiLCJza180MDlfMSIsInNrXzQyMV8xIl0sImJyIjp7fSwiZ2IiOltdfSx7Im5tIjoi5rOV5Z2mMyIsInJsIjoi5rOV5Z2mIiwid3QiOiJzdGFmZiIsInNiIjoiYmF0dGxlbWFnZV9zdGFmZiIsImFjIjoicGxhdGUiLCJibSI6ImRpc3J1cHQiLCJzdCI6WzE3LDE3LDQ3LDIwLDQ3LDIyXSwiZXEiOm51bGwsInBzIjpbIuWXnOihgOaIkOaApyJdLCJrcyI6WyJrc19tYWciXSwic2siOlsic2tfNDA1XzQiLCJza180MDhfMSIsInNrXzQwNl8xIl0sImJyIjp7fSwiZ2IiOltdfSx7Im5tIjoi6ZW35p-ENCIsInJsIjoi6ZW35p-EIiwid3QiOiJwb2xlYXJtIiwic2IiOiJwaWtlIiwiYWMiOiJwbGF0ZSIsImJtIjoidmFuZ3VhcmQiLCJzdCI6WzQ1LDI0LDQ1LDI5LDE2LDE4XSwiZXEiOm51bGwsInBzIjpbIuayieiRl-W-heapnyIsIuWGt-mdnOS9iOWxgCJdLCJrcyI6WyJrc19zdHIiXSwic2siOlsic2tfNDA5XzQiLCJza180MDFfNCIsInNrXzQxNF8zIl0sImJyIjp7fSwiZ2IiOltdfSx7Im5tIjoi5rOV5Z2mNSIsInJsIjoi5rOV5Z2mIiwid3QiOiJzdGFmZiIsInNiIjoiZ3JpbW9pcmUiLCJhYyI6InBsYXRlIiwiYm0iOiJkaXNydXB0Iiwic3QiOlsxOCwxOCw0OSwyMSw0OSwyM10sImVxIjpudWxsLCJwcyI6WyLkvLrmqZ_ogIzli5UiXSwia3MiOlsia3NfY29uIl0sInNrIjpbInNrXzQxMl8xIiwic2tfNDEyXzIiLCJza180MDlfMyJdLCJiciI6e30sImdiIjpbXX1dfQ"
+    },
+    {
+      "id": "arena_spec_f2_map_arena_central_citadel",
+      "guildName": "",
+      "is_specialist": true,
+      "specialist_map_id": "map_arena_central_citadel",
+      "specialist_map_name": "中央高台爭奪場",
+      "specialist_badge": "🏰 中央高台・主場專精",
+      "archetype": "主場專精",
+      "policy": "balanced",
+      "tempo": "blitz",
+      "roles": [
+        "射手",
+        "射手",
+        "法坦",
+        "長柄",
+        "長柄"
+      ],
+      "score_rate": 87.5,
+      "win_rate": 78.1,
+      "draw_rate": 18.8,
+      "away_score_rate": 81.3,
+      "avg_cycles": 9,
+      "best_map_id": "map_arena_central_citadel",
+      "best_map_name": "中央高台爭奪場",
+      "map_winrates": {
+        "map_arena_central_citadel": 87.5,
+        "map_campfire_rest": 87.5,
+        "map_arena_twin_hills": 100,
+        "map_arena_pillar_ruins": 62.5,
+        "map_arena_shallow_bridges": 75
+      },
+      "share_code": "GTA2-F2-5f36de1a:eyJ2IjoyLCJmIjoyLCJuIjoi5Lit5aSu6auY5Y-w5bCI57K-5ZyYIiwicCI6ImJhbGFuY2VkIiwidCI6InN0ZWFkeSIsImd0IjoyLCJtIjpbeyJubSI6IuWwhOaJizEiLCJybCI6IuWwhOaJiyIsInd0IjoiYm93Iiwic2IiOiJzY291dF9ib3ciLCJhYyI6ImxlYXRoZXIiLCJibSI6InNuaXBlIiwic3QiOlsyNywzOCwyMSw1NiwxNiwxOV0sImVxIjpudWxsLCJwcyI6WyLlk4DlhbXlv4Xli50iXSwia3MiOlsia3NfcGVyIl0sInNrIjpbInNrXzQwNF8yIiwic2tfNDE0XzIiLCJza180MDNfNCJdLCJiciI6e30sImdiIjpbXX0seyJubSI6IuWwhOaJizIiLCJybCI6IuWwhOaJiyIsInd0IjoiYm93Iiwic2IiOiJoZWF2eV9jcm9zc2JvdyIsImFjIjoibGVhdGhlciIsImJtIjoic25pcGUiLCJzdCI6WzI2LDM2LDIxLDU1LDE2LDE4XSwiZXEiOm51bGwsInBzIjpbIueul-eEoemBuuetliJdLCJrcyI6WyJrc19wZXIiXSwic2siOlsic2tfNDE0XzMiLCJza180MDlfMSIsInNrXzQyMV8xIl0sImJyIjp7fSwiZ2IiOltdfSx7Im5tIjoi5rOV5Z2mMyIsInJsIjoi5rOV5Z2mIiwid3QiOiJzdGFmZiIsInNiIjoiYmF0dGxlbWFnZV9zdGFmZiIsImFjIjoicGxhdGUiLCJibSI6ImRpc3J1cHQiLCJzdCI6WzE3LDE3LDQ3LDIwLDQ3LDIyXSwiZXEiOm51bGwsInBzIjpbIuWXnOihgOaIkOaApyJdLCJrcyI6WyJrc19tYWciXSwic2siOlsic2tfNDA1XzQiLCJza180MDhfMSIsInNrXzQwNl8xIl0sImJyIjp7fSwiZ2IiOltdfSx7Im5tIjoi6ZW35p-ENCIsInJsIjoi6ZW35p-EIiwid3QiOiJwb2xlYXJtIiwic2IiOiJwaWtlIiwiYWMiOiJwbGF0ZSIsImJtIjoidmFuZ3VhcmQiLCJzdCI6WzQ1LDI0LDQ1LDI5LDE2LDE4XSwiZXEiOm51bGwsInBzIjpbIuayieiRl-W-heapnyIsIuWGt-mdnOS9iOWxgCJdLCJrcyI6WyJrc19zdHIiXSwic2siOlsic2tfNDA5XzQiLCJza180MDFfNCIsInNrXzQxNF8zIl0sImJyIjp7fSwiZ2IiOltdfSx7Im5tIjoi6ZW35p-ENSIsInJsIjoi6ZW35p-EIiwid3QiOiJwb2xlYXJtIiwic2IiOiJza2lybWlzaF9oYWxiZXJkIiwiYWMiOiJwbGF0ZSIsImJtIjoidmFuZ3VhcmQiLCJzdCI6WzQ1LDI0LDQ1LDI5LDE2LDE5XSwiZXEiOm51bGwsInBzIjpbIuayieiRl-W-heapnyIsIuWIgOWwluiIlOihgCJdLCJrcyI6WyJrc19zdHIiXSwic2siOlsic2tfNDE5XzMiLCJza180MTVfMiIsInNrXzQxOV80Il0sImJyIjp7fSwiZ2IiOltdfV19"
     }
-  ]
+  ],
+  "generated_at": "2026-12-14T16:16:06.016Z",
+  "total_squads": 21,
+  "all_rounder_count": 16,
+  "specialist_count": 5
 }
