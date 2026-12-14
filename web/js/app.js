@@ -3818,35 +3818,138 @@ function showPostBattleModal(report, matGain, growthSummary = []) {
     1,
     ...report.allies.map(a => Math.max(a.dmgDealt, a.dmgTaken, (a.healDone || 0) + (a.shieldDone || 0)))
   );
-  document.getElementById('resStatsBox').innerHTML = report.allies.map(a => {
+  const isArenaOrGhost = activeNode?.type === 'arena' || activeNode?.type === 'ghost' || !!activeNode?.isLocalGhostTest;
+  const allyList = (report.allies || []).filter(u => !u.isSummon);
+  const enemyList = (report.enemies || []).filter(u => !u.isSummon);
+  const allShownUnits = isArenaOrGhost ? [...allyList, ...enemyList] : allyList;
+  const maxValShared = Math.max(
+    1,
+    ...allShownUnits.flatMap(a => [a.dmgDealt || 0, a.dmgTaken || 0, (a.healDone || 0) + (a.shieldDone || 0)])
+  );
+
+  const unitLookup = new Map();
+  const renderStatRowCard = (a, sideTag, idx) => {
+    const uKey = `${sideTag}_${idx}`;
+    unitLookup.set(uKey, a);
     const supportTotal = (a.healDone || 0) + (a.shieldDone || 0);
     const supportLabel = (a.healDone > 0 && a.shieldDone > 0)
       ? `${a.healDone}/${a.shieldDone}`
       : `${supportTotal}`;
+    const avatarSrc = a.sprite || (a.appearance ? renderPaperDollDataUrl(a.appearance) : '');
+    const avatarHtml = avatarSrc
+      ? `<img src="${avatarSrc}" alt="${a.name}" style="width:32px;height:32px;object-fit:contain;border-radius:5px;background:${sideTag === 'enemy' ? '#f3d9d9' : '#e6efdf'};border:1.5px solid ${sideTag === 'enemy' ? '#b85454' : '#6c8f58'};flex-shrink:0;" />`
+      : `<div style="width:32px;height:32px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:14px;background:${sideTag === 'enemy' ? '#f3d9d9' : '#e6efdf'};border:1.5px solid ${sideTag === 'enemy' ? '#b85454' : '#6c8f58'};flex-shrink:0;">${sideTag === 'enemy' ? '⚔️' : '🛡️'}</div>`;
+    const koText = a.alive ? '' : (sideTag === 'ally' ? '（戰倒後救回）' : '（陣亡）');
     return `
-      <div class="stat-row-card">
-        <div class="stat-row-top">
-          <span>${a.name} ${a.alive ? '' : '（戰倒後救回）'}</span>
+      <div class="stat-row-card" style="${sideTag === 'enemy' ? 'border-color:#c9908a;background:#fbf2ef;' : ''}">
+        <div class="stat-row-top" style="align-items:center;gap:8px;">
+          <div class="res-unit-hover-trigger" data-unit-key="${uKey}" title="滑鼠移上查看完整配招與素質" style="display:flex;align-items:center;gap:7px;cursor:help;">
+            ${avatarHtml}
+            <span style="text-decoration:underline dotted #8a6d43;text-underline-offset:3px;">${a.name}${koText}${a.kills > 0 ? ` <small style="color:#a83226;">(${a.kills}殺)</small>` : ''}</span>
+          </div>
           <span style="font-weight:normal; color:#5a452e;">剩餘 HP ${a.hpEnd}/${a.maxHp}</span>
         </div>
         <div class="bar-group">
           <span>輸出</span>
-          <div class="bar-track"><div class="bar-fill dmg" style="width:${Math.round((a.dmgDealt / maxVal) * 100)}%"></div></div>
-          <span style="text-align:right;">${a.dmgDealt}</span>
+          <div class="bar-track"><div class="bar-fill dmg" style="width:${Math.round(((a.dmgDealt || 0) / maxValShared) * 100)}%"></div></div>
+          <span style="text-align:right;">${a.dmgDealt || 0}</span>
         </div>
         <div class="bar-group">
           <span>承傷</span>
-          <div class="bar-track"><div class="bar-fill tank" style="width:${Math.round((a.dmgTaken / maxVal) * 100)}%"></div></div>
-          <span style="text-align:right;">${a.dmgTaken}</span>
+          <div class="bar-track"><div class="bar-fill tank" style="width:${Math.round(((a.dmgTaken || 0) / maxValShared) * 100)}%"></div></div>
+          <span style="text-align:right;">${a.dmgTaken || 0}</span>
         </div>
         <div class="bar-group">
           <span>治／盾</span>
-          <div class="bar-track"><div class="bar-fill heal" style="width:${Math.round((supportTotal / maxVal) * 100)}%"></div></div>
+          <div class="bar-track"><div class="bar-fill heal" style="width:${Math.round((supportTotal / maxValShared) * 100)}%"></div></div>
           <span style="text-align:right;">${supportLabel}</span>
         </div>
       </div>
     `;
-  }).join('');
+  };
+
+  const statsBox = document.getElementById('resStatsBox');
+  if (isArenaOrGhost) {
+    statsBox.innerHTML = `
+      <div style="font-size:11.5px;color:#6b4e2e;margin-bottom:6px;">💡 將滑鼠移至任一角色頭像／名稱上，即可檢視雙方完整六維、核心天賦、個性、配招與裝備。</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;">
+        <div>
+          <div style="font-weight:bold;color:#2f5a2b;font-size:13px;margin-bottom:5px;">🛡️ 我方出戰數據（${allyList.length} 人）</div>
+          ${allyList.map((a, i) => renderStatRowCard(a, 'ally', i)).join('')}
+        </div>
+        <div>
+          <div style="font-weight:bold;color:#8c2a2a;font-size:13px;margin-bottom:5px;">⚔️ 敵方出戰數據（${enemyList.length} 人）</div>
+          ${enemyList.map((e, i) => renderStatRowCard(e, 'enemy', i)).join('')}
+        </div>
+      </div>
+    `;
+  } else {
+    statsBox.innerHTML = allyList.map((a, i) => renderStatRowCard(a, 'ally', i)).join('');
+  }
+
+  // Hover / Click Inspector Popover for any unit avatar in post-battle stats
+  let popEl = document.getElementById('resUnitInspectorPopover');
+  if (!popEl) {
+    popEl = document.createElement('div');
+    popEl.id = 'resUnitInspectorPopover';
+    popEl.style.cssText = 'position:fixed;z-index:99999;display:none;max-width:340px;background:#fcf6e8;border:2px solid #7a5c38;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.38);padding:10px 12px;font-size:12px;color:#2b2118;pointer-events:none;line-height:1.5;';
+    document.body.appendChild(popEl);
+  }
+  const WT_ZH = { shield_sword: '劍盾', greatsword: '戰刃', polearm: '長柄', dagger: '雙匕', bow: '戰弓', staff: '法杖' };
+  const AC_ZH = { plate: '重甲', leather: '輕甲', robe: '法袍' };
+  const SLOT_ZH = { weapon: '武器', armor: '胸甲', helmet: '頭盔', boots: '鞋履', accessory: '飾品' };
+  const buildUnitInspectorHtml = u => {
+    const st = u.effectiveStats || u.baseStats || {};
+    const nakedSum = ['STR', 'AGI', 'CON', 'PER', 'MAG', 'CHA'].reduce((s, k) => s + (Number(u.baseStats?.[k]) || 0), 0);
+    const ksNames = (u.keystones || []).map(kid => CORE_KEYSTONES.find(k => k.id === kid)?.name || kid);
+    const skLines = (u.skills || []).map(sk => {
+      const lib = SKILL_LIBRARY.find(x => x.id === sk.id);
+      const brNames = (sk.branches || []).map(bid => lib?.branches?.find(b => b.id === bid)?.name || bid);
+      return `• <b>${sk.name}</b>${brNames.length ? ` <span style="color:#7c4a03;">[${brNames.join(' / ')}]</span>` : ''}`;
+    });
+    const eqLines = Object.entries(u.equipment || {}).map(([slot, eq]) =>
+      `${SLOT_ZH[slot] || slot}：${eq.name}${eq.tier ? ` (T${eq.tier})` : ''}`
+    );
+    const d = u.derived || {};
+    return `
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d5c19c;padding-bottom:4px;margin-bottom:6px;">
+        <b style="font-size:13.5px;color:${u.faction === 'enemy' ? '#8c2a2a' : '#2f5a2b'};">${u.faction === 'enemy' ? '⚔️' : '🛡️'} ${u.name}</b>
+        <span style="font-size:11px;background:#ece0c4;padding:1px 6px;border-radius:4px;">${WT_ZH[u.weaponType] || u.weaponType || '-'} ／ ${AC_ZH[u.armorClass] || u.armorClass || '-'}</span>
+      </div>
+      <div style="margin-bottom:5px;">
+        <b>有效六維</b>（裸體總和 ${nakedSum}）：<br/>
+        STR ${st.STR ?? '-'} ｜ AGI ${st.AGI ?? '-'} ｜ CON ${st.CON ?? '-'}<br/>
+        PER ${st.PER ?? '-'} ｜ MAG ${st.MAG ?? '-'} ｜ CHA ${st.CHA ?? '-'}
+      </div>
+      ${d.phys_atk != null ? `<div style="font-size:11px;color:#5a452e;margin-bottom:5px;">物攻 ${d.phys_atk}｜魔攻 ${d.mag_atk}｜物防 ${d.phys_def}｜魔防 ${d.mag_def}｜速 ${d.ctb_speed}｜暴 ${d.crit_rate}%｜閃 ${d.dodge_pct}%｜格 ${d.block_pct}%</div>` : ''}
+      <div style="margin-bottom:4px;"><b>核心天賦</b>：${ksNames.length ? ksNames.join('、') : '無'}</div>
+      <div style="margin-bottom:5px;"><b>個性</b>：${(u.personalities || []).length ? u.personalities.join('、') : '無'}</div>
+      <div style="margin-bottom:5px;"><b>配招清單</b>：<br/>${skLines.length ? skLines.join('<br/>') : '基礎普攻'}</div>
+      ${eqLines.length ? `<div style="font-size:11px;color:#5a452e;border-top:1px dashed #d5c19c;padding-top:4px;"><b>裝備</b>：${eqLines.join(' ／ ')}</div>` : ''}
+    `;
+  };
+  const placePopover = ev => {
+    const pad = 14;
+    const w = popEl.offsetWidth || 320;
+    const h = popEl.offsetHeight || 240;
+    let left = ev.clientX + pad;
+    let top = ev.clientY + pad;
+    if (left + w > window.innerWidth - 8) left = Math.max(8, ev.clientX - w - pad);
+    if (top + h > window.innerHeight - 8) top = Math.max(8, window.innerHeight - h - 8);
+    popEl.style.left = `${left}px`;
+    popEl.style.top = `${top}px`;
+  };
+  statsBox.querySelectorAll('.res-unit-hover-trigger').forEach(el => {
+    el.addEventListener('mouseenter', ev => {
+      const u = unitLookup.get(el.dataset.unitKey);
+      if (!u) return;
+      popEl.innerHTML = buildUnitInspectorHtml(u);
+      popEl.style.display = 'block';
+      placePopover(ev);
+    });
+    el.addEventListener('mousemove', placePopover);
+    el.addEventListener('mouseleave', () => { popEl.style.display = 'none'; });
+  });
 
   // Post-battle round-by-round battle log review (第 1 輪 / 第 2 輪 / ...)
   const cycleKeys = Object.keys(report.cycleLogs || {}).map(Number).sort((a, b) => a - b);

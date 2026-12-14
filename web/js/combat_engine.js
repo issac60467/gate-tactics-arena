@@ -4135,6 +4135,51 @@ export class BattleSession {
   }
 
   getBattleReport() {
+    const packUnit = (u, isAlly) => ({
+      id: u.id,
+      faction: u.faction,
+      isSummon: !!u.isSummon,
+      name: u.name,
+      boss: !!u.boss,
+      potentialGrade: isAlly ? (u.potentialGrade?.grade || '') : '',
+      hpEnd: u.hp,
+      maxHp: u.maxHp,
+      mpEnd: u.curMp,
+      maxMp: u.maxMp,
+      alive: u.alive,
+      behaviorMode: u.behaviorMode || '',
+      weaponType: u.weaponType || '',
+      armorClass: u.armorClass || '',
+      sprite: u.sprite || null,
+      appearance: u.appearance || null,
+      baseStats: u.baseStats ? { ...u.baseStats } : {},
+      effectiveStats: u.effectiveStats ? { ...u.effectiveStats } : (u.baseStats ? { ...u.baseStats } : {}),
+      derived: u.derived ? {
+        phys_atk: u.derived.phys_atk,
+        mag_atk: u.derived.mag_atk,
+        phys_def: u.derived.phys_def,
+        mag_def: u.derived.mag_def,
+        ctb_speed: u.derived.ctb_speed,
+        crit_rate: u.derived.crit_rate,
+        dodge_pct: u.derived.dodge_pct,
+        block_pct: u.derived.block_pct,
+      } : null,
+      keystones: [...(u.keystones || [])],
+      personalities: (u.personalities || []).map(p => (typeof p === 'string' ? p : p?.name)).filter(Boolean),
+      skills: (u.skills || []).map(s => ({
+        id: s.id,
+        name: s.name,
+        branches: Array.isArray(u.skillBranches?.[s.id]) ? [...u.skillBranches[s.id]] : [],
+      })),
+      equipment: u.equipment
+        ? Object.fromEntries(
+            Object.entries(u.equipment)
+              .filter(([, v]) => v)
+              .map(([slot, v]) => [slot, { name: v.name || v.subtypeLabel || v.subtype || slot, tier: v.tier ?? 0, rarity: v.rarity || '' }])
+          )
+        : {},
+      ...u.stats,
+    });
     return {
       stage: this.options.stageLabel || '',
       nodeType: this.options.nodeType || 'battle',
@@ -4142,25 +4187,8 @@ export class BattleSession {
       cycles: this.cycleNum || 1,
       turns: this.turnCount,
       cycleLogs: this.cycleLogs,
-      allies: this.units.filter(u => u.faction === 'ally').map(u => ({
-        name: u.name,
-        potentialGrade: u.potentialGrade?.grade || '',
-        hpEnd: u.hp,
-        maxHp: u.maxHp,
-        mpEnd: u.curMp,
-        maxMp: u.maxMp,
-        alive: u.alive,
-        behaviorMode: u.behaviorMode,
-        ...u.stats,
-      })),
-      enemies: this.units.filter(u => u.faction === 'enemy').map(u => ({
-        name: u.name,
-        boss: !!u.boss,
-        hpEnd: u.hp,
-        maxHp: u.maxHp,
-        alive: u.alive,
-        ...u.stats,
-      })),
+      allies: this.units.filter(u => u.faction === 'ally').map(u => packUnit(u, true)),
+      enemies: this.units.filter(u => u.faction === 'enemy').map(u => packUnit(u, false)),
     };
   }
 }
