@@ -94,12 +94,12 @@
       "sprite": "assets/monsters/enemies/forest_intruders/gojo_dog.png",
       "personalities": ["冷靜佈局"],
       "behavior_mode": "snipe",
-      "race_trait": "干擾魔頻",
+      "race_trait": "六眼術式感知",
       "stats": {"STR": 20, "AGI": 38, "CON": 52, "PER": 36, "MAG": 52, "CHA": 37},
       "skills": [
-        {"id": "m_gojo_blue", "name": "蒼藍引力球", "kind": "offensive_spell", "ap": 2, "mp": 55, "cd": 3, "range": 4, "aoe_radius": 1, "mult": 1.25, "desc": "半徑 1 環魔傷並向中心拉拽 1 格。"},
-        {"id": "m_gojo_red", "name": "赫紅斥力波", "kind": "offensive_spell", "ap": 2, "mp": 45, "cd": 2, "range": 4, "line": true, "mult": 1.15, "knockback": 2, "desc": "直線 4 格魔傷＋擊退 2 格。"},
-        {"id": "m_gojo_wall", "name": "無下限犬壁", "kind": "utility_spell", "ap": 1, "mp": 30, "cd": 3, "range": 0, "self_only": true, "shield_max_hp_pct": 0.18, "desc": "展開防禦態勢，大幅減免遠程直射傷害。"}
+        {"id": "m_gojo_blue", "name": "蒼藍引力球", "kind": "offensive_spell", "ap": 2, "mp": 55, "cd": 3, "range": 4, "aoe_radius": 1, "cast_ctb": 150, "mult": 1.45, "mag_def_break_turns": 2, "desc": "輕詠唱 150，半徑 1 環 1.45× 魔傷、向中心拉拽 1 格並附加 2 輪【蝕抗】。"},
+        {"id": "m_gojo_red", "name": "赫紅斥力波", "kind": "offensive_spell", "ap": 2, "mp": 45, "cd": 2, "range": 4, "line": true, "mult": 1.35, "knockback": 2, "desc": "直線 4 格 1.35× 魔傷＋擊退 2 格。"},
+        {"id": "m_gojo_wall", "name": "無下限犬壁", "kind": "utility_spell", "ap": 1, "mp": 30, "cd": 3, "range": 0, "self_only": true, "shield_max_hp_pct": 0.18, "desc": "展開 1 輪防禦態勢：全直接傷害 -35% 且存續期間免疫一般受擊詠唱退條（可被破勢／暈眩拆除）。"}
       ]
     },
     {
@@ -110,7 +110,7 @@
       "sprite": "assets/monsters/enemies/forest_intruders/orange_tiger_dragon.png",
       "personalities": ["嗜血好戰"],
       "behavior_mode": "vanguard",
-      "race_trait": "破盾利爪",
+      "race_trait": "熾鱗龍威",
       "stats": {"STR": 52, "AGI": 40, "CON": 58, "PER": 34, "MAG": 26, "CHA": 25},
       "skills": [
         {"id": "m_otd_leap", "name": "虎躍撲殺", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 3, "range": 3, "aoe_radius": 1, "dash_to_target": true, "mult": 1.10, "stance_break": true, "desc": "躍擊 3 格並對周圍 1 環造成物傷＋破勢。"},

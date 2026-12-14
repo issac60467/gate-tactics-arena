@@ -16,16 +16,60 @@ import {
 export const STAT_KEYS = ['STR', 'AGI', 'CON', 'PER', 'MAG', 'CHA'];
 
 export const PERSONALITIES = [
-  { id: 'shrewd', name: '精明幹練', rare: false, desc: '攻擊蓄力／詠唱或態勢中敵人時傷害 +15%，並額外【失衡】+50' },
-  { id: 'bloodthirsty', name: '嗜血好戰', rare: false, desc: '攻擊【流血】中或血量 < 50% 的敵人時，造成傷害 +12%' },
-  { id: 'ironwall', name: '銅牆鐵壁', rare: false, desc: '開啟【堅守】消耗 AP -1（0 AP 免費開啟，免後搖懲罰）' },
-  { id: 'highground', name: '高地獵手', rare: false, desc: '位於 +1 以上高台時，每輪首次遠程攻擊消耗 AP -1（最低 0 AP）' },
-  { id: 'tactician', name: '冷靜佈局', rare: false, desc: '開局第一輪自帶 -80 CTB 先手拉條' },
-  { id: 'allin', name: '孤注一擲', rare: false, desc: '自身血量 < 50% 時造成傷害 +18%，但承受傷害 +10%' },
-  { id: 'cautious', name: '謹慎游擊', rare: false, desc: '閃避率 +5%；輪末未與敵人相鄰時額外回復 +3 MP' },
-  { id: 'elusive', name: '神出鬼沒', rare: false, desc: '自敵方側翼或背後命中時，暴擊率額外 +10%' },
-  { id: 'reckless', name: '莽撞', rare: false, negative: true, desc: '雙攻（物攻／魔攻）+12%，但命中率 -8%、閃避率 -6%' },
-  { id: 'chosen', name: '天選之人', rare: true, desc: '每輪首次暴擊或閃避判定自動擲骰兩次取優' },
+  // === 原始 10 項 ===
+  { id: 'shrewd', name: '精明幹練', tier: 'blue', rare: false, desc: '攻擊蓄力／詠唱或態勢中敵人時傷害 +15%，並額外【失衡】+50' },
+  { id: 'bloodthirsty', name: '嗜血好戰', tier: 'blue', rare: false, desc: '攻擊【流血】中或血量 < 50% 的敵人時，造成傷害 +12%' },
+  { id: 'ironwall', name: '銅牆鐵壁', tier: 'blue', rare: false, desc: '開啟【堅守】消耗 AP -1（0 AP 免費開啟，免後搖懲罰）' },
+  { id: 'highground', name: '高地獵手', tier: 'blue', rare: false, desc: '位於 +1 以上高台時，每輪首次遠程攻擊消耗 AP -1（最低 0 AP）' },
+  { id: 'tactician', name: '冷靜佈局', tier: 'blue', rare: false, desc: '開局第一輪自帶 -80 CTB 先手拉條' },
+  { id: 'allin', name: '孤注一擲', tier: 'red', rare: false, negative: true, desc: '自身血量 < 50% 時造成傷害 +18%，但承受傷害 +10%' },
+  { id: 'cautious', name: '謹慎游擊', tier: 'blue', rare: false, desc: '閃避率 +5%；輪末未與敵人相鄰時額外回復 +3 MP' },
+  { id: 'elusive', name: '神出鬼沒', tier: 'blue', rare: false, desc: '自敵方側翼或背後命中時，暴擊率額外 +10%' },
+  { id: 'reckless', name: '莽撞', tier: 'red', rare: false, negative: true, desc: '雙攻（物攻／魔攻）+12%，但命中率 -8%、閃避率 -6%' },
+  { id: 'chosen', name: '天選之人', tier: 'gold', rare: true, playerOnly: true, desc: '每輪首次暴擊或閃避判定自動擲骰兩次取優' },
+  // === 第一批擴充（01–10） ===
+  { id: 'sixth_man', name: '最佳第六人', tier: 'blue', rare: false, playerOnly: true, desc: '若上一場戰鬥處於後備席，本場戰鬥全六維有效素質 +5%（上限 150）' },
+  { id: 'logistics', name: '後勤專家', tier: 'blue', rare: false, playerOnly: true, desc: '編入 5＋2 遠征名單時，全隊戰後獲得之界門材料 +12%' },
+  { id: 'frontline_core', name: '陣線核心', tier: 'blue', rare: false, desc: '周圍 1 格每有 1 名友軍，自身受擊減傷 +5%（上限 3 人），該友軍抗控 +10' },
+  { id: 'emperor_engine', name: '帝王引擎', tier: 'blue', rare: false, desc: '開局第 1 輪入場瞬間，對 4 格內所有敵人施加 1 輪【虛弱】（傷害 -15%）' },
+  { id: 'momentum_kill', name: '乘勝追擊', tier: 'blue', rare: false, desc: '擊殺任意敵人時自拉 CTB -120 並回復 8% 最大生命（每場限 2 次）' },
+  { id: 'calm_wait', name: '沉著待機', tier: 'blue', rare: false, desc: '本輪未造成傷害即結束回合時，下輪開始獲 8% MaxHP 護盾並回 +4 MP' },
+  { id: 'lone_wolf', name: '獨行俠', tier: 'red', rare: false, negative: true, desc: '周圍 2 格無友軍時傷害 +15%、閃避 +5%；與友軍相鄰（1 格）時傷害 -10%' },
+  { id: 'battle_fervor', name: '越戰越勇', tier: 'blue', rare: false, desc: '每經過 1 戰場輪次，自身造成傷害 +4%（上限 +20%，第 5 輪疊滿）' },
+  { id: 'one_trick', name: '一招鮮', tier: 'blue', rare: false, desc: '連續以同一招式（含普攻）造成傷害每次 +10%（上限 +30%）；換招歸零' },
+  { id: 'prodigy', name: '天縱奇才', tier: 'gold', rare: true, playerOnly: true, desc: '最高單項潛力裸體上限 +10（可破百至 110），最低單項上限 -10（保底 10）' },
+  // === 第二批擴充（11–20） ===
+  { id: 'razor_edge', name: '刀尖舔血', tier: 'red', rare: false, negative: true, desc: '造成所有傷害 +20%，但基礎抗控 -25 且承受傷害 +10%' },
+  { id: 'elem_affinity', name: '元素親和', tier: 'blue', rare: false, desc: '站於任意法陣或獨立地面時，耗 MP 技消耗 -20%（至少省 1）且減傷 +8%' },
+  { id: 'collision_master', name: '碰撞大師', tier: 'blue', rare: false, desc: '造成擊退撞牆／撞人或推落高台時，碰撞與跌落傷 +35% 並額外【失衡】+50' },
+  { id: 'avenging_spirit', name: '哀兵必勝', tier: 'blue', rare: false, desc: '場上每陣亡 1 名友軍，自身立即自拉 CTB -100 且剩餘戰鬥傷害 +10%' },
+  { id: 'field_medic', name: '戰地急救', tier: 'blue', rare: false, desc: '對血量 < 30% 之友軍施放治療或護盾時，該次效果 +30%' },
+  { id: 'opportunist', name: '伺機而動', tier: 'blue', rare: false, desc: '回合外攻擊或反擊（含堅守攔截、援護射擊等）暴擊率 +10%、傷害 +8%' },
+  { id: 'perfectionist', name: '完美主義', tier: 'red', rare: false, negative: true, desc: '自身血量 ≥ 90% 時雙攻 +12%、暴擊 +6%；血量 < 70% 時雙攻 -10%' },
+  { id: 'heavy_step', name: '步履沉重', tier: 'red', rare: false, negative: true, desc: '移動步數固定 -2（保底 2 步），但受擊減傷 +10% 且基礎抗控 +15' },
+  { id: 'lone_rescuer', name: '單騎救主', tier: 'gold', rare: true, desc: '半徑 2 環內有友軍血量 < 35% 時自拉 CTB -100（每隊友限 1 次，全場限 3 次）' },
+  { id: 'undying_soul', name: '不屈之魂', tier: 'gold', rare: true, desc: '每場限 1 次：受致命傷保留 1 HP，立即獲 15% MaxHP 護盾、淨化 1 異常並拉條 -150' },
+  // === 第三批擴充（21–30，不含 23） ===
+  { id: 'sadistic', name: '嗜血成性', tier: 'blue', rare: false, desc: '場上每有 1 名帶異常或詛咒之敵人，自身六圍有效素質 +1%（上限 +5%）' },
+  { id: 'first_strike_flow', name: '先聲奪人', tier: 'blue', rare: false, desc: '第 1 戰場輪首次施放耗 AP 主動技時，免除該次 AP 帶來的 CTB 後搖懲罰' },
+  { id: 'unyielding_will', name: '百折不撓', tier: 'blue', rare: false, desc: '硬控（暈眩／冰凍／定身）解除瞬間，獲 10% MaxHP 護盾並自拉 CTB -50（每場限 2 次）' },
+  { id: 'poised_reserve', name: '游刃有餘', tier: 'blue', rare: false, desc: '輪次結束時若保有 ≥ 1 點未耗 AP，立即獲 6% MaxHP 護盾並自拉 CTB -30' },
+  { id: 'close_quarters', name: '短兵相接', tier: 'red', rare: false, negative: true, desc: '攻擊相鄰（1 格）敵人傷害 +15%；攻擊距離 ≥ 3 格敵人傷害 -15%' },
+  { id: 'impatient', name: '性情急躁', tier: 'red', rare: false, negative: true, desc: '行動速度 +10%，但每次承受敵方直接傷害時 CTB 額外退條 +40' },
+  { id: 'tunnel_vision', name: '死盯不放', tier: 'red', rare: false, negative: true, desc: '連續攻擊同一目標每次傷害 +8%（上限 +16%）；切換目標時首擊傷害 -10%' },
+  { id: 'wide_swing', name: '大開大合', tier: 'red', rare: false, negative: true, desc: '暴擊傷害 +20%，但非暴擊時造成傷害 -12%' },
+  { id: 'mastermind', name: '算無遺策', tier: 'gold', rare: true, desc: '每場限 1 次：主動技能預估傷害 > 目標 25% MaxHP 時強制必中（無視閃避與格擋）' },
+  // === 第四批擴充（31–40） ===
+  { id: 'steadfast_cast', name: '巋然不動', tier: 'blue', rare: false, desc: '處於蓄力或詠唱期間，受擊退條量減少 25%（+50→+38、+80→+60）' },
+  { id: 'fundamentals', name: '大基本功', tier: 'red', rare: false, negative: true, desc: '【普攻】傷害 +25%、破閃避 +10%；但主動【技能】傷害 -15%' },
+  { id: 'calm_surrounded', name: '臨危不亂', tier: 'blue', rare: false, desc: '相鄰 1 格內被 ≥ 2 名敵人包圍時，閃避 +8%、受擊減傷 +8%' },
+  { id: 'giant_slayer', name: '以小博大', tier: 'blue', rare: false, desc: '攻擊最大生命值高於自身 1.5 倍之敵人時，傷害 +15%、暴擊率 +8%' },
+  { id: 'righteous_fury', name: '見義勇為', tier: 'blue', rare: false, desc: '其他友軍陷入硬控時，自身自拉 CTB -40 且下次攻擊傷害 +10%（每場限 3 次）' },
+  { id: 'charge_momentum', name: '奔襲蓄勢', tier: 'blue', rare: false, desc: '本輪每消耗 2 點移動步數池，當輪首次攻擊傷害 +4%（上限 +16%）' },
+  { id: 'fickle_combo', name: '喜新厭舊', tier: 'red', rare: false, negative: true, desc: '施放與上次不同之傷害招式時傷害 +8%；連用同一招式造成傷害時 -12%' },
+  { id: 'front_focus', name: '只顧眼前', tier: 'red', rare: false, negative: true, desc: '正面受擊減傷 +10%，但側背／正背受擊倍率額外 +0.2×（1.5× / 1.7×）' },
+  { id: 'bully_weak', name: '恃強凌弱', tier: 'red', rare: false, negative: true, desc: '對血量百分比低於自身之敵人傷害 +15%；高於自身時傷害 -10%' },
+  { id: 'last_stand', name: '破釜沉舟', tier: 'gold', rare: true, desc: '每場限 1 次：血量首次跌破 15% 時立即重置所有技能冷卻並自拉 CTB -200' },
 ];
 
 export const BEHAVIOR_LABELS = {
@@ -124,7 +168,7 @@ export function getDefaultUnitTactics(behaviorMode = 'vanguard') {
 }
 
 export function isXCostSkill(sk) {
-  return !!(sk && (sk.id === 'sk_413_4' || sk.id === 'sk_404_4'));
+  return !!(sk && (sk.id === 'sk_413_4' || sk.id === 'sk_404_4' || sk.id === 'sk_404_5'));
 }
 
 export function getReserveApConditionsForSkill(sk) {
@@ -384,7 +428,7 @@ export const WEAPON_PASSIVES = {
   shield_sword: { name: '持盾守勢', desc: '基礎格擋率 +8%，格擋成功時回復自身 3% 失去生命（保底 +1）。' },
   polearm: { name: '長柄刺擊', desc: '普攻與武器戰技近戰射程 +1（共 2 格），隔格攻擊不觸發近身反擊。' },
   dagger: { name: '背刺穿隙', desc: '對敵方側背／正背攻擊時，額外無視目標 15% 物理防禦。' },
-  bow: { name: '遠距狙心', desc: '攻擊距離 >= 4 格之目標時，暴擊率額外 +8%。' },
+  bow: { name: '強弓勁弩', desc: '全距離物理攻擊依目標有效物防越低傷害越高：額外增傷 45% × (100 / (100 + 目標有效物防))²（專剋法袍與破甲目標）。' },
   staff: { name: '魔導共鳴', desc: '普攻為魔法傷害（不可物理格擋），且普攻命中時回復自身 3% 失去魔力（保底 +1）。' },
 };
 
@@ -506,14 +550,26 @@ export function generateTavernHero(uid, usedNames = new Set(), guildLevel = 1, o
   }
 
   const normalPool = PERSONALITIES.filter(p => !p.rare);
+  const goldPool = PERSONALITIES.filter(p => p.rare);
   const pickedPers = [];
-  if (Math.random() < 0.008) pickedPers.push(PERSONALITIES.find(p => p.id === 'chosen'));
+  if (Math.random() < 0.035 && goldPool.length > 0) {
+    pickedPers.push(goldPool[Math.floor(Math.random() * goldPool.length)]);
+  }
   const pCount = pickedPers.length > 0 ? 1 : (Math.random() < 0.55 ? 2 : 1);
   const shuffledP = [...normalPool].sort(() => Math.random() - 0.5);
   for (let i = 0; i < pCount; i++) pickedPers.push(shuffledP[i]);
 
   if (pickedPers.some(p => p.id === 'reckless')) {
     baseStats[primary[0]] += 2;
+  }
+  // Gold【天縱奇才】: Highest potential naked cap +10 (up to 110), lowest -10 (min 10)
+  if (pickedPers.some(p => p.id === 'prodigy')) {
+    const sortedKeys = [...STAT_KEYS].sort((a, b) => autoStatCap[b] - autoStatCap[a]);
+    const hiKey = sortedKeys[0];
+    const loKey = sortedKeys[sortedKeys.length - 1];
+    autoStatCap[hiKey] = Math.min(110, autoStatCap[hiKey] + 10);
+    autoStatCap[loKey] = Math.max(10, autoStatCap[loKey] - 10);
+    baseStats[loKey] = Math.min(baseStats[loKey], autoStatCap[loKey]);
   }
 
   const derived = computeCombatStats(baseStats);
@@ -585,7 +641,8 @@ export function refreshHeroStats(h, syncSkills = false) {
   const naked = {};
   const effective = {};
   for (const k of STAT_KEYS) {
-    naked[k] = Math.min(100, (h.baseStats[k] || 0) + (h.evStats?.[k] || 0));
+    const nakedCap = Math.max(100, h.autoStatCap?.[k] || 100);
+    naked[k] = Math.min(nakedCap, (h.baseStats[k] || 0) + (h.evStats?.[k] || 0));
     effective[k] = naked[k];
   }
 
@@ -596,6 +653,9 @@ export function refreshHeroStats(h, syncSkills = false) {
     if (eq.baseStat) {
       effective[eq.baseStat.key] = Math.min(150, (effective[eq.baseStat.key] || 0) + eq.baseStat.val);
     }
+    if (eq.secondaryBaseStat) {
+      effective[eq.secondaryBaseStat.key] = Math.min(150, (effective[eq.secondaryBaseStat.key] || 0) + eq.secondaryBaseStat.val);
+    }
     if (eq.agiPenalty) {
       effective.AGI = Math.max(1, (effective.AGI || 0) + eq.agiPenalty);
     }
@@ -603,20 +663,28 @@ export function refreshHeroStats(h, syncSkills = false) {
       extraDerived[dk] = (extraDerived[dk] || 0) + dv;
     }
   }
+  if (h._sixthManActive) {
+    for (const k of STAT_KEYS) {
+      effective[k] = Math.min(150, Math.round((effective[k] || 0) * 1.05));
+    }
+  }
 
   const prevMax = h.derived?.max_hp || 200;
+  h.derivedBase = computeCombatStats(naked);
+  h.effectiveStats = effective;
   const computed = computeCombatStats(effective);
   for (const [dk, dv] of Object.entries(extraDerived)) {
-    if (typeof computed[dk] === 'number') {
-      computed[dk] = dk.includes('pct') || dk === 'crit_rate'
-        ? Number((computed[dk] + dv).toFixed(1))
-        : Math.round(computed[dk] + dv);
-    }
+    const base = typeof computed[dk] === 'number' ? computed[dk] : 0;
+    const isPct = dk.includes('pct') || dk === 'crit_rate' || dk === 'crit_dmg' || dk === 'universal_crit_dmg' || dk === 'status_res';
+    computed[dk] = isPct ? Number((base + dv).toFixed(1)) : Math.round(base + dv);
   }
   const activeWeaponType = eqMap.weapon?.weaponType || h.appearance?.weaponType || 'greatsword';
   if (activeWeaponType === 'shield_sword') {
     computed.block_pct = Number(Math.min(80.0, (computed.block_pct || 0) + 8.0).toFixed(1));
   }
+  const hasPers = (name) => (h.personalities || []).some(p => (typeof p === 'string' ? p : p?.name) === name);
+  if (hasPers('步履沉重')) computed.move_points = Math.max(2, (computed.move_points || 6) - 2);
+  if (hasPers('性情急躁')) computed.ctb_speed = Math.round((computed.ctb_speed || 150) * 1.10);
   h.derived = computed;
   const deltaHp = Math.max(0, h.derived.max_hp - prevMax);
   h.maxHp = h.derived.max_hp;
@@ -673,7 +741,8 @@ export function applyGrowthPoints(h, points, maxNakedSum = 365) {
   }
 
   const evUsedTotal = () => STAT_KEYS.reduce((s, k) => s + (h.evStats[k] || 0), 0) + h.evUnspent;
-  const autoRoom = k => Math.min(h.autoStatCap[k] - h.baseStats[k], 100 - (h.baseStats[k] + (h.evStats[k] || 0)));
+  const maxSingleCap = (k) => Math.max(100, h.autoStatCap?.[k] || 100);
+  const autoRoom = k => Math.min(h.autoStatCap[k] - h.baseStats[k], maxSingleCap(k) - (h.baseStats[k] + (h.evStats[k] || 0)));
 
   for (let i = 0; i < allowed; i++) {
     const availAuto = STAT_KEYS.filter(k => autoRoom(k) > 0);
@@ -704,7 +773,8 @@ export function allocateEvPoint(h, statKey) {
   if (!h || h.evUnspent <= 0) return false;
   const curEv = h.evStats[statKey] || 0;
   const curTotal = (h.baseStats[statKey] || 0) + curEv;
-  if (curEv >= 25 || curTotal >= 100) return false;
+  const cap = Math.max(100, h.autoStatCap?.[statKey] || 100);
+  if (curEv >= 25 || curTotal >= cap) return false;
   h.evStats[statKey] = curEv + 1;
   h.evUnspent--;
   refreshHeroStats(h);
@@ -721,4 +791,101 @@ export function respecEvPoints(h) {
   h.evUnspent += refunded;
   refreshHeroStats(h);
   return true;
+}
+
+// =========================================================================
+// 2+1 Monster Variant System (24 Common Role Variants + Floor 2 Signature)
+// =========================================================================
+export const MONSTER_COMMON_VARIANTS = {
+  tank: [
+    { id: 'var_heavy_bastion', name: '重裝壁壘型', statMods: { CON: 1.15 }, derivedMods: { block_pct: 8 }, bm: 'hold_line' },
+    { id: 'var_counter_ram', name: '反衝破陣型', statMods: { STR: 1.15 }, bm: 'vanguard', effect: 'col_dmg_25' },
+    { id: 'var_thorn_shell', name: '荊棘反刺型', statMods: { CON: 1.10, STR: 1.10 }, bm: 'hold_line', effect: 'thorn_12' },
+    { id: 'var_aegis_guard', name: '魔盾護衛型', statMods: { CON: 1.10, CHA: 1.15 }, bm: 'hold_line', effect: 'open_aegis_15' },
+  ],
+  warrior: [
+    { id: 'var_berserk_rend', name: '狂暴撕裂型', statMods: { STR: 1.15 }, bm: 'vanguard', effect: 'low_hp_dmg_15' },
+    { id: 'var_swift_intercept', name: '疾行截殺型', statMods: { AGI: 1.15 }, bm: 'flank' },
+    { id: 'var_armor_breaker', name: '破甲猛擊型', statMods: { STR: 1.10, PER: 1.10 }, bm: 'vanguard', effect: 'basic_pen_15' },
+    { id: 'var_blood_sustain', name: '嗜血續戰型', statMods: { STR: 1.10, CON: 1.10 }, bm: 'vanguard', effect: 'melee_leech_12' },
+  ],
+  assassin: [
+    { id: 'var_shadow_step', name: '影襲疾行型', statMods: { AGI: 1.15, PER: 1.10 }, bm: 'flank', effect: 'flank_crit_12' },
+    { id: 'var_venom_blade', name: '淬毒耗殺型', statMods: { AGI: 1.10, CON: 1.10 }, bm: 'kite', effect: 'basic_poison' },
+    { id: 'var_reaper', name: '殘血收割型', statMods: { AGI: 1.10, STR: 1.10 }, bm: 'flank', effect: 'exec_40_20' },
+    { id: 'var_mirage_dodge', name: '幻步閃避型', statMods: { AGI: 1.15 }, derivedMods: { dodge_pct: 10 }, bm: 'kite', effect: 'dodge_pull_60' },
+  ],
+  ranged: [
+    { id: 'var_hawkeye', name: '鷹眼狙擊型', statMods: { PER: 1.15 }, bm: 'snipe', effect: 'long_pen_15' },
+    { id: 'var_skirmish_kite', name: '游擊風箏型', statMods: { AGI: 1.15 }, derivedMods: { dodge_pct: 8 }, bm: 'kite' },
+    { id: 'var_suppress_shot', name: '壓制牽制型', statMods: { PER: 1.10, STR: 1.10 }, bm: 'snipe', effect: 'ranged_stagger_40' },
+    { id: 'var_high_sentry', name: '高台哨兵型', statMods: { PER: 1.10, CON: 1.10 }, bm: 'snipe', effect: 'high_bonus_10' },
+  ],
+  mage: [
+    { id: 'var_arcane_overload', name: '秘法超載型', statMods: { MAG: 1.15 }, derivedMods: { phys_def_mult: 0.90 }, bm: 'snipe', effect: 'spell_dmg_12' },
+    { id: 'var_sage_scholar', name: '賢者博學型', statMods: { MAG: 1.10, CHA: 1.15 }, bm: 'kite', effect: 'cast_steady' },
+    { id: 'var_mana_ward', name: '魔抗護體型', statMods: { MAG: 1.10, CON: 1.10 }, derivedMods: { mag_def_mult: 1.20 }, bm: 'kite', effect: 'open_shield_12' },
+    { id: 'var_quick_cast', name: '迅詠連發型', statMods: { MAG: 1.10, AGI: 1.15 }, bm: 'snipe', effect: 'fast_spell_15' },
+  ],
+  support: [
+    { id: 'var_holy_ward', name: '聖護賢者型', statMods: { CHA: 1.15 }, bm: 'support', effect: 'overheal_shield' },
+    { id: 'var_disrupt_tact', name: '干擾策士型', statMods: { CHA: 1.10, AGI: 1.10 }, bm: 'kite', effect: 'basic_debuff' },
+    { id: 'var_war_drum', name: '戰鼓激勵型', statMods: { CHA: 1.15, CON: 1.10 }, bm: 'support', effect: 'end_pull_40' },
+    { id: 'var_swift_cleanse', name: '靈活淨化型', statMods: { CHA: 1.10, MAG: 1.10 }, bm: 'support', effect: 'aid_cleanse' },
+  ],
+};
+
+export const MONSTER_SIGNATURE_VARIANTS = {
+  bar_dog: { id: 'sig_bar_dog', name: '烈酒噴吐型', statMods: { STR: 1.10, CON: 1.10 }, effect: 'sig_alcohol_vuln' },
+  blood_chihuahua: { id: 'sig_chihuahua', name: '神經質狂顫型', statMods: { AGI: 1.12 }, derivedMods: { dodge_pct: 8 }, effect: 'sig_hit_pull_40' },
+  longtail_dog: { id: 'sig_longtail', name: '哨戒警犬型', statMods: { PER: 1.10, CON: 1.10 }, effect: 'sig_auto_guard' },
+  glass_cat: { id: 'sig_glass_cat', name: '碎鏡反光型', statMods: { MAG: 1.12 }, effect: 'sig_mirror_burst' },
+  human_cat_wulala: { id: 'sig_wulala', name: '尖叫回音型', statMods: { CHA: 1.12 }, effect: 'sig_scream_stagger' },
+  construction_axolotl: { id: 'sig_axolotl', name: '安全帽護頭型', statMods: { CON: 1.12 }, derivedMods: { block_pct: 10 }, effect: 'sig_crit_halve' },
+  gojo_dog: { id: 'sig_gojo_dog', name: '犬籠領域型', statMods: { MAG: 1.12, AGI: 1.08 }, effect: 'sig_domain_curse' },
+  orange_tiger_dragon: { id: 'sig_tiger_dragon', name: '橘色霸體型', statMods: { STR: 1.12, CON: 1.08 }, effect: 'sig_charge_steady' },
+  v1_knight_boar: { id: 'sig_v1_boar', name: '鐵蹄踐踏型', statMods: { STR: 1.10, CON: 1.10 }, effect: 'sig_move_kb' },
+  v1_mage_cat: { id: 'sig_v1_mage', name: '炸毛靜電型', statMods: { MAG: 1.12 }, effect: 'sig_static_frost' },
+  v1_rogue_cat_girl: { id: 'sig_v1_rogue', name: '暗爪割喉型', statMods: { AGI: 1.12 }, effect: 'sig_flank_grievous' },
+};
+
+function inferMonsterRole(monsterId, bm, stats) {
+  if (bm === 'hold_line' || monsterId.includes('axolotl') || monsterId.includes('knight_boar')) return 'tank';
+  if (bm === 'flank' || monsterId.includes('chihuahua') || monsterId.includes('rogue') || monsterId.includes('scissor')) return 'assassin';
+  if (bm === 'support' || monsterId.includes('wulala') || monsterId.includes('diva')) return 'support';
+  if ((stats?.MAG || 0) >= 32 || monsterId.includes('mage') || monsterId.includes('glass_cat') || monsterId.includes('gojo')) return 'mage';
+  if (bm === 'snipe') return 'ranged';
+  return 'warrior';
+}
+
+export function rollAndApplyMonsterVariant(baseStats, monsterId, behaviorMode = 'vanguard', floor = 1, isBoss = false) {
+  const stats = { ...baseStats };
+  let variant = null;
+  let bm = behaviorMode;
+  if (!isBoss) {
+    const role = inferMonsterRole(monsterId, behaviorMode, stats);
+    const commonPool = MONSTER_COMMON_VARIANTS[role] || MONSTER_COMMON_VARIANTS.warrior;
+    const sig = floor >= 2 ? MONSTER_SIGNATURE_VARIANTS[monsterId] : null;
+    const r = Math.random();
+    if (floor >= 2) {
+      if (sig && r < 0.25) variant = sig;
+      else if (r < 0.75) variant = commonPool[Math.floor(Math.random() * commonPool.length)];
+    } else {
+      if (r < 0.60) variant = commonPool[Math.floor(Math.random() * commonPool.length)];
+    }
+  }
+  if (variant?.statMods) {
+    for (const [k, mult] of Object.entries(variant.statMods)) {
+      if (typeof stats[k] === 'number') stats[k] = Math.min(100, Math.round(stats[k] * mult));
+    }
+  }
+  const derived = computeCombatStats(stats);
+  if (variant?.derivedMods) {
+    if (variant.derivedMods.block_pct) derived.block_pct = Number(Math.min(80, (derived.block_pct || 0) + variant.derivedMods.block_pct).toFixed(1));
+    if (variant.derivedMods.dodge_pct) derived.dodge_pct = Number(Math.min(75, (derived.dodge_pct || 0) + variant.derivedMods.dodge_pct).toFixed(1));
+    if (variant.derivedMods.phys_def_mult) derived.phys_def = Math.round((derived.phys_def || 0) * variant.derivedMods.phys_def_mult);
+    if (variant.derivedMods.mag_def_mult) derived.mag_def = Math.round((derived.mag_def || 0) * variant.derivedMods.mag_def_mult);
+  }
+  if (variant?.bm) bm = variant.bm;
+  return { variant, stats, derived, behaviorMode: bm };
 }

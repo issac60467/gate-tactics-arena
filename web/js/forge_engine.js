@@ -1,7 +1,8 @@
 /**
  * Gate Tactics Arena — Arcane Forge & 5-Slot Equipment Engine (0-Token)
- * Follows docs/formulas/04: 6 Weapon Types, 3 Armor Classes (slot-based AGI penalty),
- * T1-T5 forging tiers, 1 Base Stat + up to 2 Derived + up to 1 Special Affix (20 full pool).
+ * Follows docs/formulas/04: 6 Weapon Types (25 subtypes), 3 Armor Classes x 3 slots (36 subtypes),
+ * 6 Accessory subtypes = 67 total subtypes; T1-T7 forging tiers, innate outputs/dual-DEF + 1 random derived
+ * (+ 0.35 specialized rare derived) + up to 1 Special Affix (20 full pool). Zero AGI penalty on all gear.
  */
 
 export const EQUIP_SLOTS = [
@@ -13,28 +14,28 @@ export const EQUIP_SLOTS = [
 ];
 
 export const WEAPON_TYPES = [
-  { id: 'greatsword', label: '重劍／巨斧', desc: '純力／高爆發近戰劈斬' },
-  { id: 'shield_sword', label: '單手劍盾', desc: '穩健前排格擋與盾擊' },
-  { id: 'polearm', label: '長槍／戰戟', desc: '射程 2 格的近戰穿刺與壓制' },
-  { id: 'dagger', label: '雙匕首', desc: '高敏淬毒與側翼背刺' },
-  { id: 'bow', label: '戰弓／重弩', desc: '超遠程狙擊與曲射壓制' },
-  { id: 'staff', label: '魔導法杖', desc: '元素法術與聖光治療' },
+  { id: 'greatsword', label: '戰刃／輕兵', desc: '射程 1 貼身破盾與高頻爆發（鎚／斧／刀／魔劍）' },
+  { id: 'shield_sword', label: '單手劍盾', desc: '射程 1 穩健前排格擋與護衛（塔盾／戰刃／騎士／聖徽）' },
+  { id: 'polearm', label: '長柄／重兵', desc: '射程 2 外圍第 2 環堅守壓制（槍／巨斧／輕戟／統帥重劍）' },
+  { id: 'dagger', label: '雙匕／短刃', desc: '射程 1 高敏潛行、繞背穿甲與異常游擊' },
+  { id: 'bow', label: '戰弓／輕弩', desc: '超遠程狙擊、高命中破閃與破陣重弩' },
+  { id: 'staff', label: '法杖／魔導書', desc: '遠程魔導普攻回魔、元素轟炸與聖光治療' },
 ];
 
 export const ARMOR_CLASSES = [
-  { id: 'plate', label: '重鎧', agiPenalty: { armor: 0, helmet: 0, boots: 0 } },
-  { id: 'leather', label: '皮甲', agiPenalty: { armor: 0, helmet: 0, boots: 0 } },
+  { id: 'plate', label: '重甲', agiPenalty: { armor: 0, helmet: 0, boots: 0 } },
+  { id: 'leather', label: '輕甲', agiPenalty: { armor: 0, helmet: 0, boots: 0 } },
   { id: 'robe', label: '法袍', agiPenalty: { armor: 0, helmet: 0, boots: 0 } },
 ];
 
 export const FORGE_TIERS = [
   { tier: 1, name: 'T1 粗製凡品', quality: '粗製凡品', cost: 25, reqRepLv: 1, reqNakedSum: 0, baseRange: [0, 2], derivedCount: 1, weakChance: 0.15, strongChance: 0.00, color: '#a8b5a6' },
-  { tier: 2, name: 'T2 精鍛良兵', quality: '精鍛良兵', cost: 70, reqRepLv: 2, reqNakedSum: 155, baseRange: [1, 3], derivedCount: 2, weakChance: 0.25, strongChance: 0.05, color: '#7cc97e' },
-  { tier: 3, name: 'T3 百鍊名器', quality: '百鍊名器', cost: 180, reqRepLv: 3, reqNakedSum: 180, baseRange: [3, 5], derivedCount: 2, weakChance: 0.30, strongChance: 0.15, color: '#6bc4ff' },
-  { tier: 4, name: 'T4 秘銀珍品', quality: '秘銀珍品', cost: 450, reqRepLv: 4, reqNakedSum: 210, baseRange: [5, 7], derivedCount: 2, weakChance: 0.35, strongChance: 0.25, color: '#c78aff' },
-  { tier: 5, name: 'T5 無雙寶具', quality: '無雙寶具', cost: 1000, reqRepLv: 5, reqNakedSum: 245, baseRange: [6, 8], derivedCount: 2, weakChance: 0.35, strongChance: 0.35, color: '#ff9c6e' },
-  { tier: 6, name: 'T6 傳世聖兵', quality: '傳世聖兵', cost: 2200, reqRepLv: 6, reqNakedSum: 280, baseRange: [8, 10], derivedCount: 2, weakChance: 0.30, strongChance: 0.50, color: '#ff6b6b' },
-  { tier: 7, name: 'T7 絕世神兵', quality: '絕世神兵', cost: 4500, reqRepLv: 7, reqNakedSum: 320, baseRange: [10, 12], derivedCount: 2, weakChance: 0.25, strongChance: 0.65, color: '#ffd65a' },
+  { tier: 2, name: 'T2 精鍛良兵', quality: '精鍛良兵', cost: 70, reqRepLv: 2, reqNakedSum: 155, baseRange: [1, 3], derivedCount: 1, weakChance: 0.25, strongChance: 0.05, color: '#7cc97e' },
+  { tier: 3, name: 'T3 百鍊名器', quality: '百鍊名器', cost: 180, reqRepLv: 3, reqNakedSum: 180, baseRange: [3, 5], derivedCount: 1, weakChance: 0.30, strongChance: 0.15, color: '#6bc4ff' },
+  { tier: 4, name: 'T4 秘銀珍品', quality: '秘銀珍品', cost: 450, reqRepLv: 4, reqNakedSum: 210, baseRange: [5, 7], derivedCount: 1, weakChance: 0.35, strongChance: 0.25, color: '#c78aff' },
+  { tier: 5, name: 'T5 無雙寶具', quality: '無雙寶具', cost: 1000, reqRepLv: 5, reqNakedSum: 245, baseRange: [6, 8], derivedCount: 1, weakChance: 0.35, strongChance: 0.35, color: '#ff9c6e' },
+  { tier: 6, name: 'T6 傳世聖兵', quality: '傳世聖兵', cost: 2200, reqRepLv: 6, reqNakedSum: 280, baseRange: [8, 10], derivedCount: 1, weakChance: 0.30, strongChance: 0.50, color: '#ff6b6b' },
+  { tier: 7, name: 'T7 絕世神兵', quality: '絕世神兵', cost: 4500, reqRepLv: 7, reqNakedSum: 320, baseRange: [10, 12], derivedCount: 1, weakChance: 0.25, strongChance: 0.65, color: '#ffd65a' },
 ];
 
 export function getEquipReqNakedSum(eq) {
@@ -49,7 +50,7 @@ export const SPECIAL_AFFIXES = [
   { id: 'aff_eagle_pierce', name: '鷹眼貫空', slot: 'weapon', tier: 'strong', reqStat: 'PER', reqVal: 60, weapons: ['bow'], desc: '直射投射物越過 +1 高台；高打低或距離 ≥ 6 時無視 20% 物防。' },
   { id: 'aff_shadow_break', name: '破影一擊', slot: 'weapon', tier: 'weak', reqStat: 'AGI', reqVal: 45, weapons: ['dagger', 'bow', 'greatsword'], desc: '潛行或繞背首擊額外造成【失衡】（CTB +100）。' },
   { id: 'aff_toxic_crit', name: '毒蝕追擊', slot: 'weapon', tier: 'weak', reqStat: 'AGI', reqVal: 45, weapons: ['dagger', 'polearm', 'shield_sword', 'greatsword'], desc: '攻擊中毒目標時暴擊率 +25% 且不消耗毒層數。' },
-  // Armor (2 strong + 2 weak — 100% aligned with docs/formulas/04)
+  // Armor (2 strong + 2 weak)
   { id: 'aff_ready_for_battle', name: '整裝待戰', slot: 'armor', tier: 'strong', reqStat: 'CON', reqVal: 60, desc: '有效物防 ≥ 150 時，主動【堅守】0 AP，輪次正常結束自動免費進入【堅守】。' },
   { id: 'aff_stance_aegis', name: '磐石護勢', slot: 'armor', tier: 'strong', reqStat: 'CON', reqVal: 60, desc: '持有任一【態勢】時，免疫下一次【破勢】之拆勢效果（冷卻 4 輪）。' },
   { id: 'aff_block_counter', name: '盾反架勢', slot: 'armor', tier: 'weak', reqStat: 'CON', reqVal: 45, desc: '格擋成功後立即對攻擊者反擊 60% 物理傷害。' },
@@ -71,39 +72,153 @@ export const SPECIAL_AFFIXES = [
   { id: 'aff_stance_extend', name: '久勢不墜', slot: 'accessory', tier: 'weak', reqStat: 'CON', reqVal: 45, desc: '回合制【態勢】持續時間 +1 輪。' },
 ];
 
-const DERIVED_POOL = [
-  { key: 'phys_atk', label: '物攻', scale: [3, 7], weight: 1.0 },
-  { key: 'mag_atk', label: '魔攻', scale: [3, 7], weight: 1.0 },
-  { key: 'phys_def', label: '物防', scale: [3, 6], weight: 1.0 },
-  { key: 'mag_def', label: '魔防', scale: [3, 6], weight: 1.0 },
-  { key: 'crit_rate', label: '暴擊%', scale: [1.5, 3.0], weight: 1.0 },
-  { key: 'dodge_pct', label: '閃避%', scale: [1.5, 2.8], weight: 1.0 },
-  { key: 'ctb_speed', label: '速度', scale: [3, 7], weight: 1.0 },
-  { key: 'phys_pen_pct', label: '★物穿%', scale: [1.0, 2.0], weight: 0.35, rare: true, slots: ['weapon', 'accessory'] },
-  { key: 'mag_pen_pct', label: '★法穿%', scale: [1.0, 2.0], weight: 0.35, rare: true, slots: ['weapon', 'accessory'] },
-  { key: 'heal_sustain_pct', label: '★續療%', scale: [2.0, 3.5], weight: 0.35, rare: true, slots: ['weapon', 'accessory'] },
+// All regular & specialized rare derived stats (no max_hp / max_mp!)
+export const DERIVED_POOL = [
+  // Regular derived stats
+  { key: 'phys_atk',        label: '物攻',     scale: [3, 6],     isPct: false },
+  { key: 'mag_atk',         label: '魔攻',     scale: [3, 6],     isPct: false },
+  { key: 'phys_def',        label: '物防',     scale: [3, 6],     isPct: false },
+  { key: 'mag_def',         label: '魔防',     scale: [3, 6],     isPct: false },
+  { key: 'crit_rate',       label: '暴擊%',    scale: [1.5, 3.0], isPct: true },
+  { key: 'crit_dmg',        label: '暴傷%',    scale: [2.5, 4.5], isPct: true },
+  { key: 'dodge_pct',       label: '閃避%',    scale: [1.5, 2.8], isPct: true },
+  { key: 'accuracy_pct',    label: '命中%',    scale: [2.0, 3.5], isPct: true },
+  { key: 'block_pct',       label: '格擋%',    scale: [1.5, 3.0], isPct: true },
+  { key: 'heal_shield_pct', label: '治護%',    scale: [3.0, 5.5], isPct: true },
+  { key: 'ctb_speed',       label: '速度',     scale: [3, 7],     isPct: false },
+  { key: 'toughness_pct',   label: '韌性%',    scale: [2.5, 4.5], isPct: true },
+  { key: 'cc_resist',       label: '抗控',     scale: [2, 4],     isPct: false },
+  { key: 'status_res',      label: '異常減傷%', scale: [3.0, 5.5], isPct: true },
+  { key: 'mp_regen',        label: '輪初回魔',  scale: [1, 2],     isPct: false },
+  // 10 Specialized Rare Derived Stats (weight 0.35 when rolled on matching subtypes)
+  { key: 'phys_pen_pct',       label: '★物穿%',     scale: [1.2, 2.2], isPct: true,  rare: true },
+  { key: 'mag_pen_pct',        label: '★法穿%',     scale: [1.2, 2.2], isPct: true,  rare: true },
+  { key: 'heal_sustain_pct',   label: '★續療%',     scale: [2.0, 3.5], isPct: true,  rare: true },
+  { key: 'shield_break_pct',   label: '★破盾%',     scale: [5.0, 8.5], isPct: true,  rare: true },
+  { key: 'anti_heal_pct',      label: '★減療%',     scale: [4.0, 6.5], isPct: true,  rare: true },
+  { key: 'dmg_red_pct',        label: '★減傷%',     scale: [1.0, 1.8], isPct: true,  rare: true },
+  { key: 'execute_dmg_pct',    label: '★處決%',     scale: [3.0, 5.0], isPct: true,  rare: true },
+  { key: 'opening_ctb_pull',   label: '★先機',      scale: [14, 24],   isPct: false, rare: true },
+  { key: 'hit_stagger',        label: '★壓制退條',   scale: [8, 14],    isPct: false, rare: true },
+  { key: 'universal_crit_dmg', label: '★通用暴傷%',  scale: [2.5, 4.5], isPct: true,  rare: true },
 ];
 
-const WEAPON_STAT_POOLS = {
-  greatsword: ['STR', 'CON', 'AGI'],
-  shield_sword: ['CON', 'STR', 'CHA'],
-  polearm: ['STR', 'AGI', 'CON'],
-  dagger: ['AGI', 'STR', 'PER'],
-  bow: ['PER', 'AGI', 'STR'],
-  staff: ['MAG', 'CHA', 'PER'],
+const DERIVED_BY_KEY = Object.fromEntries(DERIVED_POOL.map(d => [d.key, d]));
+
+// 25 Weapon Subtypes (innate main output + stats + 4-choice regular derived pool + specialized rare)
+export const WEAPON_SUBTYPES = {
+  greatsword: [
+    { id: 'war_hammer',     label: '破甲戰鎚', stats: ['STR'],        innate: { phys_atk: 1.0 },                pool: ['phys_atk', 'crit_dmg', 'cc_resist', 'accuracy_pct'], rare: ['shield_break_pct'] },
+    { id: 'berserker_axes', label: '狂戰雙斧', stats: ['STR', 'AGI'], innate: { phys_atk: 1.0 },                pool: ['ctb_speed', 'crit_rate', 'crit_dmg', 'dodge_pct'],   rare: ['anti_heal_pct'] },
+    { id: 'scimitar',       label: '闊刃彎刀', stats: ['STR', 'CON'], innate: { phys_atk: 1.0 },                pool: ['phys_atk', 'phys_def', 'crit_rate', 'toughness_pct'], rare: ['execute_dmg_pct'] },
+    { id: 'runeblade',      label: '魔導戰劍', stats: ['STR', 'MAG'], innate: { phys_atk: 0.5, mag_atk: 0.5 },  pool: ['mag_atk', 'crit_rate', 'accuracy_pct', 'mp_regen'],  rare: ['mag_pen_pct'] },
+  ],
+  shield_sword: [
+    { id: 'tower_shield',  label: '塔盾',     stats: ['CON'],        innate: { phys_def: 0.7, block_pct: 0.3 },        pool: ['phys_def', 'mag_def', 'block_pct', 'cc_resist'],     rare: ['dmg_red_pct'] },
+    { id: 'blade_shield',  label: '戰刃盾',   stats: ['STR'],        innate: { phys_atk: 1.0 },                        pool: ['phys_atk', 'block_pct', 'phys_def', 'crit_dmg'],     rare: ['shield_break_pct'] },
+    { id: 'knight_shield', label: '騎士劍盾', stats: ['STR', 'CON'], innate: { phys_atk: 0.5, phys_def: 0.5 },         pool: ['phys_atk', 'phys_def', 'block_pct', 'status_res'],   rare: ['phys_pen_pct'] },
+    { id: 'holy_shield',   label: '聖徽盾',   stats: ['CON', 'CHA'], innate: { phys_def: 0.5, heal_shield_pct: 0.5 },  pool: ['mag_def', 'block_pct', 'heal_shield_pct', 'mp_regen'], rare: ['heal_sustain_pct'] },
+  ],
+  polearm: [
+    { id: 'pike',                 label: '拒馬長槍', stats: ['CON', 'PER'], innate: { phys_atk: 1.0 }, pool: ['phys_def', 'accuracy_pct', 'cc_resist', 'toughness_pct'], rare: ['dmg_red_pct'] },
+    { id: 'heavy_axe',            label: '破陣巨斧', stats: ['STR', 'PER'], innate: { phys_atk: 1.0 }, pool: ['phys_atk', 'crit_dmg', 'accuracy_pct', 'cc_resist'],      rare: ['phys_pen_pct'] },
+    { id: 'skirmish_halberd',     label: '游擊輕戟', stats: ['CON', 'AGI'], innate: { phys_atk: 1.0 }, pool: ['ctb_speed', 'dodge_pct', 'toughness_pct', 'status_res'],  rare: ['hit_stagger'] },
+    { id: 'commander_greatsword', label: '統帥重劍', stats: ['STR', 'CHA'], innate: { phys_atk: 1.0 }, pool: ['phys_atk', 'status_res', 'cc_resist', 'mp_regen'],        rare: ['opening_ctb_pull'] },
+  ],
+  dagger: [
+    { id: 'shadow_dagger',   label: '影舞短匕', stats: ['AGI'],        innate: { phys_atk: 1.0 },               pool: ['ctb_speed', 'dodge_pct', 'crit_rate', 'status_res'],    rare: ['opening_ctb_pull'] },
+    { id: 'assassin_dagger', label: '暗殺短匕', stats: ['AGI', 'PER'], innate: { phys_atk: 1.0 },               pool: ['crit_rate', 'crit_dmg', 'dodge_pct', 'accuracy_pct'],   rare: ['execute_dmg_pct'] },
+    { id: 'thunder_dagger',  label: '雷閃魔匕', stats: ['AGI', 'MAG'], innate: { phys_atk: 0.5, mag_atk: 0.5 }, pool: ['mag_atk', 'ctb_speed', 'dodge_pct', 'mp_regen'],        rare: ['mag_pen_pct'] },
+    { id: 'phantom_dagger',  label: '魅影毒刃', stats: ['AGI', 'CHA'], innate: { phys_atk: 1.0 },               pool: ['ctb_speed', 'dodge_pct', 'mag_def', 'status_res'],      rare: ['anti_heal_pct'] },
+  ],
+  bow: [
+    { id: 'sniper_bow',     label: '鷹眼狙擊弓', stats: ['PER'],        innate: { phys_atk: 1.0 },               pool: ['crit_rate', 'accuracy_pct', 'crit_dmg', 'ctb_speed'],   rare: ['execute_dmg_pct'] },
+    { id: 'hunter_bow',     label: '獵人長弓',   stats: ['PER', 'AGI'], innate: { phys_atk: 1.0 },               pool: ['ctb_speed', 'crit_rate', 'accuracy_pct', 'dodge_pct'],  rare: ['opening_ctb_pull'] },
+    { id: 'heavy_crossbow', label: '重型破陣弩', stats: ['PER', 'STR'], innate: { phys_atk: 1.0 },               pool: ['phys_atk', 'crit_dmg', 'accuracy_pct', 'cc_resist'],    rare: ['shield_break_pct'] },
+    { id: 'arcane_bow',     label: '魔導長弓',   stats: ['PER', 'MAG'], innate: { phys_atk: 0.5, mag_atk: 0.5 }, pool: ['mag_atk', 'accuracy_pct', 'crit_rate', 'mp_regen'],     rare: ['mag_pen_pct'] },
+    { id: 'scout_bow',      label: '斥候號角弓', stats: ['PER', 'CHA'], innate: { phys_atk: 1.0 },               pool: ['accuracy_pct', 'ctb_speed', 'mag_def', 'mp_regen'],     rare: ['hit_stagger'] },
+  ],
+  staff: [
+    { id: 'elemental_staff',  label: '毀滅元素杖', stats: ['MAG'],        innate: { mag_atk: 1.0 },                        pool: ['mag_atk', 'crit_dmg', 'accuracy_pct', 'mp_regen'],       rare: ['mag_pen_pct'] },
+    { id: 'holy_scepter',     label: '聖光權杖',   stats: ['CHA'],        innate: { heal_shield_pct: 1.0 },                pool: ['heal_shield_pct', 'mp_regen', 'mag_def', 'status_res'],  rare: ['heal_sustain_pct'] },
+    { id: 'grimoire',         label: '魔導法典',   stats: ['MAG', 'CHA'], innate: { mag_atk: 0.5, heal_shield_pct: 0.5 },  pool: ['mag_atk', 'heal_shield_pct', 'mp_regen', 'status_res'],  rare: ['mag_pen_pct', 'heal_sustain_pct'] },
+    { id: 'battlemage_staff', label: '戰法長杖',   stats: ['MAG', 'CON'], innate: { mag_atk: 1.0 },                        pool: ['mag_atk', 'phys_def', 'mag_def', 'cc_resist'],           rare: ['dmg_red_pct'] },
+  ],
 };
 
-const ARMOR_STAT_POOLS = {
-  plate: ['CON', 'STR', 'CHA'],
-  leather: ['AGI', 'PER', 'STR', 'CON'],
-  robe: ['MAG', 'CHA', 'PER', 'CON'],
+// 36 Armor/Helmet/Boots Subtypes (same 12 lineages across all 3 slots; innate dual-DEF 75/25, 50/50, 25/75)
+export const ARMOR_SUBTYPES = {
+  armor: {
+    plate: [
+      { id: 'fortress_plate', label: '堅壁板甲', stats: ['CON'],        pool: ['toughness_pct', 'block_pct', 'cc_resist', 'status_res'] },
+      { id: 'vanguard_plate', label: '破陣重鎧', stats: ['STR', 'CON'], pool: ['phys_atk', 'block_pct', 'cc_resist', 'toughness_pct'] },
+      { id: 'paladin_plate',  label: '聖殿戰甲', stats: ['CON', 'CHA'], pool: ['heal_shield_pct', 'status_res', 'block_pct', 'mp_regen'] },
+      { id: 'runic_plate',    label: '魔紋重甲', stats: ['CON', 'MAG'], pool: ['mag_atk', 'cc_resist', 'status_res', 'mp_regen'] },
+    ],
+    leather: [
+      { id: 'scout_leather',      label: '斥候皮甲', stats: ['AGI', 'PER'], pool: ['dodge_pct', 'crit_rate', 'ctb_speed', 'accuracy_pct'] },
+      { id: 'raider_leather',     label: '狂襲戰皮', stats: ['STR', 'AGI'], pool: ['phys_atk', 'ctb_speed', 'crit_dmg', 'dodge_pct'] },
+      { id: 'skirmisher_leather', label: '游擊護甲', stats: ['CON', 'AGI'], pool: ['dodge_pct', 'toughness_pct', 'ctb_speed', 'status_res'] },
+      { id: 'warden_leather',     label: '巡林獵甲', stats: ['CON', 'PER'], pool: ['accuracy_pct', 'crit_rate', 'cc_resist', 'toughness_pct'] },
+    ],
+    robe: [
+      { id: 'arcane_robe', label: '奧術法袍', stats: ['MAG'],        pool: ['mag_atk', 'crit_dmg', 'accuracy_pct', 'mp_regen'] },
+      { id: 'holy_robe',   label: '聖光祭袍', stats: ['CHA'],        pool: ['heal_shield_pct', 'mp_regen', 'status_res', 'cc_resist'] },
+      { id: 'sage_robe',   label: '賢者法衣', stats: ['MAG', 'CHA'], pool: ['mag_atk', 'heal_shield_pct', 'mp_regen', 'status_res'] },
+      { id: 'astral_robe', label: '星象織袍', stats: ['PER', 'MAG'], pool: ['mag_atk', 'crit_rate', 'accuracy_pct', 'ctb_speed'] },
+    ],
+  },
+  helmet: {
+    plate: [
+      { id: 'fortress_helm', label: '堅壁面甲', stats: ['CON'],        pool: ['cc_resist', 'status_res', 'block_pct', 'toughness_pct'] },
+      { id: 'vanguard_helm', label: '破陣戰盔', stats: ['STR', 'CON'], pool: ['accuracy_pct', 'cc_resist', 'crit_dmg', 'block_pct'] },
+      { id: 'paladin_helm',  label: '聖殿冠盔', stats: ['CON', 'CHA'], pool: ['mp_regen', 'heal_shield_pct', 'status_res', 'cc_resist'] },
+      { id: 'runic_helm',    label: '魔紋鐵盔', stats: ['CON', 'MAG'], pool: ['mp_regen', 'cc_resist', 'mag_atk', 'status_res'] },
+    ],
+    leather: [
+      { id: 'scout_hood',      label: '斥候兜帽', stats: ['AGI', 'PER'], pool: ['accuracy_pct', 'crit_rate', 'ctb_speed', 'dodge_pct'] },
+      { id: 'raider_bandana',  label: '狂襲戰巾', stats: ['STR', 'AGI'], pool: ['crit_rate', 'crit_dmg', 'accuracy_pct', 'ctb_speed'] },
+      { id: 'skirmisher_helm', label: '游擊皮盔', stats: ['CON', 'AGI'], pool: ['status_res', 'dodge_pct', 'cc_resist', 'ctb_speed'] },
+      { id: 'warden_hat',      label: '巡林獵帽', stats: ['CON', 'PER'], pool: ['accuracy_pct', 'crit_rate', 'cc_resist', 'status_res'] },
+    ],
+    robe: [
+      { id: 'arcane_hat',     label: '奧術尖帽', stats: ['MAG'],        pool: ['mp_regen', 'accuracy_pct', 'crit_dmg', 'mag_atk'] },
+      { id: 'holy_circlet',   label: '聖光頭環', stats: ['CHA'],        pool: ['mp_regen', 'heal_shield_pct', 'cc_resist', 'status_res'] },
+      { id: 'sage_crown',     label: '賢者冠冕', stats: ['MAG', 'CHA'], pool: ['mp_regen', 'heal_shield_pct', 'status_res', 'accuracy_pct'] },
+      { id: 'astral_hat',     label: '星象法帽', stats: ['PER', 'MAG'], pool: ['accuracy_pct', 'crit_rate', 'mp_regen', 'ctb_speed'] },
+    ],
+  },
+  boots: {
+    plate: [
+      { id: 'fortress_boots', label: '堅壁鐵靴', stats: ['CON'],        pool: ['cc_resist', 'toughness_pct', 'block_pct', 'status_res'] },
+      { id: 'vanguard_boots', label: '破陣戰靴', stats: ['STR', 'CON'], pool: ['cc_resist', 'ctb_speed', 'toughness_pct', 'phys_atk'] },
+      { id: 'paladin_boots',  label: '聖殿護脛', stats: ['CON', 'CHA'], pool: ['cc_resist', 'status_res', 'ctb_speed', 'heal_shield_pct'] },
+      { id: 'runic_boots',    label: '魔紋鐵履', stats: ['CON', 'MAG'], pool: ['cc_resist', 'ctb_speed', 'status_res', 'mp_regen'] },
+    ],
+    leather: [
+      { id: 'scout_boots',      label: '斥候軟靴', stats: ['AGI', 'PER'], pool: ['ctb_speed', 'dodge_pct', 'crit_rate', 'accuracy_pct'] },
+      { id: 'raider_boots',     label: '狂襲疾靴', stats: ['STR', 'AGI'], pool: ['ctb_speed', 'dodge_pct', 'crit_dmg', 'phys_atk'] },
+      { id: 'skirmisher_boots', label: '游擊皮靴', stats: ['CON', 'AGI'], pool: ['ctb_speed', 'dodge_pct', 'toughness_pct', 'cc_resist'] },
+      { id: 'warden_boots',     label: '巡林獵靴', stats: ['CON', 'PER'], pool: ['ctb_speed', 'cc_resist', 'accuracy_pct', 'dodge_pct'] },
+    ],
+    robe: [
+      { id: 'arcane_shoes', label: '奧術法履', stats: ['MAG'],        pool: ['ctb_speed', 'dodge_pct', 'mp_regen', 'mag_atk'] },
+      { id: 'holy_shoes',   label: '聖光絨靴', stats: ['CHA'],        pool: ['ctb_speed', 'dodge_pct', 'mp_regen', 'heal_shield_pct'] },
+      { id: 'sage_shoes',   label: '賢者布履', stats: ['MAG', 'CHA'], pool: ['ctb_speed', 'mp_regen', 'status_res', 'dodge_pct'] },
+      { id: 'astral_shoes', label: '星象輕履', stats: ['PER', 'MAG'], pool: ['ctb_speed', 'dodge_pct', 'accuracy_pct', 'crit_rate'] },
+    ],
+  },
 };
 
-const ARMOR_DERIVED_POOLS = {
-  plate: ['phys_def', 'mag_def', 'ctb_speed'],
-  leather: ['phys_def', 'mag_def', 'dodge_pct', 'crit_rate', 'ctb_speed'],
-  robe: ['mag_def', 'phys_def', 'ctb_speed', 'dodge_pct'],
-};
+// 6 Pure Single-Stat Accessory Subtypes
+export const ACCESSORY_SUBTYPES = [
+  { id: 'war_emblem',     label: '戰神徽章', stats: ['STR'], pool: ['phys_atk', 'crit_dmg', 'block_pct', 'cc_resist'],     rare: ['phys_pen_pct'] },
+  { id: 'bastion_amulet', label: '磐石護符', stats: ['CON'], pool: ['phys_def', 'mag_def', 'toughness_pct', 'cc_resist'],   rare: ['dmg_red_pct'] },
+  { id: 'gale_pendant',   label: '疾風掛墜', stats: ['AGI'], pool: ['ctb_speed', 'dodge_pct', 'crit_rate', 'status_res'],   rare: ['phys_pen_pct'] },
+  { id: 'truesight_ring', label: '真視指環', stats: ['PER'], pool: ['crit_rate', 'accuracy_pct', 'ctb_speed', 'mag_def'],   rare: ['universal_crit_dmg'] },
+  { id: 'arcane_orb',     label: '奧術寶珠', stats: ['MAG'], pool: ['mag_atk', 'crit_dmg', 'mp_regen', 'accuracy_pct'],     rare: ['mag_pen_pct'] },
+  { id: 'sacred_emblem',  label: '聖輝聖徽', stats: ['CHA'], pool: ['heal_shield_pct', 'mp_regen', 'status_res', 'mag_def'], rare: ['heal_sustain_pct'] },
+];
 
 const STAT_KEYS = ['STR', 'AGI', 'CON', 'PER', 'MAG', 'CHA'];
 
@@ -114,60 +229,93 @@ function pick(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
-export function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armorClass = 'leather' }) {
+function rollDerivedValue(key, tier, mult = 1.0) {
+  const d = DERIVED_BY_KEY[key];
+  if (!d) return 0;
+  const raw = (d.scale[0] + Math.random() * (d.scale[1] - d.scale[0])) * tier * mult;
+  return d.isPct ? Number(raw.toFixed(1)) : Math.max(1, Math.round(raw));
+}
+
+function addDerived(map, key, val) {
+  if (!val) return;
+  const d = DERIVED_BY_KEY[key];
+  const prev = map[key] || 0;
+  map[key] = d?.isPct ? Number((prev + val).toFixed(1)) : Math.round(prev + val);
+}
+
+export function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armorClass = 'leather', subtypeId = null }) {
   const tCfg = FORGE_TIERS.find(t => t.tier === tier) || FORGE_TIERS[0];
   const isArmorSlot = slot === 'armor' || slot === 'helmet' || slot === 'boots';
 
-  // 1 Base Stat (matched to weapon type or armor material class!)
-  const baseStatPool = slot === 'weapon'
-    ? (WEAPON_STAT_POOLS[weaponType] || STAT_KEYS)
-    : isArmorSlot
-      ? (ARMOR_STAT_POOLS[armorClass] || STAT_KEYS)
-      : STAT_KEYS;
-  const baseStatKey = pick(baseStatPool);
+  // Pick subtype from the 67-subtype matrix
+  let subtype = null;
+  if (slot === 'weapon') {
+    const pool = WEAPON_SUBTYPES[weaponType] || WEAPON_SUBTYPES.greatsword;
+    subtype = (subtypeId && pool.find(s => s.id === subtypeId)) || pick(pool);
+  } else if (isArmorSlot) {
+    const pool = ARMOR_SUBTYPES[slot]?.[armorClass] || ARMOR_SUBTYPES.armor.leather;
+    subtype = (subtypeId && pool.find(s => s.id === subtypeId)) || pick(pool);
+  } else {
+    subtype = (subtypeId && ACCESSORY_SUBTYPES.find(s => s.id === subtypeId)) || pick(ACCESSORY_SUBTYPES);
+  }
+
+  // 1. Base Stat (single 100% or dual 50%/50% conserving budget)
   const baseStatVal = randInt(tCfg.baseRange[0], tCfg.baseRange[1]);
-
-  // 1-2 Derived Stats (no max_hp/max_mp; armor excludes pure phys_atk/mag_atk and matches material pool)
-  const filteredDerived = DERIVED_POOL.filter(d => {
-    if (d.slots && !d.slots.includes(slot)) return false;
-    if (slot === 'weapon') {
-      if (weaponType === 'staff' && (d.key === 'phys_atk' || d.key === 'phys_pen_pct')) return false;
-      if (weaponType !== 'staff' && (d.key === 'mag_atk' || d.key === 'mag_pen_pct' || d.key === 'heal_sustain_pct')) return false;
-    } else if (isArmorSlot) {
-      const allowed = ARMOR_DERIVED_POOLS[armorClass] || ['phys_def', 'mag_def', 'ctb_speed'];
-      if (!allowed.includes(d.key)) return false;
-    }
-    return true;
-  });
-  // Weighted draw without replacement so rare penetration affixes stay genuinely rare (~1/3 weight)
-  const remPool = [...filteredDerived];
-  const dPool = [];
-  for (let i = 0; i < tCfg.derivedCount && remPool.length > 0; i++) {
-    const totalW = remPool.reduce((s, x) => s + (x.weight || 1), 0);
-    let rW = Math.random() * totalW;
-    let idx = 0;
-    for (; idx < remPool.length - 1; idx++) {
-      rW -= (remPool[idx].weight || 1);
-      if (rW <= 0) break;
-    }
-    dPool.push(remPool.splice(idx, 1)[0]);
+  let baseStat = null;
+  let secondaryBaseStat = null;
+  if (subtype.stats.length === 2) {
+    const v1 = Math.max(1, Math.ceil(baseStatVal / 2));
+    const v2 = Math.max(1, Math.floor(baseStatVal / 2));
+    baseStat = { key: subtype.stats[0], val: v1 };
+    secondaryBaseStat = { key: subtype.stats[1], val: v2 };
+  } else {
+    baseStat = { key: subtype.stats[0], val: baseStatVal };
   }
+
+  // 2. Innate Guaranteed Base Output (Weapon) or Innate Dual-DEF (Armor/Helmet/Boots)
   const derivedBonuses = {};
-  for (const d of dPool) {
-    const raw = (d.scale[0] + Math.random() * (d.scale[1] - d.scale[0])) * tier;
-    derivedBonuses[d.key] = d.key.includes('pct') || d.key === 'crit_rate' ? Number(raw.toFixed(1)) : Math.round(raw);
+  if (slot === 'weapon' && subtype.innate) {
+    // Linear T1-T7 weapon main output budget (does not occupy the random derived slot!)
+    for (const [k, frac] of Object.entries(subtype.innate)) {
+      const basePerTier = k === 'block_pct' ? 3.5 : (k === 'heal_shield_pct' ? 6.0 : 6.0);
+      const val = DERIVED_BY_KEY[k]?.isPct
+        ? Number((basePerTier * tier * frac).toFixed(1))
+        : Math.max(1, Math.round(basePerTier * tier * frac));
+      addDerived(derivedBonuses, k, val);
+    }
+  } else if (isArmorSlot) {
+    // Same total dual-DEF budget across Plate (75/25), Leather (50/50), Robe (25/75); Helmet/Boots = 60% of Chest
+    const totalDefBudget = (slot === 'armor' ? 8 : 5) * tier;
+    const pRatio = armorClass === 'plate' ? 0.75 : (armorClass === 'robe' ? 0.25 : 0.50);
+    const pDef = Math.max(1, Math.round(totalDefBudget * pRatio));
+    const mDef = Math.max(1, Math.round(totalDefBudget * (1 - pRatio)));
+    addDerived(derivedBonuses, 'phys_def', pDef);
+    addDerived(derivedBonuses, 'mag_def', mDef);
   }
 
-  // Armor class innate bonus & heavy armor AGI penalty
-  let agiPenalty = 0;
-  if (slot === 'armor' || slot === 'helmet' || slot === 'boots') {
-    const ac = ARMOR_CLASSES.find(a => a.id === armorClass) || ARMOR_CLASSES[1];
-    agiPenalty = ac.agiPenalty[slot] || 0;
-    if (armorClass === 'plate') derivedBonuses.phys_def = (derivedBonuses.phys_def || 0) + tier * 4;
-    if (armorClass === 'robe') derivedBonuses.mag_def = (derivedBonuses.mag_def || 0) + tier * 4;
+  // 3. Random Derived Slot(s) from Subtype Pool (Weapons & Armor: 1 random; Accessories: 1 at T1, 2 at T2+)
+  const randCount = slot === 'accessory' ? (tier >= 2 ? 2 : 1) : 1;
+  const weightedCandidates = subtype.pool.map(k => ({ key: k, weight: 1.0, isRare: false }));
+  if (Array.isArray(subtype.rare) && subtype.rare.length > 0) {
+    const rWeight = 0.35 / subtype.rare.length;
+    for (const rk of subtype.rare) weightedCandidates.push({ key: rk, weight: rWeight, isRare: true });
+  }
+  const rem = [...weightedCandidates];
+  const rareStatKeys = [];
+  for (let i = 0; i < randCount && rem.length > 0; i++) {
+    const totalW = rem.reduce((s, x) => s + x.weight, 0);
+    let r = Math.random() * totalW;
+    let idx = 0;
+    for (; idx < rem.length - 1; idx++) {
+      r -= rem[idx].weight;
+      if (r <= 0) break;
+    }
+    const chosen = rem.splice(idx, 1)[0];
+    if (chosen.isRare) rareStatKeys.push(chosen.key);
+    addDerived(derivedBonuses, chosen.key, rollDerivedValue(chosen.key, tier));
   }
 
-  // Optional Special Affix (0 or 1)
+  // 4. Optional Special Affix (0 or 1, 20-affix canonical pool)
   let specialAffix = null;
   const roll = Math.random();
   let wantTier = null;
@@ -183,31 +331,29 @@ export function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armo
     if (candidates.length > 0) specialAffix = { ...pick(candidates) };
   }
 
-  const slotLabel = slot === 'weapon'
-    ? (WEAPON_TYPES.find(w => w.id === weaponType)?.label || '武器')
-    : (slot === 'armor' || slot === 'helmet' || slot === 'boots')
-      ? `${ARMOR_CLASSES.find(a => a.id === armorClass)?.label || ''}${EQUIP_SLOTS.find(s => s.id === slot)?.label.slice(2) || ''}`
-      : '界門飾品';
-
   const prefix = specialAffix ? `【${specialAffix.name}】` : '';
   return {
     id: `eq_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
-    name: `${prefix}${tCfg.quality}・${slotLabel}`,
+    name: `${prefix}${tCfg.quality}・${subtype.label}`,
     tier,
     tierColor: tCfg.color,
     slot,
+    subtype: subtype.id,
+    subtypeLabel: subtype.label,
     weaponType: slot === 'weapon' ? weaponType : null,
-    armorClass: (slot === 'armor' || slot === 'helmet' || slot === 'boots') ? armorClass : null,
-    baseStat: { key: baseStatKey, val: baseStatVal },
+    armorClass: isArmorSlot ? armorClass : null,
+    baseStat,
+    secondaryBaseStat,
     derivedBonuses,
-    agiPenalty,
+    rareStatKeys,
+    agiPenalty: 0,
     specialAffix,
   };
 }
 
 export function makeStarterEquipment(weaponType = 'greatsword', armorClass = 'leather') {
   const wNames = {
-    greatsword: '破銅爛鐵・生鏽巨劍',
+    greatsword: '破銅爛鐵・鈍口戰斧',
     shield_sword: '破銅爛鐵・木盾鐵劍',
     polearm: '破銅爛鐵・白蠟木槍',
     dagger: '破銅爛鐵・舊短匕',
@@ -219,17 +365,17 @@ export function makeStarterEquipment(weaponType = 'greatsword', armorClass = 'le
   const aNames = { plate: '破銅爛鐵・舊鐵甲', leather: '破銅爛鐵・破舊皮衣', robe: '破銅爛鐵・學徒布袍' };
   const aStat = { plate: 'CON', leather: 'AGI', robe: 'MAG' };
   const wt = weaponType === 'mace' ? 'staff' : weaponType;
-
   return {
     weapon: {
       id: `eq_t0_w_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
-      name: wNames[weaponType] || 'T0 初心者武器',
+      name: wNames[weaponType] || '破銅爛鐵・鈍口戰斧',
       tier: 0,
       tierColor: '#7f8a7e',
       slot: 'weapon',
       weaponType: wt,
       armorClass: null,
       baseStat: { key: wStat[weaponType] || 'STR', val: 1 },
+      secondaryBaseStat: null,
       derivedBonuses: {},
       agiPenalty: 0,
       specialAffix: null,
@@ -237,13 +383,14 @@ export function makeStarterEquipment(weaponType = 'greatsword', armorClass = 'le
     },
     armor: {
       id: `eq_t0_a_${Date.now()}_${Math.floor(Math.random() * 9999)}`,
-      name: aNames[armorClass] || 'T0 初心者便服',
+      name: aNames[armorClass] || '破銅爛鐵・破舊皮衣',
       tier: 0,
       tierColor: '#7f8a7e',
       slot: 'armor',
       weaponType: null,
       armorClass,
       baseStat: { key: aStat[armorClass] || 'CON', val: 1 },
+      secondaryBaseStat: null,
       derivedBonuses: {},
       agiPenalty: 0,
       specialAffix: null,
@@ -255,7 +402,7 @@ export function makeStarterEquipment(weaponType = 'greatsword', armorClass = 'le
   };
 }
 
-/** Auto-migrate legacy overpowered/mismatched saved gear to docs/formulas/04 T0-T7 caps & quality names. */
+/** Auto-migrate legacy saved gear safely while preserving all 67 new subtype rolls. */
 export function sanitizeEquipment(eq) {
   if (!eq) return eq;
   if (eq.isStarter || (eq.tier || 0) <= 0) {
@@ -278,40 +425,11 @@ export function sanitizeEquipment(eq) {
     }
   }
   if (eq.agiPenalty && eq.agiPenalty < 0) eq.agiPenalty = 0;
-  const isArmorSlot = eq.slot === 'armor' || eq.slot === 'helmet' || eq.slot === 'boots';
-  if (eq.baseStat) {
-    if (eq.baseStat.val > tCfg.baseRange[1]) eq.baseStat.val = tCfg.baseRange[1];
-    if (eq.slot === 'weapon' && eq.weaponType) {
-      const pool = WEAPON_STAT_POOLS[eq.weaponType];
-      if (pool && !pool.includes(eq.baseStat.key)) eq.baseStat.key = pool[0];
-    } else if (isArmorSlot && eq.armorClass) {
-      const pool = ARMOR_STAT_POOLS[eq.armorClass];
-      if (pool && !pool.includes(eq.baseStat.key)) eq.baseStat.key = pool[0];
-    }
-  }
+  if (eq.baseStat && eq.baseStat.val > tCfg.baseRange[1]) eq.baseStat.val = tCfg.baseRange[1];
   if (eq.derivedBonuses) {
     delete eq.derivedBonuses.max_hp;
-    if (eq.slot === 'weapon') {
-      if (eq.weaponType !== 'staff' && eq.derivedBonuses.mag_atk) {
-        eq.derivedBonuses.phys_atk = (eq.derivedBonuses.phys_atk || 0) + eq.derivedBonuses.mag_atk;
-        delete eq.derivedBonuses.mag_atk;
-      } else if (eq.weaponType === 'staff' && eq.derivedBonuses.phys_atk) {
-        eq.derivedBonuses.mag_atk = (eq.derivedBonuses.mag_atk || 0) + eq.derivedBonuses.phys_atk;
-        delete eq.derivedBonuses.phys_atk;
-      }
-    } else if (isArmorSlot && eq.armorClass) {
-      const allowed = ARMOR_DERIVED_POOLS[eq.armorClass] || ['phys_def', 'mag_def', 'ctb_speed'];
-      const fallbackKey = eq.armorClass === 'robe' ? 'mag_def' : 'phys_def';
-      for (const k of Object.keys(eq.derivedBonuses)) {
-        if (!allowed.includes(k)) {
-          const val = Math.max(3, Math.round(Number(eq.derivedBonuses[k]) || 4));
-          eq.derivedBonuses[fallbackKey] = (eq.derivedBonuses[fallbackKey] || 0) + val;
-          delete eq.derivedBonuses[k];
-        }
-      }
-    }
+    delete eq.derivedBonuses.max_mp;
   }
-  // Auto-migrate legacy pre-v0.9.4 special affixes to canonical docs/formulas/04 IDs
   if (eq.specialAffix) {
     const LEGACY_AFFIX_MAP = {
       aff_fortress_plate: 'aff_ready_for_battle',
@@ -340,11 +458,12 @@ export function formatEquipSummary(eq, nakedStats = null) {
   const reqSum = getEquipReqNakedSum(eq);
   if (reqSum > 0) parts.push(`需裸體≥${reqSum}`);
   if (eq.baseStat && eq.baseStat.val > 0) parts.push(`${eq.baseStat.key} +${eq.baseStat.val}`);
+  if (eq.secondaryBaseStat && eq.secondaryBaseStat.val > 0) parts.push(`${eq.secondaryBaseStat.key} +${eq.secondaryBaseStat.val}`);
   for (const [k, v] of Object.entries(eq.derivedBonuses || {})) {
-    const lbl = DERIVED_POOL.find(d => d.key === k)?.label || k;
+    const d = DERIVED_BY_KEY[k];
+    const lbl = d?.label || k;
     parts.push(`${lbl} +${v}`);
   }
-  if (eq.agiPenalty < 0) parts.push(`重甲扣敏 ${eq.agiPenalty}`);
   if (eq.specialAffix) {
     const a = eq.specialAffix;
     const active = nakedStats ? (nakedStats[a.reqStat] || 0) >= a.reqVal : null;

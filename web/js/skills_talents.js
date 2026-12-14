@@ -46,8 +46,8 @@ export const CORE_KEYSTONES = [
   // 6 Pure Single-Stat (Naked stat >= 45)
   { id: 'ks_str', name: '引力', stats: ['STR'], reqMin: 45, desc: '對敵方觸發【擊退】改寫為朝自身【拉拽】1 格，並附加雙重緩速（移速與跑條速度同步下降）。', effect: { physDmgMult: 1.08 } },
   { id: 'ks_con', name: '不動如山', stats: ['CON'], reqMin: 45, desc: '完全免疫敵方【擊退】與【拉拽】；遭近戰擊退或任意拉拽時反作用力彈回施法者。', effect: { shieldCcImmune: true, drMult: 0.94 } },
-  { id: 'ks_agi', name: '暗影態勢', stats: ['AGI'], reqMin: 45, desc: '背刺扇區擴大：側後兩格（1.3×）全面升級為 1.5× 滿額背刺倍率。', effect: { flankCritBonus: 15 } },
-  { id: 'ks_per', name: '洞察先機', stats: ['PER'], reqMin: 45, desc: '敵方進入蓄力／詠唱或態勢瞬間自身拉條 -80，且下次對該目標攻擊必暴擊。', effect: { critBonus: 10 } },
+  { id: 'ks_agi', name: '見縫插針', stats: ['AGI'], reqMin: 45, desc: '物理直接攻擊將 p = min(70%, 有效AGI × 0.25% × 方位倍率 1.0/1.3/1.6) 比例轉為無視物防之穿隙傷害；分支【借步】每輪首次背刺或潛行命中回 2 步並多 1 次步行。', effect: { exploitGap: true } },
+  { id: 'ks_per', name: '洞察先機', stats: ['PER'], reqMin: 45, desc: '敵方進入蓄力／詠唱或態勢瞬間自身拉條 -80，且下次對該目標攻擊必暴擊；被物理直接攻擊瞬間，依單向感知差壓低敵方最終命中率 min(30%, ΔPER × 0.45%)（最終命中保底 20%，必中效果正常穿透）。', effect: { critBonus: 10 } },
   { id: 'ks_mag', name: '奧術超載', stats: ['MAG'], reqMin: 45, desc: 'MP ≥ 50% 時自動超載：多耗 25% MP，使法術傷害或護盾量 +20%（詠唱軌距 -100）。', effect: { magDmgMult: 1.20 } },
   { id: 'ks_cha', name: '聖言迴響', stats: ['CHA'], reqMin: 45, desc: '單體治療或護盾自動以 35% 強度濺射給相鄰血量最低友軍；淨化／驅散差額 +8。', effect: { healMult: 1.18 } },
 
@@ -85,6 +85,7 @@ export function applySkillBranches(skill, selectedBranchIds = []) {
     if (m.multBonus) copy.mult = Number(((copy.mult || 1.0) + m.multBonus).toFixed(2));
     if (m.cdDelta) copy.cd = Math.max(0, (copy.cd || 0) + m.cdDelta);
     if (m.apDelta) copy.ap = Math.max(1, (copy.ap || 1) + m.apDelta);
+    if (m.apOverride !== undefined) copy.ap = Math.max(0, m.apOverride);
     if (m.knockbackBonus) copy.knockback = (copy.knockback || 0) + m.knockbackBonus;
     if (m.bleed_turns) copy.bleed_turns = Math.max(copy.bleed_turns || 0, m.bleed_turns);
     if (m.poison_stacks) copy.poison_stacks = (copy.poison_stacks || 0) + m.poison_stacks;

@@ -1,0 +1,34 @@
+{
+  "map_id": "map_arena_central_citadel",
+  "name": "中央高台爭奪場",
+  "area": 0,
+  "floor": 0,
+  "kind": "arena",
+  "theme": "arena_citadel",
+  "cols": 15,
+  "rows": 13,
+  "front_gap": 5,
+  "arena_spawns": {
+    "left_front": [[5, 6], [5, 5], [5, 7], [5, 4], [5, 8]],
+    "left_back": [[4, 6], [4, 5], [4, 7], [4, 4], [4, 8]],
+    "right_front": [[10, 6], [10, 5], [10, 7], [10, 4], [10, 8]],
+    "right_back": [[11, 6], [11, 5], [11, 7], [11, 4], [11, 8]]
+  },
+  "overrides": [
+    {"col": 7, "row": 5, "terrain": "hill", "height": 1},
+    {"col": 6, "row": 6, "terrain": "hill", "height": 1},
+    {"col": 7, "row": 6, "terrain": "hill", "height": 1},
+    {"col": 8, "row": 6, "terrain": "hill", "height": 1},
+    {"col": 7, "row": 7, "terrain": "hill", "height": 1},
+
+    {"col": 5, "row": 3, "terrain": "wall"},
+    {"col": 9, "row": 3, "terrain": "wall"},
+    {"col": 5, "row": 9, "terrain": "wall"},
+    {"col": 9, "row": 9, "terrain": "wall"},
+
+    {"col": 6, "row": 2, "terrain": "bush"},
+    {"col": 8, "row": 2, "terrain": "bush"},
+    {"col": 6, "row": 10, "terrain": "bush"},
+    {"col": 8, "row": 10, "terrain": "bush"}
+  ]
+}

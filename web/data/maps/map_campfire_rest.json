@@ -1,0 +1,12 @@
+{
+  "map_id": "map_campfire_rest",
+  "name": "休息處營地",
+  "area": 0,
+  "floor": 0,
+  "kind": "campfire",
+  "theme": "campfire_rest",
+  "cols": 15,
+  "rows": 13,
+  "campfire_center": { "col": 7, "row": 6, "radius": 1 },
+  "overrides": []
+}

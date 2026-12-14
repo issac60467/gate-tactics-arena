@@ -1,0 +1,32 @@
+{
+  "map_id": "map_arena_shallow_bridges",
+  "name": "淺灘雙橋水場",
+  "area": 0,
+  "floor": 0,
+  "kind": "arena",
+  "theme": "arena_bridges",
+  "cols": 15,
+  "rows": 13,
+  "front_gap": 6,
+  "arena_spawns": {
+    "left_front": [[4, 6], [4, 5], [4, 7], [4, 4], [4, 8]],
+    "left_back": [[3, 6], [3, 5], [3, 7], [3, 4], [3, 8]],
+    "right_front": [[10, 6], [10, 5], [10, 7], [10, 4], [10, 8]],
+    "right_back": [[11, 6], [11, 5], [11, 7], [11, 4], [11, 8]]
+  },
+  "overrides": [
+    {"col": 7, "row": 0, "terrain": "basin", "height": -1},
+    {"col": 7, "row": 1, "terrain": "basin", "height": -1},
+    {"col": 6, "row": 5, "terrain": "basin", "height": -1},
+    {"col": 7, "row": 5, "terrain": "basin", "height": -1},
+    {"col": 8, "row": 5, "terrain": "basin", "height": -1},
+    {"col": 6, "row": 6, "terrain": "basin", "height": -1},
+    {"col": 7, "row": 6, "terrain": "basin", "height": -1},
+    {"col": 8, "row": 6, "terrain": "basin", "height": -1},
+    {"col": 6, "row": 7, "terrain": "basin", "height": -1},
+    {"col": 7, "row": 7, "terrain": "basin", "height": -1},
+    {"col": 8, "row": 7, "terrain": "basin", "height": -1},
+    {"col": 7, "row": 11, "terrain": "basin", "height": -1},
+    {"col": 7, "row": 12, "terrain": "basin", "height": -1}
+  ]
+}

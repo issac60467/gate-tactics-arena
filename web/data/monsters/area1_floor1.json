@@ -96,8 +96,9 @@
       "name": "林間剪刀手",
       "tier": "elite",
       "sprite": "assets/monsters/encounters/scissor_hand.png",
-      "personalities": ["嗜血好戰", "精明幹練"],
+      "personalities": ["伺機而動"],
       "behavior_mode": "flank",
+      "race_trait": "利剪修枝",
       "stats": {"STR": 42, "AGI": 45, "CON": 34, "PER": 26, "MAG": 10, "CHA": 13},
       "skills": [
         {"id": "m_sc_cross", "name": "雙刃交叉剪", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 2, "range": 1, "mult": 1.35, "bleed_turns": 3, "armor_break_turns": 2},
@@ -110,8 +111,9 @@
       "name": "強化林間剪刀手",
       "tier": "elite_late",
       "sprite": "assets/monsters/encounters/elite_scissor_hand.png",
-      "personalities": ["嗜血好戰", "精明幹練"],
+      "personalities": ["伺機而動"],
       "behavior_mode": "flank",
+      "race_trait": "利剪修枝",
       "stats": {"STR": 46, "AGI": 48, "CON": 38, "PER": 28, "MAG": 10, "CHA": 15},
       "skills": [
         {"id": "m_esc_cross", "name": "雙刃交叉剪＋", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 2, "range": 1, "mult": 1.50, "bleed_turns": 3, "armor_break_turns": 2},

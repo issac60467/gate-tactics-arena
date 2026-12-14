@@ -1,0 +1,2507 @@
+{
+  "floor": 2,
+  "updatedAt": "2026-12-14 13:50",
+  "maps": [
+    {
+      "id": "map_campfire_rest",
+      "name": "休息處營地",
+      "front_gap": 4
+    },
+    {
+      "id": "map_arena_twin_hills",
+      "name": "雙翼高台演武場",
+      "front_gap": 6
+    },
+    {
+      "id": "map_arena_pillar_ruins",
+      "name": "石柱斷垣迴廊",
+      "front_gap": 5
+    },
+    {
+      "id": "map_arena_shallow_bridges",
+      "name": "淺灘雙橋水場",
+      "front_gap": 6
+    },
+    {
+      "id": "map_arena_central_citadel",
+      "name": "中央高台爭奪場",
+      "front_gap": 5
+    }
+  ],
+  "squads": [
+    {
+      "rank": 1,
+      "id": "arena_f2_r1_g7_13",
+      "name": "#1 近戰突進（法坦／長柄／法坦／戰刃／刺客）",
+      "macro": "近戰突進",
+      "scoreRate": 83.3,
+      "winRate": 68,
+      "drawRate": 30.7,
+      "pveFitness": 91,
+      "gearTier": 2,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "turtle",
+      "members": [
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 47,
+            "CHA": 22
+          },
+          "personalities": [
+            "後勤專家"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_403_2",
+            "sk_409_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "長柄",
+          "weaponType": "polearm",
+          "subtypeId": "commander_greatsword",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "stats": {
+            "STR": 45,
+            "AGI": 24,
+            "CON": 45,
+            "PER": 29,
+            "MAG": 16,
+            "CHA": 18
+          },
+          "personalities": [
+            "游刃有餘"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_408_3",
+            "sk_409_4",
+            "sk_409_3"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 18,
+            "AGI": 18,
+            "CON": 48,
+            "PER": 20,
+            "MAG": 48,
+            "CHA": 23
+          },
+          "personalities": [
+            "巋然不動"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_416_2",
+            "sk_406_1",
+            "sk_412_3"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "stats": {
+            "STR": 57,
+            "AGI": 33,
+            "CON": 38,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "高地獵手"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_418_1",
+            "sk_418_3",
+            "sk_415_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "assassin_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 25,
+            "AGI": 53,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "破釜沉舟"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_419_4",
+            "sk_402_5"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rank": 2,
+      "id": "arena_f2_r2_g5_13",
+      "name": "#2 近戰突進（法坦／戰刃／遊俠／戰刃／刺客）",
+      "macro": "近戰突進",
+      "scoreRate": 77.3,
+      "winRate": 76,
+      "drawRate": 2.7,
+      "pveFitness": 91.7,
+      "gearTier": 2,
+      "squadPolicy": "aoe_pressure",
+      "squadTempo": "blitz",
+      "members": [
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 47,
+            "CHA": 22
+          },
+          "personalities": [
+            "後勤專家"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_412_3",
+            "sk_409_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "runeblade",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "stats": {
+            "STR": 57,
+            "AGI": 32,
+            "CON": 38,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "以小博大"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_414_3",
+            "sk_403_5",
+            "sk_414_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "遊俠",
+          "weaponType": "bow",
+          "subtypeId": "heavy_crossbow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 20,
+            "AGI": 38,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 28,
+            "CHA": 20
+          },
+          "personalities": [
+            "孤注一擲",
+            "臨危不亂"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_409_3",
+            "sk_416_2",
+            "sk_406_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "stats": {
+            "STR": 57,
+            "AGI": 33,
+            "CON": 38,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "高地獵手"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_418_1",
+            "sk_418_3",
+            "sk_415_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "assassin_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 25,
+            "AGI": 53,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "破釜沉舟"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_419_4",
+            "sk_402_5"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rank": 3,
+      "id": "arena_f2_r3_g5_38",
+      "name": "#3 雙匕刺客（法坦／刺客／法坦／戰刃／刺客）",
+      "macro": "雙匕刺客",
+      "scoreRate": 76,
+      "winRate": 72,
+      "drawRate": 8,
+      "pveFitness": 92.6,
+      "gearTier": 2,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "turtle",
+      "members": [
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 47,
+            "CHA": 22
+          },
+          "personalities": [
+            "後勤專家"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_403_2",
+            "sk_409_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "phantom_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 26,
+            "AGI": 54,
+            "CON": 23,
+            "PER": 44,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "短兵相接"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_401_2",
+            "sk_416_1"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        },
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 18,
+            "AGI": 18,
+            "CON": 48,
+            "PER": 20,
+            "MAG": 48,
+            "CHA": 23
+          },
+          "personalities": [
+            "巋然不動"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_416_2",
+            "sk_406_1",
+            "sk_412_3"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "stats": {
+            "STR": 57,
+            "AGI": 33,
+            "CON": 38,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "高地獵手"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_418_1",
+            "sk_418_3",
+            "sk_415_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "assassin_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 25,
+            "AGI": 53,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "破釜沉舟"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_419_4",
+            "sk_402_5"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rank": 4,
+      "id": "arena_f2_r4_g7_35",
+      "name": "#4 近戰突進（法坦／聖補／遊俠／戰刃／刺客）",
+      "macro": "近戰突進",
+      "scoreRate": 70.7,
+      "winRate": 61.3,
+      "drawRate": 18.7,
+      "pveFitness": 92.8,
+      "gearTier": 2,
+      "squadPolicy": "balanced",
+      "squadTempo": "blitz",
+      "members": [
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 47,
+            "CHA": 22
+          },
+          "personalities": [
+            "後勤專家"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_403_2",
+            "sk_409_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "stats": {
+            "STR": 14,
+            "AGI": 19,
+            "CON": 33,
+            "PER": 19,
+            "MAG": 29,
+            "CHA": 52
+          },
+          "personalities": [
+            "先聲奪人"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_406_2",
+            "sk_402_3",
+            "sk_409_4"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "遊俠",
+          "weaponType": "bow",
+          "subtypeId": "heavy_crossbow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 20,
+            "AGI": 38,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 28,
+            "CHA": 20
+          },
+          "personalities": [
+            "算無遺策",
+            "臨危不亂"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_409_3",
+            "sk_416_2",
+            "sk_406_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "stats": {
+            "STR": 57,
+            "AGI": 33,
+            "CON": 38,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "高地獵手"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_418_1",
+            "sk_418_3",
+            "sk_415_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "assassin_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 25,
+            "AGI": 53,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "破釜沉舟"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_419_4",
+            "sk_402_5"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rank": 5,
+      "id": "arena_f2_r5_g7_14",
+      "name": "#5 雙匕刺客（戰刃／刺客／法坦／戰刃／刺客）",
+      "macro": "雙匕刺客",
+      "scoreRate": 64.7,
+      "winRate": 62.7,
+      "drawRate": 4,
+      "pveFitness": 92.5,
+      "gearTier": 2,
+      "squadPolicy": "protect_core",
+      "squadTempo": "turtle",
+      "members": [
+        {
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "stats": {
+            "STR": 56,
+            "AGI": 32,
+            "CON": 37,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "孤注一擲",
+            "步履沉重"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_413_2",
+            "sk_406_5",
+            "sk_418_4"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "phantom_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 26,
+            "AGI": 54,
+            "CON": 23,
+            "PER": 44,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "步履沉重"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_401_2",
+            "sk_416_1"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        },
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 18,
+            "AGI": 18,
+            "CON": 48,
+            "PER": 20,
+            "MAG": 48,
+            "CHA": 23
+          },
+          "personalities": [
+            "巋然不動"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_416_2",
+            "sk_406_1",
+            "sk_414_3"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "stats": {
+            "STR": 57,
+            "AGI": 33,
+            "CON": 38,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "哀兵必勝"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_418_1",
+            "sk_418_3",
+            "sk_415_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "assassin_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 25,
+            "AGI": 53,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "破釜沉舟"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_419_4",
+            "sk_402_5"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rank": 6,
+      "id": "arena_f2_r6_g3_40",
+      "name": "#6 近戰突進（法坦／重坦／遊俠／戰刃／刺客）",
+      "macro": "近戰突進",
+      "scoreRate": 59.3,
+      "winRate": 49.3,
+      "drawRate": 20,
+      "pveFitness": 90.8,
+      "gearTier": 2,
+      "squadPolicy": "protect_core",
+      "squadTempo": "turtle",
+      "members": [
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 47,
+            "CHA": 22
+          },
+          "personalities": [
+            "後勤專家"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_403_2",
+            "sk_409_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "tower_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "stats": {
+            "STR": 28,
+            "AGI": 17,
+            "CON": 59,
+            "PER": 20,
+            "MAG": 17,
+            "CHA": 35
+          },
+          "personalities": [
+            "陣線核心"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_417_1",
+            "sk_406_1",
+            "sk_405_5"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "遊俠",
+          "weaponType": "bow",
+          "subtypeId": "heavy_crossbow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 20,
+            "AGI": 38,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 28,
+            "CHA": 20
+          },
+          "personalities": [
+            "天縱奇才",
+            "臨危不亂"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_409_3",
+            "sk_416_2",
+            "sk_406_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "stats": {
+            "STR": 57,
+            "AGI": 33,
+            "CON": 38,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "高地獵手"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_418_1",
+            "sk_418_3",
+            "sk_415_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "assassin_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 25,
+            "AGI": 53,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "破釜沉舟"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_419_4",
+            "sk_402_5"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rank": 7,
+      "id": "arena_f2_r7_g6_9",
+      "name": "#7 弓手高台（法坦／聖補／遊俠／戰刃／射手）",
+      "macro": "弓手高台",
+      "scoreRate": 58.7,
+      "winRate": 49.3,
+      "drawRate": 18.7,
+      "pveFitness": 91.2,
+      "gearTier": 2,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "turtle",
+      "members": [
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 47,
+            "CHA": 22
+          },
+          "personalities": [
+            "後勤專家"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_403_2",
+            "sk_409_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "stats": {
+            "STR": 14,
+            "AGI": 19,
+            "CON": 33,
+            "PER": 19,
+            "MAG": 29,
+            "CHA": 52
+          },
+          "personalities": [
+            "破釜沉舟"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_406_2",
+            "sk_402_3",
+            "sk_409_4"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "遊俠",
+          "weaponType": "bow",
+          "subtypeId": "heavy_crossbow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 20,
+            "AGI": 38,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 28,
+            "CHA": 20
+          },
+          "personalities": [
+            "算無遺策",
+            "臨危不亂"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_409_3",
+            "sk_416_2",
+            "sk_406_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "stats": {
+            "STR": 57,
+            "AGI": 33,
+            "CON": 38,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "高地獵手"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_418_1",
+            "sk_418_3",
+            "sk_415_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "scout_bow",
+          "armorClass": "leather",
+          "behaviorMode": "snipe",
+          "stats": {
+            "STR": 25,
+            "AGI": 36,
+            "CON": 20,
+            "PER": 53,
+            "MAG": 15,
+            "CHA": 18
+          },
+          "personalities": [
+            "元素親和"
+          ],
+          "keystones": [
+            "ks_per"
+          ],
+          "skillIds": [
+            "sk_416_2",
+            "sk_404_5",
+            "sk_410_2"
+          ],
+          "skillBranches": {}
+        }
+      ]
+    },
+    {
+      "rank": 8,
+      "id": "arena_f2_r8_g6_0",
+      "name": "#8 雙匕刺客（法坦／刺客／遊俠／重坦／刺客）",
+      "macro": "雙匕刺客",
+      "scoreRate": 52.7,
+      "winRate": 40,
+      "drawRate": 25.3,
+      "pveFitness": 91.3,
+      "gearTier": 2,
+      "squadPolicy": "aoe_pressure",
+      "squadTempo": "blitz",
+      "members": [
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 47,
+            "CHA": 22
+          },
+          "personalities": [
+            "後勤專家"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_406_3",
+            "sk_409_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "phantom_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 26,
+            "AGI": 54,
+            "CON": 23,
+            "PER": 44,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "步履沉重"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_401_2",
+            "sk_416_1"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        },
+        {
+          "role": "遊俠",
+          "weaponType": "bow",
+          "subtypeId": "heavy_crossbow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 20,
+            "AGI": 38,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 28,
+            "CHA": 20
+          },
+          "personalities": [
+            "天縱奇才",
+            "臨危不亂"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_409_3",
+            "sk_416_2",
+            "sk_406_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "blade_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "stats": {
+            "STR": 27,
+            "AGI": 16,
+            "CON": 56,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 33
+          },
+          "personalities": [
+            "性情急躁"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_406_4",
+            "sk_414_2",
+            "sk_411_3"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "assassin_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 25,
+            "AGI": 53,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "破釜沉舟"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_419_4",
+            "sk_402_5"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rank": 9,
+      "id": "arena_f2_r9_g7_42",
+      "name": "#9 近戰突進（法坦／聖補／遊俠／長柄／刺客）",
+      "macro": "近戰突進",
+      "scoreRate": 42,
+      "winRate": 21.3,
+      "drawRate": 41.3,
+      "pveFitness": 91.6,
+      "gearTier": 2,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "turtle",
+      "members": [
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 47,
+            "CHA": 22
+          },
+          "personalities": [
+            "後勤專家"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_403_2",
+            "sk_409_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "stats": {
+            "STR": 14,
+            "AGI": 19,
+            "CON": 33,
+            "PER": 19,
+            "MAG": 29,
+            "CHA": 52
+          },
+          "personalities": [
+            "先聲奪人"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_406_2",
+            "sk_402_3",
+            "sk_409_4"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "遊俠",
+          "weaponType": "bow",
+          "subtypeId": "heavy_crossbow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 20,
+            "AGI": 38,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 28,
+            "CHA": 20
+          },
+          "personalities": [
+            "算無遺策",
+            "臨危不亂"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_409_3",
+            "sk_416_2",
+            "sk_406_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "長柄",
+          "weaponType": "polearm",
+          "subtypeId": "heavy_axe",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "stats": {
+            "STR": 45,
+            "AGI": 24,
+            "CON": 45,
+            "PER": 29,
+            "MAG": 16,
+            "CHA": 18
+          },
+          "personalities": [
+            "以小博大"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_416_4",
+            "sk_417_1"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "assassin_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 25,
+            "AGI": 53,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "破釜沉舟"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_419_4",
+            "sk_402_5"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rank": 10,
+      "id": "arena_f2_r10_g7_11",
+      "name": "#10 雙匕刺客（法坦／刺客／遊俠／戰刃／刺客）",
+      "macro": "雙匕刺客",
+      "scoreRate": 40.7,
+      "winRate": 38.7,
+      "drawRate": 4,
+      "pveFitness": 92.4,
+      "gearTier": 2,
+      "squadPolicy": "aoe_pressure",
+      "squadTempo": "blitz",
+      "members": [
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 47,
+            "CHA": 22
+          },
+          "personalities": [
+            "後勤專家"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_406_3",
+            "sk_409_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "phantom_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 26,
+            "AGI": 54,
+            "CON": 23,
+            "PER": 44,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "步履沉重"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_401_2",
+            "sk_416_1"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        },
+        {
+          "role": "遊俠",
+          "weaponType": "bow",
+          "subtypeId": "heavy_crossbow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 20,
+            "AGI": 38,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 28,
+            "CHA": 20
+          },
+          "personalities": [
+            "天縱奇才",
+            "臨危不亂"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_409_3",
+            "sk_416_2",
+            "sk_406_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "stats": {
+            "STR": 57,
+            "AGI": 33,
+            "CON": 38,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "嗜血成性"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_418_1",
+            "sk_418_3",
+            "sk_415_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "assassin_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 25,
+            "AGI": 53,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "破釜沉舟"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_419_4",
+            "sk_411_1"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rank": 11,
+      "id": "arena_f2_r11_g5_31",
+      "name": "#11 雙匕刺客（法坦／刺客／遊俠／射手／刺客）",
+      "macro": "雙匕刺客",
+      "scoreRate": 37.3,
+      "winRate": 30.7,
+      "drawRate": 13.3,
+      "pveFitness": 91.4,
+      "gearTier": 2,
+      "squadPolicy": "balanced",
+      "squadTempo": "steady",
+      "members": [
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 47,
+            "CHA": 22
+          },
+          "personalities": [
+            "後勤專家"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_412_3",
+            "sk_409_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "phantom_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 26,
+            "AGI": 54,
+            "CON": 23,
+            "PER": 44,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "步履沉重"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_401_2",
+            "sk_416_1"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        },
+        {
+          "role": "遊俠",
+          "weaponType": "bow",
+          "subtypeId": "heavy_crossbow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 20,
+            "AGI": 38,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 28,
+            "CHA": 20
+          },
+          "personalities": [
+            "孤注一擲",
+            "臨危不亂"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_409_3",
+            "sk_416_2",
+            "sk_406_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "sniper_bow",
+          "armorClass": "leather",
+          "behaviorMode": "snipe",
+          "stats": {
+            "STR": 25,
+            "AGI": 35,
+            "CON": 20,
+            "PER": 53,
+            "MAG": 15,
+            "CHA": 18
+          },
+          "personalities": [
+            "喜新厭舊"
+          ],
+          "keystones": [
+            "ks_per"
+          ],
+          "skillIds": [
+            "sk_405_3",
+            "sk_414_3",
+            "sk_406_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "assassin_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 25,
+            "AGI": 53,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "破釜沉舟"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_419_4",
+            "sk_402_5"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rank": 12,
+      "id": "arena_f2_r12_g7_38",
+      "name": "#12 近戰突進（法坦／聖補／遊俠／重坦／刺客）",
+      "macro": "近戰突進",
+      "scoreRate": 36.7,
+      "winRate": 10.7,
+      "drawRate": 52,
+      "pveFitness": 91.5,
+      "gearTier": 2,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "turtle",
+      "members": [
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 47,
+            "CHA": 22
+          },
+          "personalities": [
+            "後勤專家"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_403_2",
+            "sk_409_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "stats": {
+            "STR": 14,
+            "AGI": 19,
+            "CON": 33,
+            "PER": 19,
+            "MAG": 29,
+            "CHA": 52
+          },
+          "personalities": [
+            "先聲奪人"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_406_2",
+            "sk_402_3",
+            "sk_409_4"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "遊俠",
+          "weaponType": "bow",
+          "subtypeId": "heavy_crossbow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 20,
+            "AGI": 38,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 28,
+            "CHA": 20
+          },
+          "personalities": [
+            "算無遺策",
+            "臨危不亂"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_409_3",
+            "sk_416_2",
+            "sk_406_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "tower_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "stats": {
+            "STR": 29,
+            "AGI": 17,
+            "CON": 60,
+            "PER": 20,
+            "MAG": 17,
+            "CHA": 36
+          },
+          "personalities": [
+            "嗜血成性"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_409_1",
+            "sk_403_4",
+            "sk_406_3"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "assassin_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 25,
+            "AGI": 53,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "破釜沉舟"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_419_4",
+            "sk_402_5"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rank": 13,
+      "id": "arena_f2_r13_g6_16",
+      "name": "#13 法砲陣（法坦／刺客／法坦／戰刃／砲法）",
+      "macro": "法砲陣",
+      "scoreRate": 36.7,
+      "winRate": 34.7,
+      "drawRate": 4,
+      "pveFitness": 91.5,
+      "gearTier": 2,
+      "squadPolicy": "protect_core",
+      "squadTempo": "turtle",
+      "members": [
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 47,
+            "CHA": 22
+          },
+          "personalities": [
+            "後勤專家"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_403_2",
+            "sk_409_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "phantom_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 26,
+            "AGI": 54,
+            "CON": 23,
+            "PER": 44,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "步履沉重"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_401_2",
+            "sk_416_1"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        },
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 18,
+            "AGI": 18,
+            "CON": 48,
+            "PER": 20,
+            "MAG": 48,
+            "CHA": 23
+          },
+          "personalities": [
+            "巋然不動"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_416_2",
+            "sk_406_1",
+            "sk_412_3"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "stats": {
+            "STR": 57,
+            "AGI": 33,
+            "CON": 38,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "高地獵手"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_418_1",
+            "sk_418_3",
+            "sk_415_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "砲法",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
+          "stats": {
+            "STR": 16,
+            "AGI": 24,
+            "CON": 24,
+            "PER": 32,
+            "MAG": 58,
+            "CHA": 26
+          },
+          "personalities": [
+            "乘勝追擊",
+            "死盯不放"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_411_4",
+            "sk_414_1",
+            "sk_413_3"
+          ],
+          "skillBranches": {}
+        }
+      ]
+    },
+    {
+      "rank": 14,
+      "id": "arena_f2_r14_g6_19",
+      "name": "#14 弓手高台（法坦／射手／遊俠／戰刃／刺客）",
+      "macro": "弓手高台",
+      "scoreRate": 28.7,
+      "winRate": 22.7,
+      "drawRate": 12,
+      "pveFitness": 91.1,
+      "gearTier": 2,
+      "squadPolicy": "protect_core",
+      "squadTempo": "turtle",
+      "members": [
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 47,
+            "CHA": 22
+          },
+          "personalities": [
+            "後勤專家"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_411_4",
+            "sk_409_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "hunter_bow",
+          "armorClass": "leather",
+          "behaviorMode": "snipe",
+          "stats": {
+            "STR": 26,
+            "AGI": 36,
+            "CON": 21,
+            "PER": 54,
+            "MAG": 16,
+            "CHA": 18
+          },
+          "personalities": [
+            "見義勇為"
+          ],
+          "keystones": [
+            "ks_per"
+          ],
+          "skillIds": [
+            "sk_412_3",
+            "sk_420_4",
+            "sk_415_4"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "遊俠",
+          "weaponType": "bow",
+          "subtypeId": "heavy_crossbow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 20,
+            "AGI": 38,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 28,
+            "CHA": 20
+          },
+          "personalities": [
+            "孤注一擲",
+            "臨危不亂"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_409_3",
+            "sk_416_2",
+            "sk_406_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "stats": {
+            "STR": 57,
+            "AGI": 33,
+            "CON": 38,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "單騎救主"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_418_1",
+            "sk_418_3",
+            "sk_415_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "assassin_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 25,
+            "AGI": 53,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "破釜沉舟"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_419_4",
+            "sk_402_5"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "rank": 15,
+      "id": "arena_f2_r15_g7_25",
+      "name": "#15 近戰突進（戰刃／刺客／法坦／法坦／重坦）",
+      "macro": "近戰突進",
+      "scoreRate": 28.7,
+      "winRate": 20,
+      "drawRate": 17.3,
+      "pveFitness": 91,
+      "gearTier": 2,
+      "squadPolicy": "protect_core",
+      "squadTempo": "turtle",
+      "members": [
+        {
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "stats": {
+            "STR": 56,
+            "AGI": 32,
+            "CON": 37,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "孤注一擲",
+            "步履沉重"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_413_2",
+            "sk_406_5",
+            "sk_418_4"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "phantom_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 26,
+            "AGI": 54,
+            "CON": 23,
+            "PER": 44,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "步履沉重"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_401_2",
+            "sk_416_1"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        },
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 18,
+            "AGI": 18,
+            "CON": 48,
+            "PER": 20,
+            "MAG": 48,
+            "CHA": 23
+          },
+          "personalities": [
+            "巋然不動"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_416_2",
+            "sk_406_1",
+            "sk_414_3"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "battlemage_staff",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 47,
+            "CHA": 22
+          },
+          "personalities": [
+            "謹慎游擊",
+            "天縱奇才"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_402_3",
+            "sk_413_2",
+            "sk_410_1"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        },
+        {
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "blade_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "stats": {
+            "STR": 28,
+            "AGI": 17,
+            "CON": 58,
+            "PER": 19,
+            "MAG": 17,
+            "CHA": 35
+          },
+          "personalities": [
+            "以小博大"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_417_2",
+            "sk_408_1",
+            "sk_412_2"
+          ],
+          "skillBranches": {}
+        }
+      ]
+    },
+    {
+      "rank": 16,
+      "id": "arena_f2_r16_g2_37",
+      "name": "#16 弓手高台（刺客／聖補／遊俠／遊俠／法坦）",
+      "macro": "弓手高台",
+      "scoreRate": 6.7,
+      "winRate": 5.3,
+      "drawRate": 2.7,
+      "pveFitness": 91,
+      "gearTier": 2,
+      "squadPolicy": "balanced",
+      "squadTempo": "steady",
+      "members": [
+        {
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "shadow_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "stats": {
+            "STR": 25,
+            "AGI": 53,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "步履沉重"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_416_1",
+            "sk_409_4",
+            "sk_417_4"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "stats": {
+            "STR": 15,
+            "AGI": 20,
+            "CON": 35,
+            "PER": 20,
+            "MAG": 30,
+            "CHA": 56
+          },
+          "personalities": [
+            "銅牆鐵壁"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_405_3",
+            "sk_408_1",
+            "sk_411_3"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "遊俠",
+          "weaponType": "bow",
+          "subtypeId": "arcane_bow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 20,
+            "AGI": 37,
+            "CON": 22,
+            "PER": 42,
+            "MAG": 27,
+            "CHA": 20
+          },
+          "personalities": [
+            "高地獵手"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_402_2",
+            "sk_406_5",
+            "sk_410_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "遊俠",
+          "weaponType": "bow",
+          "subtypeId": "scout_bow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 20,
+            "AGI": 38,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 28,
+            "CHA": 20
+          },
+          "personalities": [
+            "乘勝追擊"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_415_1",
+            "sk_411_1",
+            "sk_411_3"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "battlemage_staff",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 47,
+            "CHA": 22
+          },
+          "personalities": [
+            "以小博大"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_405_3",
+            "sk_409_4",
+            "sk_402_3"
+          ],
+          "skillBranches": {}
+        }
+      ]
+    }
+  ]
+}

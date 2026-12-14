@@ -6,6 +6,7 @@
  * Scene 4: Live 15x13 Hex Auto-Battle (Physical Motion, Gambit Editor, Persistent HP/MP, Telemetry)
  */
 import { BattleSession } from './combat_engine.js';
+import { encodeArenaShareCode, decodeAndValidateShareCode } from './arena_share.js';
 import {
   ARMOR_CLASSES,
   EQUIP_SLOTS,
@@ -57,6 +58,7 @@ import {
   isSelfBuffSkill,
   refreshHeroStats,
   respecEvPoints,
+  rollAndApplyMonsterVariant,
 } from './formulas.js';
 import {
   buildHexMap,
@@ -108,9 +110,23 @@ const NORMAL_ENCOUNTERS_MID = [
   { mapId: 'f1_02_twin_trails', enemies: [['v1_knight_boar', 10, 5], ['mon_boar', 10, 8], ['v1_mage_cat', 11, 3], ['v1_rogue_cat_girl', 11, 9], ['mon_axolotl', 12, 6]] },
   { mapId: 'f1_03_creek_hill', enemies: [['v1_knight_boar', 10, 4], ['enemy_oathwood_pup', 10, 7], ['v1_mage_cat', 11, 2], ['v1_rogue_cat_girl', 11, 10], ['mon_cat', 11, 6]] },
 ];
+const F1_ELITE_FLEX_POOL = ['mon_boar', 'mon_cat', 'enemy_oathwood_pup', 'v1_mage_cat', 'v1_rogue_cat_girl'];
+const F2_ELITE_FLEX_POOL = ['bar_dog', 'blood_chihuahua', 'longtail_dog', 'glass_cat', 'v1_mage_cat', 'v1_rogue_cat_girl'];
+function buildEliteEncounter(baseEnc, floor) {
+  const pool = floor === 2 ? F2_ELITE_FLEX_POOL : F1_ELITE_FLEX_POOL;
+  const pickRand = () => pool[Math.floor(Math.random() * pool.length)];
+  const fixed = baseEnc.fixedEnemies || baseEnc.enemies;
+  const flexCoords = baseEnc.flexCoords || [];
+  return {
+    ...baseEnc,
+    enemies: [...fixed, ...flexCoords.map(([c, r]) => [pickRand(), c, r])],
+  };
+}
+
 const ELITE_ENCOUNTER = {
   mapId: 'f1_03_creek_hill',
-  enemies: [['scissor_hand', 10, 6], ['v1_knight_boar', 10, 3], ['v1_mage_cat', 11, 9], ['v1_rogue_cat_girl', 11, 4]],
+  fixedEnemies: [['scissor_hand', 10, 6], ['v1_knight_boar', 10, 3], ['mon_axolotl', 12, 6]],
+  flexCoords: [[11, 2], [11, 9]],
 };
 const BOSS_ENCOUNTER = {
   mapId: 'f1_boss_oathwood_den',
@@ -128,9 +144,11 @@ const F2_NORMAL_ENCOUNTERS = [
 ];
 const F2_ELITE_ENCOUNTERS = [
   { name: '五條狗巡邏隊', mapId: 'f2_01_intrusion_road', ePolicy: 'focus_dps', eTempo: 'steady',
-    enemies: [['gojo_dog', 11, 6], ['construction_axolotl', 10, 4], ['longtail_dog', 10, 8], ['glass_cat', 12, 3], ['human_cat_wulala', 12, 9]] },
+    fixedEnemies: [['gojo_dog', 11, 6], ['construction_axolotl', 10, 4], ['human_cat_wulala', 12, 9]],
+    flexCoords: [[10, 8], [12, 3]] },
   { name: '橘虎龍突擊隊', mapId: 'f2_01_intrusion_road', ePolicy: 'focus_support', eTempo: 'push',
-    enemies: [['orange_tiger_dragon', 10, 6], ['bar_dog', 10, 3], ['blood_chihuahua', 11, 9], ['longtail_dog', 11, 4], ['human_cat_wulala', 12, 6]] },
+    fixedEnemies: [['orange_tiger_dragon', 10, 6], ['construction_axolotl', 10, 3], ['human_cat_wulala', 12, 6]],
+    flexCoords: [[11, 9], [11, 4]] },
 ];
 const F2_BOSS_ENCOUNTERS = [
   { id: 'boss_pig_duke', label: '豬公爵', mapId: 'f2_02_duke_march', ePolicy: 'focus_dps', eTempo: 'steady',
@@ -443,7 +461,7 @@ function renderTavern() {
       return `<div class="stat-cell"><span>${k} ${h.baseStats[k]}</span><span class="${g.cls}">${g.grade}</span></div>`;
     }).join('');
     const persTags = h.personalities
-      .map(p => `<span class="pers-tag ${p.rare ? 'rare' : ''}" style="cursor:help;" data-skill-tip="${(`【${p.name}】\n${p.desc || ''}`).replace(/"/g, '&quot;')}">${p.name}</span>`)
+      .map(p => `<span class="pers-tag ${persTagClass(p)}" style="cursor:help;" data-skill-tip="${(`【${p.name}】\n${p.desc || ''}`).replace(/"/g, '&quot;')}">${p.name}</span>`)
       .join('');
     const skillTags = h.skills
       .map(s => `<span class="skill-tag" data-skill-tip="${formatSkillTooltip(s).replace(/"/g, '&quot;')}">${s.name}</span>`)
@@ -802,7 +820,7 @@ function renderRosterModal() {
       return `<span>${k}:${tot}${ev > 0 ? `<b style="color:#2d6a2e;">(+${ev})</b>` : ''}${canPlus ? `<button class="roster-rename-btn btn-ev-plus" data-hid="${h.id}" data-stat="${k}" style="margin-left:2px;padding:0 4px;">+</button>` : ''}</span>`;
     }).join(' ');
     const persTags = h.personalities
-      .map(p => `<span class="pers-tag ${p.rare ? 'rare' : ''}" style="cursor:help;" data-skill-tip="${(`【${p.name}】\n${p.desc || ''}`).replace(/"/g, '&quot;')}">${p.name}</span>`)
+      .map(p => `<span class="pers-tag ${persTagClass(p)}" style="cursor:help;" data-skill-tip="${(`【${p.name}】\n${p.desc || ''}`).replace(/"/g, '&quot;')}">${p.name}</span>`)
       .join('');
     const skTags = h.skills
       .map(s => `<span class="skill-tag" data-skill-tip="${formatSkillTooltip(s).replace(/"/g, '&quot;')}">${s.name}</span>`)
@@ -1673,6 +1691,7 @@ function startNewFloorRun(floorNum = 1, keepBag = false) {
     if (!keepBag) {
       h.hp = h.derived.max_hp;
       h.curMp = h.derived.max_mp;
+      h.wasReserveLastBattle = false;
     } else {
       h.hp = Math.min(h.derived.max_hp, h.hp + Math.round(h.derived.max_hp * 0.30));
       h.curMp = Math.min(h.derived.max_mp, h.curMp + Math.round(h.derived.max_mp * 0.40));
@@ -2582,7 +2601,8 @@ function renderGambitEditor() {
       const pName = typeof p === 'string' ? p : (p?.name || '');
       const pObj = typeof p === 'string' ? PERSONALITIES.find(x => x.name === p) : p;
       const tip = (pObj?.desc || '').replace(/"/g, '&quot;');
-      return pName ? `<span class="gambit-mini-tag" title="${tip}">${pName}</span>` : '';
+      const cls = persTagClass(pObj);
+      return pName ? `<span class="gambit-mini-tag ${cls}" title="${tip}">${pName}</span>` : '';
     }).join('');
     const ksTags = (h.keystones || []).map(kid => {
       const kObj = CORE_KEYSTONES.find(x => x.id === kid);
@@ -2630,7 +2650,7 @@ function renderGambitEditor() {
     .join('');
   const discOpts = SURVIVAL_DISCIPLINES.map(d => `<option value="${d.id}" ${h.survivalDiscipline === d.id ? 'selected' : ''}>${d.label}</option>`).join('');
   const idleOpts = IDLE_ACTIONS.map(a => `<option value="${a.id}" ${h.idleAction === a.id ? 'selected' : ''}>${a.label}</option>`).join('');
-  const flagsHtml = TACTIC_FLAGS.map(f => `
+  const flagsHtml = TACTIC_FLAGS.filter(f => f.id !== 'dodge_lethal_zone').map(f => `
     <label style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;background:#efe6d2;padding:3px 7px;border-radius:4px;border:1px solid #c5b08a;" title="${f.desc}">
       <input type="checkbox" class="g-flag" data-flag="${f.id}" ${h.tacticFlags[f.id] ? 'checked' : ''} />
       ${f.label}
@@ -2682,18 +2702,12 @@ function renderGambitEditor() {
       <span style="font-weight:bold;color:#5c3a16;font-size:12px;white-space:nowrap;margin-left:4px;">進退節奏：</span>
       <select id="squadTempoSel" class="pixel-select" style="flex:1;min-width:0;background:#f8f2e4;color:#2b2118;border-color:#9c7d54;font-size:12px;padding:4px 6px;">${tempoOpts}</select>
     </div>
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-        <b>走位傾向：</b>
-        <select id="gambitModeSel" class="pixel-select" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;">${modeOpts}</select>
-        <button id="btnApplyModePreset" class="pixel-btn sm" title="依目前走位傾向自動套用建議 Gambit、紀律、空檔與開關">✨ 套用模式預設</button>
-      </div>
-    </div>
-    <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:6px; font-size:12px;">
-      <span><b>生存紀律：</b></span>
-      <select id="gambitDiscSel" class="pixel-select" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;font-size:12px;">${discOpts}</select>
-      <span><b>空檔行為：</b></span>
-      <select id="gambitIdleSel" class="pixel-select" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;font-size:12px;">${idleOpts}</select>
+    <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px; font-size:12px;">
+      <b>走位傾向：</b>
+      <select id="gambitModeSel" class="pixel-select" style="background:#f8f2e4;color:#2b2118;border-color:#9c7d54;font-size:12px;">${modeOpts}</select>
+      <button id="btnApplyModePreset" class="pixel-btn sm" title="依目前走位傾向自動套用建議 Gambit、空檔與開關">✨ 套用預設</button>
+      <span style="margin-left:4px;"><b>空檔行為：</b></span>
+      <select id="gambitIdleSel" class="pixel-select" style="flex:1;min-width:140px;background:#f8f2e4;color:#2b2118;border-color:#9c7d54;font-size:12px;">${idleOpts}</select>
     </div>
     <details style="margin:6px 0 4px 0;background:#f5eedc;border:1px dashed #bfa67e;border-radius:5px;padding:4px 8px;">
       <summary style="cursor:pointer;font-size:11.5px;color:#5c3a16;font-weight:bold;">▸ 進階戰術開關（已依走位傾向自動套用，可展開微調）</summary>
@@ -2721,7 +2735,7 @@ function renderGambitEditor() {
     syncLiveBattleGambits(h);
     renderGambitEditor();
   });
-  document.getElementById('gambitDiscSel').addEventListener('change', e => {
+  document.getElementById('gambitDiscSel')?.addEventListener('change', e => {
     h.survivalDiscipline = e.target.value;
     syncLiveBattleGambits(h);
   });
@@ -2900,6 +2914,17 @@ function rollMonsterStats(baseStats, isBoss = false) {
   return out;
 }
 
+function hasHeroPersonality(h, name) {
+  return (h?.personalities || []).some(p => (typeof p === 'string' ? p : p?.name) === name);
+}
+
+function persTagClass(p) {
+  if (!p) return '';
+  if (p.tier === 'red' || p.negative) return 'red';
+  if (p.rare || p.tier === 'gold') return 'rare';
+  return '';
+}
+
 function rollMonsterPersonalities(fixedNames = [], isBoss = false, isElite = false) {
   const result = [];
   const used = new Set();
@@ -2910,13 +2935,13 @@ function rollMonsterPersonalities(fixedNames = [], isBoss = false, isElite = fal
       used.add(n);
     }
   }
-  const normalPool = PERSONALITIES.filter(p => !p.rare && !used.has(p.name));
-  if (Math.random() < 0.008) {
-    const chosen = PERSONALITIES.find(p => p.id === 'chosen');
-    if (chosen && !used.has(chosen.name)) {
-      result.push({ ...chosen });
-      used.add(chosen.name);
-    }
+  const normalPool = PERSONALITIES.filter(p => !p.rare && !p.playerOnly && !used.has(p.name));
+  const sharedGoldPool = PERSONALITIES.filter(p => p.rare && !p.playerOnly && !used.has(p.name));
+  const goldChance = (isBoss || isElite) ? 0.015 : 0.005;
+  if (sharedGoldPool.length > 0 && Math.random() < goldChance) {
+    const pickGold = sharedGoldPool[Math.floor(Math.random() * sharedGoldPool.length)];
+    result.push({ ...pickGold });
+    used.add(pickGold.name);
   }
   if (normalPool.length > 0 && result.length < (isBoss || isElite ? 2 : 1)) {
     const pick = normalPool[Math.floor(Math.random() * normalPool.length)];
@@ -2928,9 +2953,11 @@ function rollMonsterPersonalities(fixedNames = [], isBoss = false, isElite = fal
 function makeEnemyFromDb(mid, col, row, idx) {
   const m = monsterDb[mid];
   const isBoss = !!m.is_boss;
-  const isElite = mid.startsWith('elite_') || mid === 'scissor_hand';
+  const isElite = !!m.is_elite || mid.startsWith('elite_') || mid === 'scissor_hand' || mid === 'gojo_dog' || mid === 'orange_tiger_dragon';
   const rolledStats = rollMonsterStats(m.stats, isBoss);
-  const derived = computeCombatStats(rolledStats);
+  const { variant, stats: varStats, derived, behaviorMode } = rollAndApplyMonsterVariant(
+    rolledStats, mid, m.behavior_mode || 'vanguard', currentFloor, isBoss
+  );
   return {
     id: `e_${idx}_${mid}`,
     name: m.name,
@@ -2946,10 +2973,12 @@ function makeEnemyFromDb(mid, col, row, idx) {
     boss: isBoss,
     elite: isElite,
     sprite: m.sprite,
-    baseStats: rolledStats,
+    baseStats: varStats,
     derived,
+    variant,
+    race_trait: m.race_trait || '',
     personalities: rollMonsterPersonalities(m.personalities || [], isBoss, isElite),
-    behaviorMode: m.behavior_mode || 'vanguard',
+    behaviorMode,
     skills: m.skills || [],
   };
 }
@@ -2963,34 +2992,40 @@ async function startNodeBattle(node) {
 
   let enc;
   let customEnemies = null;
-  if (node.type === 'ghost' && node.ghostSquad) {
-    enc = { mapId: 'f1_01_forest_clearing', enemies: [] };
-    const ghostCoords = [
-      { col: 10, row: 4 },
-      { col: 10, row: 8 },
-      { col: 11, row: 2 },
-      { col: 11, row: 6 },
-      { col: 11, row: 10 },
-    ];
+  const isArenaBattle = node.type === 'arena';
+  const isSquadPvp = (node.type === 'ghost' || isArenaBattle) && node.ghostSquad;
+  if (isSquadPvp) {
+    const pvpMapId = node.mapId || 'map_campfire_rest';
+    enc = { mapId: pvpMapId, enemies: [] };
     customEnemies = node.ghostSquad.members.map((m, i) => {
       const wt = m.weaponType || 'greatsword';
       const ac = m.armorClass || 'leather';
-      const gTier = node.ghostSquad.gearTier || 0;
-      const eqMap = makeStarterEquipment(wt, ac);
-      if (gTier >= 1) {
-        eqMap.weapon = forgeEquipment({ slot: 'weapon', tier: gTier, weaponType: wt });
+      const gTier = node.ghostSquad.gearTier ?? (isArenaBattle ? 2 : 0);
+      const eqMap = m.equipment && Object.keys(m.equipment).length > 0
+        ? m.equipment
+        : makeStarterEquipment(wt, ac);
+      if (!m.equipment && gTier >= 1) {
+        eqMap.weapon = forgeEquipment({ slot: 'weapon', tier: gTier, weaponType: wt, subtypeId: m.subtypeId || null });
         eqMap.armor = forgeEquipment({ slot: 'armor', tier: gTier, armorClass: ac });
+        if (isArenaBattle) {
+          eqMap.helmet = forgeEquipment({ slot: 'helmet', tier: gTier, armorClass: ac });
+          eqMap.boots = forgeEquipment({ slot: 'boots', tier: gTier, armorClass: ac });
+          eqMap.accessory = forgeEquipment({ slot: 'accessory', tier: gTier });
+        }
       }
       const effStats = { ...m.stats };
       const extraDer = {};
       for (const eq of Object.values(eqMap)) {
         if (!eq) continue;
         if (eq.baseStat) effStats[eq.baseStat.key] = Math.min(150, (effStats[eq.baseStat.key] || 0) + eq.baseStat.val);
+        if (eq.secondaryBaseStat) effStats[eq.secondaryBaseStat.key] = Math.min(150, (effStats[eq.secondaryBaseStat.key] || 0) + eq.secondaryBaseStat.val);
         for (const [dk, dv] of Object.entries(eq.derivedBonuses || {})) extraDer[dk] = (extraDer[dk] || 0) + dv;
       }
       const derived = computeCombatStats(effStats);
       for (const [dk, dv] of Object.entries(extraDer)) {
-        if (typeof derived[dk] === 'number') derived[dk] = dk.includes('pct') || dk === 'crit_rate' ? Number((derived[dk] + dv).toFixed(1)) : Math.round(derived[dk] + dv);
+        const base = typeof derived[dk] === 'number' ? derived[dk] : 0;
+        const isPct = dk.includes('pct') || dk === 'crit_rate' || dk === 'crit_dmg' || dk === 'universal_crit_dmg' || dk === 'status_res';
+        derived[dk] = isPct ? Number((base + dv).toFixed(1)) : Math.round(base + dv);
       }
       if (wt === 'shield_sword') derived.block_pct = Number(Math.min(80, derived.block_pct + 8).toFixed(1));
       let skills = (m.skillIds || [])
@@ -3010,32 +3045,38 @@ async function startNodeBattle(node) {
       const ghostSprite = renderPaperDollDataUrl(ghostApp);
       const cloakSprite = renderCloakedSilhouetteDataUrl();
       preloadSprite(ghostSprite);
+      const persObjs = Array.isArray(m.personalities) && m.personalities.length > 0
+        ? m.personalities.map(n => typeof n === 'string' ? (PERSONALITIES.find(p => p.name === n) || { name: n }) : n)
+        : [{ name: isArenaBattle ? '競技場好手' : '陌生冒險家', desc: `來自「${node.ghostSquad.name || node.ghostSquad.archetype || '其他公會'}」的隊員` }];
       return {
-        id: `g_${i}_${node.ghostSquad.id}`,
-        name: '陌生冒險家',
+        id: `g_${i}_${node.ghostSquad.id || 'pvp'}`,
+        name: isArenaBattle ? (m.name || m.role || `選手${i + 1}`) : '陌生冒險家',
         faction: 'enemy',
-        col: ghostCoords[i].col,
-        row: ghostCoords[i].row,
-        coord: offsetToCube(ghostCoords[i].col, ghostCoords[i].row),
+        col: 10,
+        row: 4 + i,
+        coord: offsetToCube(10, 4 + i),
         facing: 3,
         hp: derived.max_hp,
         maxHp: derived.max_hp,
         curMp: derived.max_mp,
         movePoints: derived.move_points,
         boss: false,
-        cloaked: true,
+        cloaked: !isArenaBattle,
         realSprite: ghostSprite,
         appearance: ghostApp,
         equipment: eqMap,
-        sprite: cloakSprite,
+        sprite: isArenaBattle ? ghostSprite : cloakSprite,
         baseStats: m.stats,
+        derivedBase: computeCombatStats(m.stats),
+        effectiveStats: effStats,
         derived,
-        personalities: [{ name: '陌生冒險家', desc: `來自「${node.ghostSquad.archetype || '其他公會'}」的探索隊員` }],
+        personalities: persObjs,
         behaviorMode: m.behaviorMode || 'vanguard',
         survivalDiscipline: m.survivalDiscipline || 'tactical',
         idleAction: m.idleAction || 'basic_attack',
         keystones: Array.isArray(m.keystones) ? m.keystones : [],
-        gambits: Array.isArray(m.gambits) && m.gambits.length > 0 ? m.gambits : buildDefaultGambits(skills),
+        skillBranches: m.skillBranches || {},
+        gambits: Array.isArray(m.gambits) && m.gambits.length > 0 ? m.gambits : buildBehaviorPresetGambits(skills, m.behaviorMode || 'vanguard'),
         skills,
       };
     });
@@ -3075,14 +3116,15 @@ async function startNodeBattle(node) {
     };
   } else if (node.type === 'f2_duke_patrol') {
     const pick = F2_ELITE_ENCOUNTERS[Math.floor(Math.random() * F2_ELITE_ENCOUNTERS.length)];
-    enc = { ...pick, patrolReinforce: true };
+    enc = { ...buildEliteEncounter(pick, 2), patrolReinforce: true };
   } else if (node.type === 'f2_rogue_construction') {
     enc = { mapId: 'f2_01_intrusion_road', ePolicy: 'focus_fighter', eTempo: 'steady',
       enemies: [['construction_axolotl', 10, 4], ['construction_axolotl', 10, 8], ['bar_dog', 11, 3], ['bar_dog', 11, 9], ['longtail_dog', 11, 6]] };
   } else if (node.type === 'boss') {
     enc = currentFloor === 2 ? (currentFloorBoss || F2_BOSS_ENCOUNTERS[0]) : BOSS_ENCOUNTER;
   } else if (node.type === 'elite') {
-    enc = currentFloor === 2 ? F2_ELITE_ENCOUNTERS[Math.floor(Math.random() * F2_ELITE_ENCOUNTERS.length)] : ELITE_ENCOUNTER;
+    const rawElite = currentFloor === 2 ? F2_ELITE_ENCOUNTERS[Math.floor(Math.random() * F2_ELITE_ENCOUNTERS.length)] : ELITE_ENCOUNTER;
+    enc = buildEliteEncounter(rawElite, currentFloor);
   } else {
     if (currentFloor === 2) {
       enc = F2_NORMAL_ENCOUNTERS[Math.floor(Math.random() * F2_NORMAL_ENCOUNTERS.length)];
@@ -3106,31 +3148,75 @@ async function startNodeBattle(node) {
     else if (enc.mapId === 'f2_02_duke_march') stageBgEl.classList.add('bg-f2-duke');
     else if (enc.mapId === 'f2_03_rapid_shallows') stageBgEl.classList.add('bg-f2-shallows');
   }
-  const res = await fetch(`data/maps/${mapFolder}/${enc.mapId}.json`);
+  const mapUrl = (enc.mapId === 'map_campfire_rest' || enc.mapId.startsWith('map_arena_'))
+    ? `data/maps/${enc.mapId}.json`
+    : `data/maps/${mapFolder}/${enc.mapId}.json`;
+  const res = await fetch(mapUrl);
   const baseData = await res.json();
   const baseMap = buildHexMap(baseData);
   currentMap = node.type === 'boss' || node.type === 'crystal_frog' ? baseMap : mutateHexMap(baseMap, Date.now() & 65535);
 
-  const allyCoords = [
-    { col: 3, row: 4 },
-    { col: 3, row: 8 },
-    { col: 2, row: 2 },
-    { col: 2, row: 6 },
-    { col: 2, row: 10 },
-  ];
-  const allies = playerSquad.map((h, i) => ({
-    ...h,
-    col: allyCoords[i].col,
-    row: allyCoords[i].row,
-    coord: offsetToCube(allyCoords[i].col, allyCoords[i].row),
-    facing: 0,
-    hp: h.hp,
-    curMp: h.curMp,
-  }));
+  let allyCoords;
+  if (isSquadPvp) {
+    const sp = currentMap?.arena_spawns;
+    const leftFront = sp?.left_front || [[5, 6], [5, 5], [5, 7], [5, 4], [5, 8]];
+    const leftBack = sp?.left_back || [[4, 6], [4, 5], [4, 7], [4, 4], [4, 8]];
+    const rightFront = sp?.right_front || [[9, 6], [9, 5], [9, 7], [9, 4], [9, 8]];
+    const rightBack = sp?.right_back || [[10, 6], [10, 5], [10, 7], [10, 4], [10, 8]];
+    let lfIdx = 0, lbIdx = 0;
+    allyCoords = playerSquad.map(h => {
+      const wt = h.equipment?.weapon?.weaponType || h.appearance?.weaponType;
+      const isBack = wt === 'staff' || wt === 'bow' || h.behaviorMode === 'snipe' || h.behaviorMode === 'support';
+      const [col, row] = isBack ? (leftBack[lbIdx++] || leftFront[lfIdx++]) : (leftFront[lfIdx++] || leftBack[lbIdx++]);
+      return { col, row };
+    });
+    if (customEnemies) {
+      let rfIdx = 0, rbIdx = 0;
+      for (const ce of customEnemies) {
+        const wt = ce.equipment?.weapon?.weaponType || ce.appearance?.weaponType;
+        const isBack = wt === 'staff' || wt === 'bow' || ce.behaviorMode === 'snipe' || ce.behaviorMode === 'support';
+        const [col, row] = isBack ? (rightBack[rbIdx++] || rightFront[rfIdx++]) : (rightFront[rfIdx++] || rightBack[rbIdx++]);
+        ce.col = col; ce.row = row; ce.coord = offsetToCube(col, row);
+      }
+    }
+  } else {
+    allyCoords = [
+      { col: 3, row: 4 },
+      { col: 3, row: 8 },
+      { col: 2, row: 2 },
+      { col: 2, row: 6 },
+      { col: 2, row: 10 },
+    ];
+  }
+  const allies = playerSquad.map((h, i) => {
+    const u = {
+      ...h,
+      col: allyCoords[i].col,
+      row: allyCoords[i].row,
+      coord: offsetToCube(allyCoords[i].col, allyCoords[i].row),
+      facing: 0,
+      hp: isArenaBattle ? h.derived.max_hp : h.hp,
+      curMp: isArenaBattle ? h.derived.max_mp : h.curMp,
+    };
+    // 01. 【最佳第六人】: 若上一場戰鬥處於後備席，本場全六維有效素質 +5%（上限 150）
+    if (h.wasReserveLastBattle && hasHeroPersonality(h, '最佳第六人')) {
+      const hpRatio = h.derived?.max_hp > 0 ? (h.hp / h.derived.max_hp) : 1;
+      const mpRatio = h.derived?.max_mp > 0 ? (h.curMp / h.derived.max_mp) : 1;
+      u._sixthManActive = true;
+      u.appearance = null; // 避免重繪紙娃娃，保留既有 sprite
+      refreshHeroStats(u, false);
+      u.appearance = h.appearance;
+      u.sprite = h.sprite;
+      u.hp = Math.min(u.derived.max_hp, Math.max(1, Math.round(u.derived.max_hp * hpRatio)));
+      u.curMp = Math.min(u.derived.max_mp, Math.round(u.derived.max_mp * mpRatio));
+    }
+    return u;
+  });
   const enemies = customEnemies || enc.enemies.map(([mid, col, row], i) => makeEnemyFromDb(mid, col, row, i));
   for (const u of [...allies, ...enemies]) preloadSprite(u.sprite);
 
   const opts = {
+    floor: currentFloor,
     stageLabel: `第 ${currentFloor} 層・第 ${node.col + 1} 階（${node.label}）`,
     nodeType: node.type,
     allyFirstStrike: runBag.nextBattleFirstStrike,
@@ -3161,8 +3247,8 @@ async function startNodeBattle(node) {
     ...opts,
     allySquadPolicy: squadTacticsConfig.policy,
     allySquadTempo: squadTacticsConfig.tempo,
-    enemySquadPolicy: node.type === 'ghost' ? node.ghostSquad?.squadPolicy : enc.ePolicy,
-    enemySquadTempo: node.type === 'ghost' ? node.ghostSquad?.squadTempo : enc.eTempo,
+    enemySquadPolicy: isSquadPvp ? node.ghostSquad?.squadPolicy : enc.ePolicy,
+    enemySquadTempo: isSquadPvp ? node.ghostSquad?.squadTempo : enc.eTempo,
   });
   selectedUnitId = allies[0]?.id || null;
   initVisualStates();
@@ -3620,16 +3706,19 @@ function updateBattleAndAnimations() {
 
 function onBattleFinished() {
   stopBattleLoop();
-  // Persist surviving HP & MP back to playerSquad (#7)
-  for (const h of playerSquad) {
-    const bu = battle.getUnit(h.id);
-    if (!bu) continue;
-    if (battle.winner === 'ally') {
-      h.hp = bu.alive ? bu.hp : Math.max(1, Math.round(h.derived.max_hp * 0.15));
-      h.curMp = bu.curMp;
-    } else {
-      h.hp = bu.hp;
-      h.curMp = bu.curMp;
+  const isArena = activeNode?.type === 'arena';
+  // Strict expedition isolation: Arena battles never mutate playerSquad HP/MP, bag, growth, or tavern counter
+  if (!isArena) {
+    for (const h of playerSquad) {
+      const bu = battle.getUnit(h.id);
+      if (!bu) continue;
+      if (battle.winner === 'ally') {
+        h.hp = bu.alive ? bu.hp : Math.max(1, Math.round(h.derived.max_hp * 0.15));
+        h.curMp = bu.curMp;
+      } else {
+        h.hp = bu.hp;
+        h.curMp = bu.curMp;
+      }
     }
   }
 
@@ -3651,10 +3740,12 @@ function onBattleFinished() {
   let matGain = 0;
   let growthGain = 0;
   const growthSummary = [];
-  if (battle.winner === 'ally' && !activeNode?.isLocalGhostTest) {
+  if (battle.winner === 'ally' && !activeNode?.isLocalGhostTest && !isArena) {
     recordTavernStageProgress(1);
     const baseGain = activeNode.type === 'boss' ? 35 : activeNode.type === 'double_pack' ? 32 : activeNode.type === 'crystal_frog' ? 25 : activeNode.type === 'ghost' ? 22 : activeNode.type === 'elite' ? 16 : 8;
-    matGain = Math.round(baseGain * (1 + (runBag.materialBonusPct || 0) / 100));
+    const hasLogistics = [...playerSquad, ...reserveSquad].some(h => hasHeroPersonality(h, '後勤專家'));
+    const logisticsMult = hasLogistics ? 1.12 : 1;
+    matGain = Math.round(baseGain * (1 + (runBag.materialBonusPct || 0) / 100) * logisticsMult);
     runBag.materials += matGain;
     document.getElementById('battleMatBadge').textContent = `📦 材料：${runBag.materials}`;
 
@@ -3685,6 +3776,12 @@ function onBattleFinished() {
     if (benchRecovered.length > 0) {
       growthSummary.push(`🪑後備輪休回血魔5%(${benchRecovered.join('、')})`);
     }
+    if (hasLogistics) {
+      growthSummary.push('📦後勤專家材料+12%');
+    }
+    // 追蹤上一場是否位於後備席（供 01.【最佳第六人】使用）
+    for (const h of playerSquad) h.wasReserveLastBattle = false;
+    for (const rh of reserveSquad) rh.wasReserveLastBattle = true;
     saveGameProgress();
   }
 
@@ -3781,7 +3878,26 @@ function showPostBattleModal(report, matGain, growthSummary = []) {
   }
 
   const actionsEl = document.getElementById('resActions');
-  if (activeNode?.isLocalGhostTest) {
+  if (activeNode?.type === 'arena') {
+    document.getElementById('resTitle').textContent = isDraw
+      ? '⏳ 競技場切磋平局！'
+      : (isWin ? '🏆 競技場切磋勝利！' : '⚔️ 競技場切磋惜敗');
+    document.getElementById('resSubtitle').textContent =
+      `對手：${activeNode.ghostSquad?.name || '競技場隊伍'}（純切磋模式，已完全隔離爬塔血魔、行囊與進度）。`;
+    actionsEl.innerHTML = `
+      <button id="btnArenaRematch" class="pixel-btn">🔄 再戰一場</button>
+      <button id="btnArenaBackHub" class="pixel-btn gold">🏟️ 返回公會競技場 ▸</button>
+    `;
+    document.getElementById('btnArenaRematch').addEventListener('click', () => {
+      document.getElementById('resultModal').classList.remove('open');
+      startNodeBattle({ ...activeNode });
+    });
+    document.getElementById('btnArenaBackHub').addEventListener('click', () => {
+      document.getElementById('resultModal').classList.remove('open');
+      openTown('🏟️ 競技場切磋結束，全隊狀態完好無損。');
+      openArenaModal();
+    });
+  } else if (activeNode?.isLocalGhostTest) {
     actionsEl.innerHTML = `
       <button id="btnLocalGhostRetry" class="pixel-btn">🔄 再測一場（隨機匹配）</button>
       <button id="btnLocalGhostBackTown" class="pixel-btn gold">🏰 返回公會大廳 ▸</button>
@@ -3868,6 +3984,7 @@ function getExpeditionMaxPer() {
     let gear = 0;
     for (const eq of Object.values(h.equipment || {})) {
       if (eq?.baseStat?.key === 'PER') gear += eq.baseStat.val || 0;
+      if (eq?.secondaryBaseStat?.key === 'PER') gear += eq.secondaryBaseStat.val || 0;
     }
     best = Math.max(best, Math.min(150, base + gear));
   }
@@ -3902,7 +4019,7 @@ function formatUnitHoverTooltip(u) {
 
   // Enemy 5-Tier Deterministic Scouting (Δ_scout = Expedition Max PER - Enemy AGI; Insight Eye forces >= +55)
   const teamPer = getExpeditionMaxPer();
-  const enemyAgi = u.baseStats?.AGI || 15;
+  const enemyAgi = (u.baseStats?.AGI || 15) + (u.race_trait === '六眼術式感知' ? 15 : 0);
   const delta = runBag.activeBattleFullScout ? 99 : (teamPer - enemyAgi);
   const POLICY_MAP = { focus_fighter: '集火戰士', focus_support: '集火後勤', focus_dps: '集火DPS', max_damage: '傷害最大化' };
   const TEMPO_MAP = { push: '強攻', steady: '穩健', fortify: '固守' };
@@ -4840,7 +4957,7 @@ function renderCodexDynamicTab(tab) {
           • <b>單手劍盾【持盾守勢】</b>：基礎格擋率 +8%，格擋成功時回復自身 3% 失去生命（保底 +1）。<br/>
           • <b>長槍／戰戟【長柄刺擊】</b>：普攻與武器戰技近戰射程 +1（共 2 格），隔格攻擊不觸發近身反擊。<br/>
           • <b>雙匕／短刃【背刺穿隙】</b>：對敵方側背／正背攻擊時，額外無視目標 15% 物理防禦。<br/>
-          • <b>戰弓／輕弩【遠距狙心】</b>：攻擊距離 ≥ 4 格之目標時，暴擊率額外 +8%。<br/>
+          • <b>戰弓／輕弩【強弓勁弩】</b>：全距離物理攻擊依目標有效物防越低傷害越高，額外增傷 45% × (100 / (100 + 有效物防))²。<br/>
           • <b>法杖／魔導書【魔導共鳴】</b>：普攻為魔法傷害（不可物理格擋），且普攻命中時回復自身 3% 失去魔力（保底 +1）。
         </div>
       </div>
@@ -4931,5 +5048,156 @@ async function boot() {
     showScene('intro');
   }
 }
+
+// ================= GUILD ARENA (5 SYMMETRIC MAPS + RL TOP 16 + GHOST ROOM CODE) =================
+const ARENA_MAP_POOL = [
+  'map_campfire_rest',
+  'map_arena_twin_hills',
+  'map_arena_pillar_ruins',
+  'map_arena_shallow_bridges',
+  'map_arena_central_citadel',
+];
+let arenaTop16Cache = null;
+
+function pickArenaMapId() {
+  const sel = document.getElementById('arenaMapSelect')?.value || 'random';
+  if (sel !== 'random') return sel;
+  return ARENA_MAP_POOL[Math.floor(Math.random() * ARENA_MAP_POOL.length)];
+}
+
+function encodeMySquadRoomCode() {
+  const floor = Math.max(1, guildVault.maxUnlockedFloor || currentFloor || 2);
+  const maxTier = Math.max(0, ...playerSquad.flatMap(h => Object.values(h.equipment || {}).map(e => e?.tier || 0)));
+  return encodeArenaShareCode({
+    floor,
+    name: `好友公會小隊（${playerSquad.map(h => h.name).slice(0, 2).join('、')}等）`,
+    policy: squadTacticsConfig.policy,
+    tempo: squadTacticsConfig.tempo,
+    gearTier: maxTier,
+    members: playerSquad.map(h => ({
+      name: h.name,
+      role: h.name,
+      weaponType: h.equipment?.weapon?.weaponType || h.appearance?.weaponType || 'greatsword',
+      subtypeId: h.equipment?.weapon?.subtype || null,
+      armorClass: h.equipment?.armor?.armorClass || h.appearance?.armorType || 'leather',
+      behaviorMode: h.behaviorMode || 'vanguard',
+      stats: Object.fromEntries(STAT_KEYS.map(k => [k, (h.baseStats?.[k] || 15) + (h.evStats?.[k] || 0)])),
+      equipment: h.equipment || null,
+      personalities: (h.personalities || []).map(p => (typeof p === 'string' ? p : p.name)),
+      keystones: h.keystones || [],
+      skillIds: (h.skills || []).map(s => s.id),
+      skillBranches: h.skillBranches || {},
+      gambits: h.gambits || [],
+    })),
+  });
+}
+
+function decodeFriendRoomCode(rawCode) {
+  return decodeAndValidateShareCode(rawCode);
+}
+
+function launchArenaBattle(squadObj) {
+  if (playerSquad.length < 5) {
+    alert('請先於公會名冊編滿 5 名出戰主力再進入競技場！');
+    return;
+  }
+  document.getElementById('arenaModal')?.classList.remove('open');
+  const mapId = pickArenaMapId();
+  startNodeBattle({
+    id: `arena_${Date.now()}`,
+    col: 0,
+    type: 'arena',
+    mapId,
+    label: `🏟️ 競技場・${squadObj.name}`,
+    ghostSquad: squadObj,
+  });
+}
+
+async function openArenaModal() {
+  const modal = document.getElementById('arenaModal');
+  if (!modal) return;
+  modal.classList.add('open');
+  const grid = document.getElementById('arenaTop16Grid');
+  if (!arenaTop16Cache) {
+    grid.innerHTML = '<div style="padding:16px;color:#5e4932;">載入競技場 16 強隊伍中...</div>';
+    try {
+      const r = await fetch('data/arena/arena_top16_f2.json');
+      arenaTop16Cache = await r.json();
+    } catch (e) {
+      grid.innerHTML = `<div style="padding:16px;color:#a02b2b;">讀取競技場 16 強失敗：${e.message}</div>`;
+      return;
+    }
+  }
+  const list = arenaTop16Cache?.squads || [];
+  // Intentionally hide seed_rank (#1~#16) for immersion; display custom guildName or archetype title + best map
+  grid.innerHTML = list.map((sq, idx) => {
+    const displayTitle = (sq.guildName && sq.guildName.trim()) ? sq.guildName.trim() : `${sq.archetype}演武團`;
+    const bestMapLabel = sq.best_map_name ? `主場：${sq.best_map_name}` : '';
+    return `
+      <div style="background:#f8f0dc; border:1px solid #bba47d; border-radius:7px; padding:10px 12px; display:flex; flex-direction:column; gap:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <b style="font-size:13px; color:#2b2118;">🛡️ ${displayTitle}</b>
+          <span style="font-size:11px; color:#6b4e2e; background:#ece0c4; padding:2px 6px; border-radius:4px;">${sq.archetype} ｜ T${sq.gearTier}</span>
+        </div>
+        <div style="font-size:12px; color:#4a3824;">陣容：${sq.composition || ''}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:#6a543c;">
+          <span>${bestMapLabel}</span>
+          <button class="pixel-btn gold sm btn-challenge-top16" data-idx="${idx}">⚔️ 挑戰</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+  grid.querySelectorAll('.btn-challenge-top16').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sq = list[Number(btn.dataset.idx)];
+      if (!sq?.share_code) return;
+      try {
+        // Unified loader: 100% shared anti-tamper decoder with friend room codes
+        const loaded = decodeAndValidateShareCode(sq.share_code);
+        loaded.name = (sq.guildName && sq.guildName.trim()) ? sq.guildName.trim() : `${sq.archetype}演武團`;
+        launchArenaBattle(loaded);
+      } catch (err) {
+        alert(`隊伍載入校驗失敗：${err.message}`);
+      }
+    });
+  });
+}
+
+document.getElementById('btnTownArena')?.addEventListener('click', openArenaModal);
+document.getElementById('btnCloseArena')?.addEventListener('click', () => {
+  document.getElementById('arenaModal')?.classList.remove('open');
+});
+document.querySelectorAll('#arenaTabs .gambit-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('#arenaTabs .gambit-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const isTop = tab.dataset.tab === 'top16';
+    document.getElementById('arenaTabTop16').style.display = isTop ? 'block' : 'none';
+    document.getElementById('arenaTabRoomcode').style.display = isTop ? 'none' : 'block';
+  });
+});
+document.getElementById('btnCopyMyRoomCode')?.addEventListener('click', async () => {
+  if (playerSquad.length < 5) { alert('請先編滿 5 名主力！'); return; }
+  const code = encodeMySquadRoomCode();
+  const inp = document.getElementById('arenaMyRoomCode');
+  if (inp) inp.value = code;
+  try {
+    await navigator.clipboard.writeText(code);
+    document.getElementById('arenaRoomCodeMsg').textContent = '✅ 已複製你的 5 人幽靈房碼！傳給好友即可開打。';
+  } catch {
+    document.getElementById('arenaRoomCodeMsg').textContent = '✅ 已生成房碼，請手動複製上方文字。';
+  }
+});
+document.getElementById('btnFightFriendCode')?.addEventListener('click', () => {
+  const raw = document.getElementById('arenaFriendCodeInput')?.value || '';
+  const msgEl = document.getElementById('arenaRoomCodeMsg');
+  try {
+    const squad = decodeFriendRoomCode(raw);
+    msgEl.textContent = '';
+    launchArenaBattle(squad);
+  } catch (e) {
+    msgEl.textContent = `❌ ${e.message}`;
+  }
+});
 
 boot();

@@ -1,0 +1,33 @@
+{
+  "floor": 2,
+  "workers": 4,
+  "stage1_evolution": {
+    "population_size": 60,
+    "generations": 8,
+    "elite_keep": 12,
+    "stat_sum_range_per_unit": [165, 180],
+    "gear_tier_cap": 2,
+    "min_boss_winrate": 0.60,
+    "max_draw_rate": 0.10,
+    "fitness_weights": {
+      "winrate": 0.50,
+      "remaining_hp_pct": 0.30,
+      "speed_score": 0.20
+    }
+  },
+  "stage2_pool_selection": {
+    "target_pool_size": 16,
+    "max_same_archetype": 2,
+    "wildcard_weapons": ["dagger", "bow"]
+  },
+  "stage3_round_robin": {
+    "seeds_per_pair": 5,
+    "swap_sides": true,
+    "base_ctb_offset": 0,
+    "ambush_test_enabled": true,
+    "ambush_sample_matches": 200,
+    "ambush_ctb_offset": -190,
+    "max_cycles": 20,
+    "no_damage_fastforward_cycles": 3
+  }
+}

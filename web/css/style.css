@@ -168,6 +168,9 @@ body {
   border: 1px solid #3f5241;
 }
 .pers-tag.rare { background: #4a3a18; color: #ffe07d; border-color: #c29838; }
+.pers-tag.red { background: #4a1f24; color: #ffb3b8; border-color: #a83c47; }
+.gambit-mini-tag.rare { background: #f7e4a8; color: #5c3d00; border-color: #c29838; font-weight: bold; }
+.gambit-mini-tag.red { background: #f6d5d8; color: #7a1c24; border-color: #b54550; }
 .skill-tag {
   font-size: 11px;
   padding: 2px 6px;
