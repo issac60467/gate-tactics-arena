@@ -5,6 +5,7 @@
  */
 import { STAT_KEYS, getFloorNakedCap } from './formulas.js';
 import { CORE_KEYSTONES } from './skills_talents.js';
+import { assertPlayerLegality } from './player_legality.js';
 
 function fnv1aHex(str) {
   let h = 0x811c9dc5;
@@ -93,9 +94,9 @@ export function decodeAndValidateShareCode(rawCode) {
   }
 
   const maxNakedSum = getFloorNakedCap(1, floor);
-  const maxGearTier = Math.max(1, floor + 1); // Allow up to floor T-cap (+1 tolerance for crafted highs)
+  const maxGearTier = Math.max(1, floor);
   if ((obj.gt || 0) > maxGearTier) {
-    throw new Error(`裝備階級 T${obj.gt} 超出第 ${floor} 層合法上限`);
+    throw new Error(`裝備階級 T${obj.gt} 超出第 ${floor} 層合法上限（T${maxGearTier}）`);
   }
 
   const members = obj.m.map((x, idx) => {
@@ -116,7 +117,7 @@ export function decodeAndValidateShareCode(rawCode) {
     if (over100Count > 1) {
       throw new Error(`第 ${idx + 1} 名成員超過 1 項素質破百，違反【天縱奇才】上限規則`);
     }
-    if (nakedSum > maxNakedSum + 6) {
+    if (nakedSum > maxNakedSum) {
       throw new Error(`第 ${idx + 1} 名成員裸體總和 ${nakedSum} 超出第 ${floor} 層上限（${maxNakedSum}）`);
     }
     // Validate keystone requirements
@@ -151,7 +152,7 @@ export function decodeAndValidateShareCode(rawCode) {
     };
   });
 
-  return {
+  const decoded = {
     id: `share_${chk}`,
     floor,
     name: obj.n || '好友幽靈小隊',
@@ -160,4 +161,6 @@ export function decodeAndValidateShareCode(rawCode) {
     gearTier: obj.gt ?? floor,
     members,
   };
+  assertPlayerLegality(decoded, floor);
+  return decoded;
 }

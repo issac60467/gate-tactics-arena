@@ -61,6 +61,7 @@ import {
   rollAndApplyMonsterVariant,
 } from './formulas.js';
 import {
+  HEX_DIRS,
   buildHexMap,
   coordKey,
   hexDistance,
@@ -72,6 +73,7 @@ import {
   CORE_KEYSTONES,
   MILESTONE_THRESHOLDS,
   SKILL_LIBRARY,
+  applySkillBranches,
   checkKeystoneRequirement,
   getHeroNakedSum,
   getMaxSkillWeight,
@@ -80,7 +82,16 @@ import {
   loadAll90Skills,
 } from './skills_talents.js';
 import { VfxManager } from './vfx_engine.js';
-import { fetchCloudGhostSquads, sendCloudBattleLog, uploadCloudGhostSquad } from './cloud_sync.js';
+import {
+  buildReplayBlueprint,
+  fetchCloudGhostSquads,
+  fetchMyCloudGhostReports,
+  isSelfUploadedGhost,
+  sendCloudBattleLog,
+  sendCloudGhostReport,
+  uploadCloudGhostSquad,
+} from './cloud_sync.js';
+import { sanitizeEquipmentAffixes } from './player_legality.js';
 
 // ================= STORY PAGES =================
 const INTRO_PAGES = [
@@ -101,17 +112,30 @@ const INTRO_PAGES = [
   },
 ];
 
-// ================= ENCOUNTER POOLS (AREA 1 FLOOR 1) =================
-const NORMAL_ENCOUNTERS_EARLY = [
-  { mapId: 'f1_01_forest_clearing', enemies: [['mon_boar', 10, 4], ['mon_boar', 10, 8], ['mon_cat', 11, 3], ['mon_axolotl', 11, 9]] },
-  { mapId: 'f1_02_twin_trails', enemies: [['mon_boar', 10, 3], ['enemy_oathwood_pup', 10, 6], ['mon_cat', 11, 9], ['mon_axolotl', 11, 5]] },
-];
-const NORMAL_ENCOUNTERS_MID = [
-  { mapId: 'f1_02_twin_trails', enemies: [['v1_knight_boar', 10, 5], ['mon_boar', 10, 8], ['v1_mage_cat', 11, 3], ['v1_rogue_cat_girl', 11, 9], ['mon_axolotl', 12, 6]] },
-  { mapId: 'f1_03_creek_hill', enemies: [['v1_knight_boar', 10, 4], ['enemy_oathwood_pup', 10, 7], ['v1_mage_cat', 11, 2], ['v1_rogue_cat_girl', 11, 10], ['mon_cat', 11, 6]] },
+// ================= ENCOUNTER POOLS (TERRAIN HOME-TURF: 2 FIXED CORE + RANDOM FLEX) =================
+const F1_FLEX_EARLY = ['mon_boar', 'mon_cat', 'enemy_oathwood_pup', 'mon_axolotl'];
+const F1_FLEX_MID = ['mon_boar', 'mon_cat', 'enemy_oathwood_pup', 'mon_axolotl', 'v1_knight_boar', 'v1_mage_cat', 'v1_rogue_cat_girl'];
+const F1_TERRAIN_ENCOUNTERS = [
+  { mapId: 'f1_01_forest_clearing', terrainTag: '平地', stageBand: 'early', fixedCore: [['mon_boar', 10, 4], ['mon_cat', 11, 8]], flexCoordsEarly: [[10, 8], [11, 3]], flexCoordsMid: [[10, 8], [11, 3], [12, 6]] },
+  { mapId: 'f1_02_twin_trails', terrainTag: '林道', stageBand: 'early', fixedCore: [['v1_knight_boar', 10, 5], ['mon_axolotl', 12, 6]], flexCoordsEarly: [[10, 8], [11, 3]], flexCoordsMid: [[10, 8], [11, 3], [11, 9]] },
+  { mapId: 'f1_03_creek_hill', terrainTag: '淺灘', stageBand: 'early', fixedCore: [['v1_mage_cat', 11, 3], ['mon_axolotl', 11, 9]], flexCoordsEarly: [[10, 5], [10, 8]], flexCoordsMid: [[10, 4], [10, 7], [12, 6]] },
+  { mapId: 'f1_04_highland_watch', terrainTag: '高台', stageBand: 'mid', fixedCore: [['v1_mage_cat', 11, 3], ['v1_knight_boar', 10, 6]], flexCoordsEarly: [[10, 4], [11, 8]], flexCoordsMid: [[10, 8], [11, 8], [12, 5]] },
+  { mapId: 'f1_05_thorn_labyrinth', terrainTag: '石柱', stageBand: 'mid', fixedCore: [['v1_rogue_cat_girl', 10, 4], ['enemy_oathwood_pup', 10, 8]], flexCoordsEarly: [[11, 6], [11, 9]], flexCoordsMid: [[11, 2], [11, 6], [12, 8]] },
 ];
 const F1_ELITE_FLEX_POOL = ['mon_boar', 'mon_cat', 'enemy_oathwood_pup', 'v1_mage_cat', 'v1_rogue_cat_girl'];
 const F2_ELITE_FLEX_POOL = ['bar_dog', 'blood_chihuahua', 'longtail_dog', 'glass_cat', 'v1_mage_cat', 'v1_rogue_cat_girl'];
+const F2_NORMAL_FLEX_POOL = ['bar_dog', 'blood_chihuahua', 'longtail_dog', 'glass_cat', 'human_cat_wulala', 'construction_axolotl', 'v1_mage_cat', 'v1_rogue_cat_girl'];
+
+function buildTerrainEncounter(tpl, floor, isEarlyF1 = false) {
+  const pool = floor === 2 ? F2_NORMAL_FLEX_POOL : (isEarlyF1 ? F1_FLEX_EARLY : F1_FLEX_MID);
+  const pickRand = () => pool[Math.floor(Math.random() * pool.length)];
+  const flexCoords = isEarlyF1 ? (tpl.flexCoordsEarly || tpl.flexCoords) : (tpl.flexCoordsMid || tpl.flexCoords);
+  return {
+    ...tpl,
+    enemies: [...tpl.fixedCore, ...(flexCoords || []).map(([c, r]) => [pickRand(), c, r])],
+  };
+}
+
 function buildEliteEncounter(baseEnc, floor) {
   const pool = floor === 2 ? F2_ELITE_FLEX_POOL : F1_ELITE_FLEX_POOL;
   const pickRand = () => pool[Math.floor(Math.random() * pool.length)];
@@ -124,29 +148,33 @@ function buildEliteEncounter(baseEnc, floor) {
 }
 
 const ELITE_ENCOUNTER = {
-  mapId: 'f1_03_creek_hill',
+  mapId: 'f1_elite_scissor_glade',
+  terrainTag: '修枝林',
   fixedEnemies: [['scissor_hand', 10, 6], ['v1_knight_boar', 10, 3], ['mon_axolotl', 12, 6]],
   flexCoords: [[11, 2], [11, 9]],
 };
 const BOSS_ENCOUNTER = {
   mapId: 'f1_boss_oathwood_den',
+  terrainTag: '狂犬巢',
   enemies: [['boss_oathwood_mad_dog', 11, 6], ['enemy_oathwood_pup', 10, 3], ['enemy_oathwood_pup', 10, 9], ['mon_axolotl', 12, 6]],
 };
 
 // ================= ENCOUNTER POOLS (AREA 1 FLOOR 2《密林入侵帶》) =================
-const F2_NORMAL_ENCOUNTERS = [
-  { mapId: 'f2_01_intrusion_road', ePolicy: 'focus_support', eTempo: 'push',
-    enemies: [['bar_dog', 10, 4], ['bar_dog', 10, 8], ['blood_chihuahua', 11, 3], ['blood_chihuahua', 11, 9], ['human_cat_wulala', 12, 6]] },
-  { mapId: 'f2_01_intrusion_road', ePolicy: 'focus_dps', eTempo: 'steady',
-    enemies: [['construction_axolotl', 10, 4], ['construction_axolotl', 10, 8], ['longtail_dog', 11, 6], ['glass_cat', 12, 3], ['v1_mage_cat', 12, 9]] },
-  { mapId: 'f2_01_intrusion_road', ePolicy: 'max_damage', eTempo: 'steady',
-    enemies: [['v1_knight_boar', 10, 5], ['longtail_dog', 10, 8], ['v1_rogue_cat_girl', 11, 3], ['glass_cat', 12, 4], ['human_cat_wulala', 12, 9]] },
+const F2_TERRAIN_ENCOUNTERS = [
+  { mapId: 'f2_01_intrusion_road', terrainTag: '大道', stageBand: 'early', ePolicy: 'focus_support', eTempo: 'push',
+    fixedCore: [['bar_dog', 10, 4], ['blood_chihuahua', 11, 8]], flexCoords: [[10, 8], [11, 3], [12, 6]] },
+  { mapId: 'f2_04_scaffold_site', terrainTag: '鷹架', stageBand: 'mid', ePolicy: 'focus_dps', eTempo: 'steady',
+    fixedCore: [['construction_axolotl', 10, 5], ['glass_cat', 12, 3]], flexCoords: [[10, 8], [11, 9], [12, 6]] },
+  { mapId: 'f2_05_alley_brawl', terrainTag: '暗巷', stageBand: 'mid', ePolicy: 'focus_support', eTempo: 'push',
+    fixedCore: [['blood_chihuahua', 10, 4], ['longtail_dog', 10, 8]], flexCoords: [[11, 3], [11, 9], [12, 6]] },
+  { mapId: 'f2_06_mire_crossing', terrainTag: '雙橋', stageBand: 'early', ePolicy: 'protect_core', eTempo: 'steady',
+    fixedCore: [['construction_axolotl', 10, 4], ['human_cat_wulala', 12, 6]], flexCoords: [[10, 8], [11, 3], [11, 9]] },
 ];
 const F2_ELITE_ENCOUNTERS = [
-  { name: '五條狗巡邏隊', mapId: 'f2_01_intrusion_road', ePolicy: 'focus_dps', eTempo: 'steady',
+  { name: '五條狗巡邏隊', mapId: 'f2_elite_gojo_sanctum', terrainTag: '咒紋台', ePolicy: 'focus_dps', eTempo: 'steady',
     fixedEnemies: [['gojo_dog', 11, 6], ['construction_axolotl', 10, 4], ['human_cat_wulala', 12, 9]],
     flexCoords: [[10, 8], [12, 3]] },
-  { name: '橘虎龍突擊隊', mapId: 'f2_01_intrusion_road', ePolicy: 'focus_support', eTempo: 'push',
+  { name: '橘虎龍突擊隊', mapId: 'f2_elite_tiger_crater', terrainTag: '焦土峽', ePolicy: 'focus_support', eTempo: 'push',
     fixedEnemies: [['orange_tiger_dragon', 10, 6], ['construction_axolotl', 10, 3], ['human_cat_wulala', 12, 6]],
     flexCoords: [[11, 9], [11, 4]] },
 ];
@@ -164,6 +192,7 @@ const TERRAIN_PALETTE = {
   hill: { fill: '#8a7352', stroke: '#625036', side: '#59472e' },
   fragile: { fill: '#b08448', stroke: '#7a592d', side: '#735327' },
   basin: { fill: '#466978', stroke: '#2f4954', side: '#2c4652' },
+  canyon: { fill: '#2c2233', stroke: '#150f1a', side: '#191220' },
   wall: { fill: '#4a3525', stroke: '#2b1e14', side: '#2e1f14' },
 };
 
@@ -612,6 +641,8 @@ function loadGameProgress() {
       maxUnlockedFloor: Math.max(data.vault?.maxUnlockedFloor || 1, (data.vault?.bossClears || 0) >= 1 ? 2 : 1),
       tavernStageProgress: data.vault?.tavernStageProgress || 0,
       inventory: Array.isArray(data.vault?.inventory) ? data.vault.inventory.map(sanitizeEquipment) : [],
+      dispatch: data.vault?.dispatch || null,
+      mailReports: Array.isArray(data.vault?.mailReports) ? data.vault.mailReports : [],
     };
     if (data.squadTactics) {
       squadTacticsConfig = {
@@ -620,11 +651,16 @@ function loadGameProgress() {
       };
     }
     guildRoster = data.roster.map(hydrateSavedHero);
+    const dispatchedSet = new Set(guildVault.dispatch?.active ? (guildVault.dispatch.heroIds || []) : []);
+    for (const h of guildRoster) h.dispatched = dispatchedSet.has(h.id);
     const byId = new Map(guildRoster.map(h => [h.id, h]));
-    playerSquad = (data.squadIds || []).map(id => byId.get(id)).filter(Boolean);
-    if (playerSquad.length < 5) playerSquad = guildRoster.slice(0, 5);
+    playerSquad = (data.squadIds || []).map(id => byId.get(id)).filter(h => h && !h.dispatched);
+    if (playerSquad.length < 5) {
+      const avail = guildRoster.filter(h => !h.dispatched && !playerSquad.includes(h));
+      playerSquad = [...playerSquad, ...avail].slice(0, 5);
+    }
     const activeSet = new Set(playerSquad.map(h => h.id));
-    reserveSquad = (data.reserveIds || []).map(id => byId.get(id)).filter(h => h && !activeSet.has(h.id)).slice(0, 2);
+    reserveSquad = (data.reserveIds || []).map(id => byId.get(id)).filter(h => h && !h.dispatched && !activeSet.has(h.id)).slice(0, 2);
     if (data.tavern && Array.isArray(data.tavern.candidates)) {
       tavernCandidates = data.tavern.candidates.map(hydrateSavedHero);
       tavernRefreshesLeft = typeof data.tavern.refreshesLeft === 'number' ? data.tavern.refreshesLeft : 0;
@@ -685,7 +721,7 @@ function renderTown() {
     ? `<div style="margin-top:6px;"><span id="btnSwitchStartFloor" style="display:inline-block;padding:2px 8px;background:#3a4f38;color:#ffd666;border:1px solid #b89852;border-radius:4px;font-size:11px;cursor:pointer;">🔁 切換出發樓層（目前：第 ${selectedStartFloor} 層 / 已解鎖 1–${maxFl} 層）</span></div>`
     : '';
   enterBtn.querySelector('.town-card-desc').innerHTML = playerSquad.length === 5
-    ? `${flTitle}<br/>全隊滿血滿魔出征 13 階爬塔${resTag}${switchHint}`
+    ? `${flTitle}<br/>全隊滿血滿魔出征 16 階爬塔${resTag}${switchHint}`
     : `出戰小隊未滿 5 人（目前 ${playerSquad.length} / 5），請先於「公會成員與編隊」挑選成員`;
   const swEl = document.getElementById('btnSwitchStartFloor');
   if (swEl) {
@@ -807,11 +843,14 @@ function renderRosterModal() {
   grid.innerHTML = sortedRoster.map(h => {
     const inSquad = activeIds.has(h.id);
     const inReserve = reserveIds.has(h.id);
-    const roleBadge = inSquad
-      ? '<span style="background:#2e6b34;color:#fff;font-size:10px;padding:1px 5px;border-radius:3px;margin-right:4px;">⚔️主力</span>'
-      : inReserve
-        ? '<span style="background:#7a5824;color:#fff3d6;font-size:10px;padding:1px 5px;border-radius:3px;margin-right:4px;">🪑後備</span>'
-        : '';
+    const isDispatched = !!h.dispatched;
+    const roleBadge = isDispatched
+      ? '<span style="background:#5b3b8c;color:#f5ebff;font-size:10px;padding:1px 5px;border-radius:3px;margin-right:4px;">👻派遣中</span>'
+      : inSquad
+        ? '<span style="background:#2e6b34;color:#fff;font-size:10px;padding:1px 5px;border-radius:3px;margin-right:4px;">⚔️主力</span>'
+        : inReserve
+          ? '<span style="background:#7a5824;color:#fff3d6;font-size:10px;padding:1px 5px;border-radius:3px;margin-right:4px;">🪑後備</span>'
+          : '';
     const evAllocated = STAT_KEYS.reduce((s, k) => s + (h.evStats?.[k] || 0), 0);
     const statLine = STAT_KEYS.map(k => {
       const tot = (h.baseStats[k] || 0) + (h.evStats?.[k] || 0);
@@ -846,15 +885,15 @@ function renderRosterModal() {
         <div class="tag-row">${persTags}</div>
         <div class="tag-row">${skTags}</div>
         <div class="roster-actions">
-          <button class="pixel-btn sm ${inSquad ? '' : 'gold'} btn-roster-toggle" data-hid="${h.id}" ${!inSquad && playerSquad.length >= 5 ? 'disabled' : ''}>
-            ${inSquad ? '移出主力' : '編入主力'}
+          <button class="pixel-btn sm ${inSquad ? '' : 'gold'} btn-roster-toggle" data-hid="${h.id}" ${isDispatched || (!inSquad && playerSquad.length >= 5) ? 'disabled' : ''} title="${isDispatched ? '派遣駐守中，請至幽靈派遣視窗提前召回' : ''}">
+            ${isDispatched ? '👻 派遣中' : (inSquad ? '移出主力' : '編入主力')}
           </button>
-          ${!inSquad ? `<button class="pixel-btn sm btn-reserve-toggle" data-hid="${h.id}" ${!inReserve && reserveSquad.length >= 2 ? 'disabled' : ''}>${inReserve ? '移出後備' : '🪑 編入後備'}</button>` : ''}
-          <button class="pixel-btn sm btn-roster-equip" data-hid="${h.id}">🛡️ 裝備</button>
-          <button class="pixel-btn sm btn-roster-build" data-hid="${h.id}">📚 技能/天賦</button>
-          ${evAllocated > 0 ? `<button class="pixel-btn sm btn-ev-respec" data-hid="${h.id}">↺ 洗點</button>` : ''}
-          ${guildVault.fruits > 0 ? `<button class="pixel-btn sm btn-roster-fruit" data-hid="${h.id}">🍎 靈果 (+3)</button>` : ''}
-          ${!inSquad && !inReserve && guildRoster.length > 5 ? `<button class="pixel-btn sm btn-roster-fire" data-hid="${h.id}" style="margin-left:auto;">解雇</button>` : ''}
+          ${!inSquad && !isDispatched ? `<button class="pixel-btn sm btn-reserve-toggle" data-hid="${h.id}" ${!inReserve && reserveSquad.length >= 2 ? 'disabled' : ''}>${inReserve ? '移出後備' : '🪑 編入後備'}</button>` : ''}
+          <button class="pixel-btn sm btn-roster-equip" data-hid="${h.id}" ${isDispatched ? 'disabled' : ''}>🛡️ 裝備</button>
+          <button class="pixel-btn sm btn-roster-build" data-hid="${h.id}" ${isDispatched ? 'disabled' : ''}>📚 技能/天賦</button>
+          ${evAllocated > 0 && !isDispatched ? `<button class="pixel-btn sm btn-ev-respec" data-hid="${h.id}">↺ 洗點</button>` : ''}
+          ${guildVault.fruits > 0 && !isDispatched ? `<button class="pixel-btn sm btn-roster-fruit" data-hid="${h.id}">🍎 靈果 (+3)</button>` : ''}
+          ${!inSquad && !inReserve && !isDispatched && guildRoster.length > 5 ? `<button class="pixel-btn sm btn-roster-fire" data-hid="${h.id}" style="margin-left:auto;">解雇</button>` : ''}
         </div>
       </div>
     `;
@@ -1024,7 +1063,7 @@ document.getElementById('btnRegisterGhostSquad')?.addEventListener('click', asyn
     document.getElementById('townBanner').textContent = `👻 已成功登錄目前 5 人主力為幽靈小隊（均裸體 ${avgSum}・均裝 T${avgTier}，原汁原味不縮放，將供相近強度玩家遭遇）！`;
     fetchCloudGhostSquads(50).then(cloudList => {
       const npcOnly = npcGhostSquads.filter(g => !g.isCloud);
-      if (cloudList.length > 0) npcGhostSquads = [...cloudList, ...npcOnly];
+      npcGhostSquads = [...cloudList, ...npcOnly];
     }).catch(() => {});
   } else {
     document.getElementById('townBanner').textContent = '⚠️ 雲端連線失敗，暫時無法登錄幽靈小隊，請稍後再試。';
@@ -1544,49 +1583,76 @@ document.getElementById('btnCloseBuild').addEventListener('click', () => {
   renderTown();
 });
 
-// ================= SCENE 3: HORIZONTAL 13-STAGE TOWER MAP =================
-function buildFloor1Graph() {
-  // 13 columns (index 0..12 => stage 1..13)
+// ================= SCENE 3: HORIZONTAL 16-STAGE TOWER MAP =================
+function pickTerrainTplForNode(floor, col) {
+  const pool = floor === 2 ? F2_TERRAIN_ENCOUNTERS : F1_TERRAIN_ENCOUNTERS;
+  const band = col < 5 ? pool.filter(t => t.stageBand === 'early') : pool;
+  const list = band.length > 0 ? band : pool;
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function buildFloor1Graph(floorNum = 1) {
+  // 16 columns (index 0..15 => stage 1..16):
+  // 1-5 opening, 5-6 Campfire #1, 7-10 mid counterplay, 10-11 Campfire #2, 12-14 pre-boss, 15 Safe Camp, 16 Boss
   const cols = [];
   const laneYs = [96, 205, 314];
-  const colSpacing = 82;
-  const startX = 46;
+  const colSpacing = 64;
+  const startX = 36;
 
-  for (let c = 0; c < 13; c++) {
+  for (let c = 0; c < 16; c++) {
     const x = startX + c * colSpacing;
-    if (c === 11) {
-      // Stage 12: Fixed Safe Rest Tent
-      cols.push([{ id: 'n_11_1', col: 11, lane: 1, x, y: laneYs[1], type: 'safe_camp', label: '安全休息處', icon: '⛺', next: ['n_12_1'] }]);
+    if (c === 14) {
+      // Stage 15: Fixed Safe Rest Tent
+      cols.push([{ id: 'n_14_1', col: 14, lane: 1, x, y: laneYs[1], type: 'safe_camp', label: '安全休息處', icon: '⛺', next: ['n_15_1'] }]);
       continue;
     }
-    if (c === 12) {
-      // Stage 13: Floor 1 Mini-Boss
-      cols.push([{ id: 'n_12_1', col: 12, lane: 1, x, y: laneYs[1], type: 'boss', label: '誓木狂犬', icon: '👑', next: [] }]);
+    if (c === 15) {
+      // Stage 16: Floor Boss
+      const bossLbl = currentFloorBoss?.label || '誓木狂犬';
+      cols.push([{ id: 'n_15_1', col: 15, lane: 1, x, y: laneYs[1], type: 'boss', label: bossLbl, icon: '👑', next: [] }]);
       continue;
     }
 
     const colNodes = [];
+    // Guarantee ~2 mid-run campfires: Campfire #1 at col 4..5, Campfire #2 at col 9..10
+    const camp1Lane = (c === 4) ? Math.floor(Math.random() * 3) : -1;
+    const camp2Lane = (c === 9) ? Math.floor(Math.random() * 3) : -1;
+
     for (let lane = 0; lane < 3; lane++) {
       let type = 'battle';
       if (c === 0) {
         type = 'battle';
-      } else {
+      } else if (lane === camp1Lane || lane === camp2Lane) {
+        type = 'campfire';
+      } else if (c <= 3) {
+        type = Math.random() < 0.62 ? 'battle' : 'event';
+      } else if (c === 4 || c === 5 || c === 9 || c === 10) {
         const r = Math.random();
-        if (c >= 4) {
-          if (r < 0.34) type = 'battle';
-          else if (r < 0.64) type = 'event';
-          else if (r < 0.84) type = 'elite';
-          else type = (c === 10) ? 'event' : 'campfire'; // Never put rest right before Stage 12 safe rest
-        } else {
-          type = r < 0.58 ? 'battle' : 'event';
-        }
+        if (r < 0.45) type = 'battle';
+        else if (r < 0.78) type = 'event';
+        else if (r < 0.90) type = 'elite';
+        else type = 'campfire';
+      } else {
+        // Mid counterplay (c=6..8) & Pre-boss gatekeeper (c=11..13): zero campfire right before Stage 15
+        const r = Math.random();
+        if (r < 0.44) type = 'battle';
+        else if (r < 0.72) type = 'event';
+        else type = 'elite';
       }
-      const meta = {
-        battle: { icon: '⚔️', label: '魔物' },
-        elite: { icon: '💀', label: '菁英' },
-        event: { icon: '❓', label: '事件' },
-        campfire: { icon: '⛺', label: '休息處' },
-      }[type];
+
+      let preMapId = null;
+      const label = { battle: '魔物', elite: '菁英', event: '事件', campfire: '休息處' }[type];
+      const icon = { battle: '⚔️', elite: '💀', event: '❓', campfire: '⛺' }[type];
+      if (type === 'battle') {
+        const tpl = pickTerrainTplForNode(floorNum, c);
+        preMapId = tpl.mapId;
+      } else if (type === 'elite') {
+        const eTpl = floorNum === 2
+          ? F2_ELITE_ENCOUNTERS[Math.floor(Math.random() * F2_ELITE_ENCOUNTERS.length)]
+          : ELITE_ENCOUNTER;
+        preMapId = eTpl.mapId;
+      }
+
       colNodes.push({
         id: `n_${c}_${lane}`,
         col: c,
@@ -1594,8 +1660,9 @@ function buildFloor1Graph() {
         x,
         y: laneYs[lane] + (Math.random() * 14 - 7),
         type,
-        icon: meta.icon,
-        label: meta.label,
+        icon,
+        label,
+        preMapId,
         next: [],
       });
     }
@@ -1603,26 +1670,24 @@ function buildFloor1Graph() {
   }
 
   // Wire branching paths cleanly from col c -> col c+1
-  for (let c = 0; c < 11; c++) {
+  for (let c = 0; c < 14; c++) {
     const cur = cols[c];
     const nxt = cols[c + 1];
-    if (c === 10) {
-      for (const n of cur) n.next = ['n_11_1'];
+    if (c === 13) {
+      for (const n of cur) n.next = ['n_14_1'];
       continue;
     }
     for (const n of cur) {
-      // Always connect straight ahead
       n.next.push(nxt[n.lane].id);
-      // Optionally branch to adjacent lane
       if (n.lane > 0 && Math.random() < 0.45) n.next.push(nxt[n.lane - 1].id);
       if (n.lane < 2 && Math.random() < 0.45) n.next.push(nxt[n.lane + 1].id);
     }
   }
 
-  // Enforce zero consecutive Rest Sites (⛺->⛺) and zero consecutive Elites (💀->💀) along any connected edge
+  // Enforce zero consecutive Rest Sites (⛺->⛺) and zero consecutive Elites (💀->💀)
   const nodeById = new Map();
   for (const col of cols) for (const n of col) nodeById.set(n.id, n);
-  for (let c = 0; c < 11; c++) {
+  for (let c = 0; c < 14; c++) {
     for (const n of cols[c]) {
       if (n.type !== 'campfire' && n.type !== 'elite') continue;
       for (const nxtId of n.next) {
@@ -1632,10 +1697,14 @@ function buildFloor1Graph() {
         const clashElite = n.type === 'elite' && dst.type === 'elite';
         if (clashRest || clashElite) {
           if (dst.type === 'safe_camp') {
-            n.type = 'event'; n.icon = '❓'; n.label = '事件';
+            n.type = 'event'; n.icon = '❓'; n.label = '事件'; n.preMapId = null;
           } else {
-            const rep = Math.random() < 0.5 ? { type: 'battle', icon: '⚔️', label: '魔物' } : { type: 'event', icon: '❓', label: '事件' };
-            dst.type = rep.type; dst.icon = rep.icon; dst.label = rep.label;
+            if (Math.random() < 0.55) {
+              const tpl = pickTerrainTplForNode(floorNum, dst.col);
+              dst.type = 'battle'; dst.icon = '⚔️'; dst.label = '魔物'; dst.preMapId = tpl.mapId;
+            } else {
+              dst.type = 'event'; dst.icon = '❓'; dst.label = '事件'; dst.preMapId = null;
+            }
           }
         }
       }
@@ -1650,7 +1719,7 @@ function startNewFloorRun(floorNum = 1, keepBag = false) {
   currentFloorBoss = floorNum === 2
     ? F2_BOSS_ENCOUNTERS[Math.floor(Math.random() * F2_BOSS_ENCOUNTERS.length)]
     : { id: 'boss_oathwood_mad_dog', label: '誓木狂犬', ...BOSS_ENCOUNTER };
-  towerGraph = buildFloor1Graph();
+  towerGraph = buildFloor1Graph(floorNum);
   if (towerGraph[12] && towerGraph[12][0]) {
     towerGraph[12][0].label = currentFloorBoss.label;
   }
@@ -1728,7 +1797,7 @@ function renderTowerMap() {
   const stepNum = curNode ? curNode.col + 1 : 0;
 
   const floorTag = currentFloor === 2 ? '第 2 層《密林入侵帶》・' : '第 1 層《密林外圍》・';
-  document.getElementById('mapStepBadge').textContent = `${floorTag}第 ${stepNum} / 13 階`;
+  document.getElementById('mapStepBadge').textContent = `${floorTag}第 ${stepNum} / 16 階`;
   const mapVp = document.querySelector('.map-viewport');
   if (mapVp) mapVp.classList.toggle('floor-2', currentFloor === 2);
   document.getElementById('bagMatBadge').textContent = `📦 界門材料：${runBag.materials}`;
@@ -1904,9 +1973,9 @@ function enterTowerNode(nid) {
 
 // ================= CAMPFIRE MODAL (REST VS. TRAIN) =================
 function openCampfireModal(isSafe) {
-  document.getElementById('campTitle').textContent = isSafe ? '⛺ 第 12 階・安全休息處' : '⛺ 休息處';
+  document.getElementById('campTitle').textContent = isSafe ? '⛺ 第 15 階・安全休息處' : '⛺ 休息處';
   document.getElementById('campDesc').textContent = isSafe
-    ? '這裡是層主領域前的安全帳棚休息處，不會遭到任何突襲。選擇「紮營休整」或「潛心修練」，再迎接第 13 階的【誓木狂犬】！'
+    ? `這裡是層主領域前的安全帳棚休息處，不會遭到任何突襲。選擇「紮營休整（全員回 40% 血／50% 魔）」或「潛心修練」，再迎接第 16 階的【${currentFloorBoss?.label || '層主頭目'}】！`
     : '簡陋的旅人帳棚能暫時遮蔽密林的寒意。你可以在「紮營休整」與「潛心修練」之間擇一進行，並隨時免費調整戰術規則。';
   document.getElementById('btnCampRest').disabled = false;
   document.getElementById('btnCampTrain').disabled = false;
@@ -1920,14 +1989,14 @@ function openCampfireModal(isSafe) {
 
 document.getElementById('btnCampRest').addEventListener('click', () => {
   for (const h of [...playerSquad, ...reserveSquad]) {
-    h.hp = Math.min(h.derived.max_hp, h.hp + Math.round(h.derived.max_hp * 0.30));
-    h.curMp = Math.min(h.derived.max_mp, h.curMp + Math.round(h.derived.max_mp * 0.20));
+    h.hp = Math.min(h.derived.max_hp, h.hp + Math.round(h.derived.max_hp * 0.40));
+    h.curMp = Math.min(h.derived.max_mp, h.curMp + Math.round(h.derived.max_mp * 0.50));
   }
   document.getElementById('btnCampRest').disabled = true;
   document.getElementById('btnCampTrain').disabled = true;
   const res = document.getElementById('campResult');
   res.style.display = 'block';
-  res.textContent = '✨ 全隊（含後備成員）在休息處帳棚內休整完畢，回復了 30% 生命與 20% 魔力！';
+  res.textContent = '✨ 全隊（含後備成員）在休息處帳棚內休整完畢，回復了 40% 生命與 50% 魔力！';
   renderTowerMap();
 });
 
@@ -1989,56 +2058,77 @@ document.getElementById('btnCampLeave').addEventListener('click', () => {
   renderTowerMap();
 });
 
+/**
+ * Apply realistic 0-Token campfire entry HP/MP wear to a tower ghost squad:
+ * - before_rest (already resting at camp): HP 75-100%, MP 80-100%
+ * - after_rest  (just arrived from combat): HP 65-85%,  MP 70-90%
+ * - event       (roaming treasure ambush):  HP 70-90%,  MP 75-95%
+ * Frontline -5% HP / Backline +5% HP, strictly clamped to HP [65%, 100%] & MP [70%, 100%].
+ */
+function applyCampfireGhostWear(ghost, phase = 'after_rest') {
+  if (!ghost) return null;
+  const [hpLo, hpHi, mpLo, mpHi] = phase === 'before_rest'
+    ? [0.75, 1.00, 0.80, 1.00]
+    : phase === 'event'
+      ? [0.70, 0.90, 0.75, 0.95]
+      : [0.65, 0.85, 0.70, 0.90];
+  const baseHp = hpLo + Math.random() * (hpHi - hpLo);
+  const baseMp = mpLo + Math.random() * (mpHi - mpLo);
+  const members = (ghost.members || []).map(m => {
+    const isFront = ['shield_sword', 'greatsword', 'polearm', 'dagger'].includes(m.weaponType)
+      || ['hold_line', 'vanguard', 'flank'].includes(m.behaviorMode);
+    const delta = isFront ? -0.05 : 0.05;
+    const jitter = (Math.random() - 0.5) * 0.04;
+    const entryHpPct = Number(Math.max(0.65, Math.min(1.00, baseHp + delta + jitter)).toFixed(3));
+    const entryMpPct = Number(Math.max(0.70, Math.min(1.00, baseMp + delta * 0.5 + jitter)).toFixed(3));
+    return { ...m, entryHpPct, entryMpPct };
+  });
+  const avgEntryHpPct = members.reduce((s, m) => s + m.entryHpPct, 0) / Math.max(1, members.length);
+  const avgEntryMpPct = members.reduce((s, m) => s + m.entryMpPct, 0) / Math.max(1, members.length);
+  return { ...ghost, entryWearPhase: phase, avgEntryHpPct, avgEntryMpPct, members };
+}
+
 function pickMatchedGhostSquad(forcedBase = null) {
   if (!npcGhostSquads || npcGhostSquads.length === 0) return null;
+  if (forcedBase) return forcedBase;
+
   const playerAvg = playerSquad.length > 0
     ? Math.round(playerSquad.reduce((s, h) => s + getHeroGrowthSum(h), 0) / playerSquad.length)
-    : 140;
+    : 155;
   const playerGearTier = playerSquad.length > 0
     ? Math.round(playerSquad.reduce((s, h) => s + ((h.equipment?.weapon?.tier || 0) + (h.equipment?.armor?.tier || 0)) / 2, 0) / playerSquad.length)
-    : 0;
+    : 1;
 
-  // Helper: scale ONLY NPC fallback squads (real player cloud ghosts are NEVER stat-scaled!)
-  const scaleNpcGhost = (base) => {
-    const targetAvg = Math.max(115, Math.round(playerAvg * (0.90 + Math.random() * 0.20)));
-    const gearTier = Math.min(base.gearTier ?? (targetAvg >= 172 ? 2 : 1), playerGearTier);
-    return {
-      ...base,
-      avgNakedSum: targetAvg,
-      gearTier,
-      members: (base.members || []).map(m => {
-        const cur = STAT_KEYS.reduce((s, k) => s + (m.stats?.[k] || 15), 0);
-        const ratio = targetAvg / Math.max(1, cur);
-        const scaledStats = {};
-        for (const k of STAT_KEYS) scaledStats[k] = Math.max(12, Math.min(100, Math.round((m.stats?.[k] || 15) * ratio)));
-        return { ...m, stats: scaledStats };
-      }),
-    };
-  };
-
-  if (forcedBase) {
-    return forcedBase.isCloud ? forcedBase : scaleNpcGhost(forcedBase);
-  }
-
-  // Unified weighted pool: matching Cloud Player Ghosts (weight 3x, UNSCALED) + matching tier-band NPC Ghosts (weight 1x)
-  const cloudSquads = npcGhostSquads.filter(g => g.isCloud);
+  // Unified weighted pool: matching Cloud Player Ghosts (weight 3x, UNSCALED, strictly excluding self)
+  // + Floor-matched 3-Tier NPC Ghosts (weight 1x, UNSCALED to preserve 100% player legality!)
+  const cloudSquads = npcGhostSquads.filter(g => g.isCloud && !g.isSelf && !isSelfUploadedGhost(g));
   let matchedCloud = [];
   for (const pct of [0.10, 0.15]) {
     matchedCloud = cloudSquads.filter(g =>
-      Math.abs((g.avgNakedSum || 140) - playerAvg) <= playerAvg * pct &&
-      Math.abs((g.gearTier ?? 0) - playerGearTier) <= 1
+      Math.abs((g.avgNakedSum || 155) - playerAvg) <= playerAvg * pct &&
+      Math.abs((g.gearTier ?? 1) - playerGearTier) <= 1
     );
     if (matchedCloud.length > 0) break;
   }
 
   const npcAll = npcGhostSquads.filter(g => !g.isCloud);
-  const wantBand = (playerAvg >= 162 || playerGearTier >= 2 || currentFloor >= 2) ? 2 : 1;
-  const bandNpc = npcAll.filter(g => (g.tierBand || 1) === wantBand);
-  const npcPool = bandNpc.length > 0 ? bandNpc : npcAll;
+  const floorNpc = npcAll.filter(g => (g.floor || 1) === (currentFloor || 1));
+  const npcBase = floorNpc.length > 0 ? floorNpc : npcAll;
+  let npcPool = [];
+  for (const pct of [0.06, 0.12]) {
+    npcPool = npcBase.filter(g => Math.abs((g.avgNakedSum || 155) - playerAvg) <= playerAvg * pct);
+    if (npcPool.length > 0) break;
+  }
+  if (npcPool.length === 0) {
+    // Pick closest 3 squads on this floor without distorting their stats
+    npcPool = [...npcBase]
+      .sort((a, b) => Math.abs((a.avgNakedSum || 155) - playerAvg) - Math.abs((b.avgNakedSum || 155) - playerAvg))
+      .slice(0, 3);
+  }
 
   const weightedPool = [];
-  for (const cg of matchedCloud) weightedPool.push({ squad: cg, weight: 3, isCloud: true });
-  for (const ng of npcPool) weightedPool.push({ squad: ng, weight: 1, isCloud: false });
+  for (const cg of matchedCloud) weightedPool.push({ squad: cg, weight: 3 });
+  for (const ng of npcPool) weightedPool.push({ squad: ng, weight: 1 });
   if (weightedPool.length === 0) return null;
 
   const totalW = weightedPool.reduce((s, x) => s + x.weight, 0);
@@ -2048,14 +2138,80 @@ function pickMatchedGhostSquad(forcedBase = null) {
     r -= item.weight;
     if (r <= 0) { picked = item; break; }
   }
-  return picked.isCloud ? picked.squad : scaleNpcGhost(picked.squad);
+  return picked.squad;
+}
+
+/**
+ * 0-Token Campfire Pre-Encounter Scouting (Δ_scout + Δ_power + 3-tier HP/MP fog):
+ * Stage 1: Δ_scout = (max eff PER across all 7 expedition heroes + 精明幹練 +12) - enemy 5-member avg eff AGI
+ * Stage 2: Δ_power = ((enemyNakedSum - allyNakedSum) / allyNakedSum) * 100 + (enemyAvgTier - allyAvgTier) * 8
+ */
+function evaluateCampfireScouting(ghost) {
+  const allExpedition = [...playerSquad, ...reserveSquad];
+  let bestScoutPer = 15;
+  for (const h of allExpedition) {
+    const effPer = Number(h.effectiveStats?.PER ?? ((h.baseStats?.PER || 15) + (h.evStats?.PER || 0)));
+    const hasShrewd = (h.personalities || []).some(p => (typeof p === 'string' ? p : p?.name) === '精明幹練');
+    bestScoutPer = Math.max(bestScoutPer, effPer + (hasShrewd ? 12 : 0));
+  }
+
+  const enemyMembers = ghost?.members || [];
+  const enemyAvgAgi = enemyMembers.length > 0
+    ? enemyMembers.reduce((s, m) => s + Number(m.effectiveStats?.AGI ?? m.stats?.AGI ?? 20), 0) / enemyMembers.length
+    : 20;
+  const deltaScout = bestScoutPer - enemyAvgAgi;
+
+  const allyNakedSum = playerSquad.reduce((s, h) => s + getHeroGrowthSum(h), 0);
+  const enemyNakedSum = enemyMembers.reduce(
+    (s, m) => s + STAT_KEYS.reduce((a, k) => a + Number(m.stats?.[k] || 15), 0),
+    0
+  );
+  const slots = ['weapon', 'armor', 'helmet', 'boots', 'accessory'];
+  const allyAvgTier = playerSquad.length > 0
+    ? playerSquad.reduce((s, h) => s + slots.reduce((a, sl) => a + Number(h.equipment?.[sl]?.tier || 0), 0) / 5, 0) / playerSquad.length
+    : 0;
+  const enemyAvgTier = ghost?.slotTiers
+    ? slots.reduce((a, sl) => a + Number(ghost.slotTiers[sl] || 0), 0) / 5
+    : Number(ghost?.gearTier ?? 1);
+
+  const deltaPower = ((enemyNakedSum - Math.max(1, allyNakedSum)) / Math.max(1, allyNakedSum)) * 100
+    + (enemyAvgTier - allyAvgTier) * 8;
+
+  if (deltaScout < -15) {
+    return {
+      deltaScout,
+      deltaPower,
+      powerLabel: '看不出隊伍實力深淺。',
+      hintText: '【斥候偵察】看不出隊伍實力深淺（無法判斷對方體力與裝備狀態）。',
+    };
+  }
+  const powerLabel = deltaPower <= -6 ? '微不足道' : (deltaPower >= 6 ? '不可小覷' : '值得一戰');
+  const hpPctNum = Math.round((ghost.avgEntryHpPct || 1) * 100);
+  const mpPctNum = Math.round((ghost.avgEntryMpPct || 1) * 100);
+  if (deltaScout < 0) {
+    const roughWear = hpPctNum >= 90 ? '精神飽滿' : (hpPctNum >= 78 ? '略顯疲態' : '傷痕明顯');
+    return {
+      deltaScout,
+      deltaPower,
+      powerLabel,
+      hintText: `【斥候偵察】實力評估：「${powerLabel}」｜對方狀態看起來${roughWear}。`,
+    };
+  }
+  return {
+    deltaScout,
+    deltaPower,
+    powerLabel,
+    hintText: `【斥候偵察】實力評估：「${powerLabel}」｜精準狀態：平均體力 ${hpPctNum}%、魔力 ${mpPctNum}%。`,
+  };
 }
 
 // ================= GHOST SQUAD PRISONER'S DILEMMA MODAL =================
 function openGhostEncounterModal(phase) {
-  const ghost = pickMatchedGhostSquad();
-  if (!ghost) { openCampfireModal(currentCampfireIsSafe); return; }
-  pendingGhostEncounter = { ghost, startBattle: false };
+  const baseGhost = pickMatchedGhostSquad();
+  if (!baseGhost) { openCampfireModal(currentCampfireIsSafe); return; }
+  const ghost = applyCampfireGhostWear(baseGhost, phase);
+  const scoutInfo = evaluateCampfireScouting(ghost);
+  pendingGhostEncounter = { ghost, scoutInfo, startBattle: false };
   const titleEl = document.getElementById('ghostTitle');
   const storyEl = document.getElementById('ghostStory');
   const optsEl = document.getElementById('ghostOptions');
@@ -2064,10 +2220,11 @@ function openGhostEncounterModal(phase) {
 
   resEl.style.display = 'none';
   procBtn.style.display = 'none';
+  const wearNote = `\n${scoutInfo.hintText}`;
 
   if (phase === 'before_rest') {
     titleEl.textContent = '🔥 營火異動・發現其他冒險小隊';
-    storyEl.textContent = `剛靠近營火，你們便遠遠察覺火堆旁已有五道陌生身影——${ghost.intro_hint}`;
+    storyEl.textContent = `剛靠近營火，你們便遠遠察覺火堆旁已有五道陌生身影——${ghost.intro_hint}${wearNote}`;
     optsEl.innerHTML = `
       <button class="event-opt" id="btnGhostTurnAway">
         <div class="opt-title">▸ 趁還沒被發現，悄悄轉身離開</div>
@@ -2075,7 +2232,7 @@ function openGhostEncounterModal(phase) {
       </button>
       <button class="event-opt" id="btnGhostApproach">
         <div class="opt-title">▸ 靠近營火接觸對方</div>
-        <div class="opt-desc">上前試探對方意圖（進入偷襲／合作／抽身抉擇）。</div>
+        <div class="opt-desc">上前試探對方意圖（進入合作／突襲／戒備／撤退 4 選 1 博弈）。</div>
       </button>
     `;
     document.getElementById('btnGhostTurnAway').addEventListener('click', () => {
@@ -2087,7 +2244,7 @@ function openGhostEncounterModal(phase) {
     });
   } else {
     titleEl.textContent = '⚠️ 休整結束・陌生冒險小隊逼近';
-    storyEl.textContent = `你們剛收拾好行囊準備起身，林間突然步出另一支五人小隊！${ghost.intro_hint}`;
+    storyEl.textContent = `你們剛收拾好行囊準備起身，林間突然步出另一支五人小隊！${ghost.intro_hint}${wearNote}`;
     renderGhostDilemmaChoices(ghost);
   }
 
@@ -2096,10 +2253,14 @@ function openGhostEncounterModal(phase) {
 
 function resolveGhostDoctrine(ghost) {
   if (ghost.doctrine === 'ambush') return 'ambush';
+  if (ghost.doctrine === 'guard') return 'guard';
   if (ghost.doctrine === 'cooperate') return 'cooperate';
-  // Scout doctrine: ambush if player squad average HP < 70%, otherwise cooperate
-  const avgHpPct = playerSquad.reduce((s, h) => s + h.hp / h.derived.max_hp, 0) / Math.max(1, playerSquad.length);
-  return avgHpPct < 0.70 ? 'ambush' : 'cooperate';
+  // Scout doctrine: ambush if player squad average HP < 70%; guard if ghost itself is worn (< 80%) or cautious; else cooperate
+  const playerHpPct = playerSquad.reduce((s, h) => s + h.hp / h.derived.max_hp, 0) / Math.max(1, playerSquad.length);
+  const ghostHpPct = ghost.avgEntryHpPct ?? 0.85;
+  if (playerHpPct < 0.70) return 'ambush';
+  if (ghostHpPct < 0.80) return 'guard';
+  return 'cooperate';
 }
 
 function renderGhostDilemmaChoices(ghost) {
@@ -2107,17 +2268,21 @@ function renderGhostDilemmaChoices(ghost) {
   const resEl = document.getElementById('ghostResult');
   const procBtn = document.getElementById('btnGhostProceed');
   optsEl.innerHTML = `
-    <button class="event-opt" data-act="ambush">
-      <div class="opt-title">▸ 先發制人發動偷襲</div>
-      <div class="opt-desc">若對方打算和平相處，我方將奪得先手奇襲優勢；若對方同樣懷有殺意，則正面開戰。</div>
-    </button>
     <button class="event-opt" data-act="cooperate">
-      <div class="opt-title">▸ 舉手示意，提議和平合作</div>
-      <div class="opt-desc">若雙方互信，和平共享物資並獲得本趟材料收益 +5%；若遭對方暗算，則會陷入被動。</div>
+      <div class="opt-title">▸ 合作（舉手示意，深度共享）</div>
+      <div class="opt-desc">互信合作：立即獲得現有材料 +10%；遇對方戒備：本趟材料收益 +3%；遇對方突襲：遭敵 -190 CTB 偷襲開戰。</div>
+    </button>
+    <button class="event-opt" data-act="ambush">
+      <div class="opt-title">▸ 突襲（先發制人主動搶劫）</div>
+      <div class="opt-desc">撞到合作：我方 -190 CTB 奇襲先手；撞到突襲：雙方 0 先手正面火拼；撞到戒備：中計反殺，敵方 -190 CTB 先手！</div>
+    </button>
+    <button class="event-opt" data-act="guard">
+      <div class="opt-title">▸ 戒備（穩健架勢，防範反制）</div>
+      <div class="opt-desc">反制突襲：我方 -190 CTB 先手開戰；遇對方合作：謹慎共享（本趟材料 +3%）；雙方戒備：僵持散去（0 收益不開戰）。</div>
     </button>
     <button class="event-opt" data-act="leave">
-      <div class="opt-title">▸ 丟下一成材料，趁機抽身離開</div>
-      <div class="opt-desc">放棄現有 10% 界門材料換取安全脫身，不發生戰鬥。</div>
+      <div class="opt-title">▸ 撤退（丟下一成材料保命止損）</div>
+      <div class="opt-desc">放棄現有 10% 界門材料換取安全脫身，無論對方意圖為何皆不發生戰鬥。</div>
     </button>
   `;
 
@@ -2138,25 +2303,80 @@ function renderGhostDilemmaChoices(ghost) {
       }
 
       const foeAct = resolveGhostDoctrine(ghost);
+      const ctbBonus = { defender: 0, challenger: 0 };
+      let outcome = 'mutual_ambush';
       if (playerAct === 'cooperate' && foeAct === 'cooperate') {
-        runBag.materialBonusPct += 5;
-        resEl.textContent = '✨ 雙方放下武器、和平共享了情報與物資！本趟爬塔界門材料收益永久 +5%。';
+        outcome = 'deep_cooperate';
+        const gain = Math.round(runBag.materials * 0.10);
+        runBag.materials += gain;
+        resEl.textContent = `✨ 雙方放下武器達成深度共享！立即獲得現有材料 +10%（+${gain} 份界門材料），和平道別。`;
         pendingGhostEncounter.startBattle = false;
         procBtn.textContent = '道別並繼續前行 ▸';
+      } else if ((playerAct === 'cooperate' && foeAct === 'guard') || (playerAct === 'guard' && foeAct === 'cooperate')) {
+        outcome = 'cautious_cooperate';
+        runBag.materialBonusPct += 3;
+        resEl.textContent = '🤝 雙方保持安全距離完成謹慎交換，互不侵犯！本趟爬塔界門材料收益 +3%。';
+        pendingGhostEncounter.startBattle = false;
+        procBtn.textContent = '道別並繼續前行 ▸';
+      } else if (playerAct === 'guard' && foeAct === 'guard') {
+        outcome = 'mutual_guard';
+        resEl.textContent = '🛡️ 雙方同時擺出戒備架勢，在營火旁對峙片刻後各自退散（不開戰、0 收益）。';
+        pendingGhostEncounter.startBattle = false;
+        procBtn.textContent = '返回路線圖 ▸';
       } else if (playerAct === 'ambush' && foeAct === 'cooperate') {
+        outcome = 'challenger_ambush';
+        ctbBonus.challenger = -190;
         runBag.nextBattleFirstStrike = true;
-        resEl.textContent = '⚡ 對方毫無防備，你們的奇襲大獲成功！我方全員開戰獲得先手拉條優勢！';
+        resEl.textContent = '⚡ 對方毫無防備，奇襲得手！我方全員開戰獲得 -190 CTB 先手拉條優勢！';
         pendingGhostEncounter.startBattle = true;
         procBtn.textContent = '發動奇襲戰 ⚔️';
+      } else if (playerAct === 'guard' && foeAct === 'ambush') {
+        outcome = 'challenger_counter_ambush';
+        ctbBonus.challenger = -190;
+        runBag.nextBattleFirstStrike = true;
+        resEl.textContent = '🛡️ 反制成功！對方試圖偷襲卻一頭撞進你們早已設好的戒備陣型，我方奪得 -190 CTB 先手優勢！';
+        pendingGhostEncounter.startBattle = true;
+        procBtn.textContent = '反制開戰 ⚔️';
       } else if (playerAct === 'cooperate' && foeAct === 'ambush') {
+        outcome = 'defender_ambush';
+        ctbBonus.defender = -190;
         runBag.nextBattleAmbushPenalty = true;
-        resEl.textContent = '💥 對方假意靠近竟突然暴起偷襲！我方措手不及，開戰陷入先手劣勢！';
+        resEl.textContent = '💥 對方假意靠近竟突然暴起偷襲！我方措手不及，敵方獲得 -190 CTB 先手優勢！';
+        pendingGhostEncounter.startBattle = true;
+        procBtn.textContent = '倉促迎戰 ⚔️';
+      } else if (playerAct === 'ambush' && foeAct === 'guard') {
+        outcome = 'defender_counter_ambush';
+        ctbBonus.defender = -190;
+        runBag.nextBattleAmbushPenalty = true;
+        resEl.textContent = '⚠️ 中計反殺！對方早已暗中戒備，你們的突襲撲空反被迎頭痛擊，敵方獲得 -190 CTB 先手優勢！';
         pendingGhostEncounter.startBattle = true;
         procBtn.textContent = '倉促迎戰 ⚔️';
       } else {
-        resEl.textContent = '⚔️ 雙方同時識破彼此殺意，劍拔弩張，立刻展開 5v5 正面對決！';
+        outcome = 'mutual_ambush';
+        resEl.textContent = '⚔️ 雙方同時發動突襲正面火拼，雙方 0 先手立刻展開 5v5 決戰！';
         pendingGhostEncounter.startBattle = true;
         procBtn.textContent = '正面開戰 ⚔️';
+      }
+      pendingGhostEncounter.campfireResult = {
+        defender_choice: foeAct,
+        challenger_choice: playerAct,
+        outcome,
+        ctb_bonus: ctbBonus,
+      };
+      // Send peaceful cooperation/guard notification to cloud ghost owner if applicable
+      if (!pendingGhostEncounter.startBattle && ghost?.isCloud && ghost?.clientId && (outcome === 'deep_cooperate' || outcome === 'cautious_cooperate')) {
+        sendCloudGhostReport(ghost.clientId, {
+          report_id: `rep_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          floor: currentFloor || 1,
+          map_id: 'map_campfire_rest',
+          seed: 0,
+          campfire_result: pendingGhostEncounter.campfireResult,
+          entry_state: null,
+          winner: 'peace',
+          reward_materials: outcome === 'deep_cooperate' ? 15 : 8,
+          defender_blueprint: null,
+          challenger_blueprint: null,
+        });
       }
     });
   });
@@ -2166,8 +2386,9 @@ document.getElementById('btnGhostProceed').addEventListener('click', () => {
   document.getElementById('ghostModal').classList.remove('open');
   if (pendingGhostEncounter && pendingGhostEncounter.startBattle) {
     const ghost = pendingGhostEncounter.ghost;
+    const campfireResult = pendingGhostEncounter.campfireResult || null;
     pendingGhostEncounter = null;
-    startNodeBattle({ ...activeNode, type: 'ghost', label: '陌生冒險小隊遭遇戰', ghostSquad: ghost });
+    startNodeBattle({ ...activeNode, type: 'ghost', label: '陌生冒險小隊遭遇戰', ghostSquad: ghost, campfireResult });
   } else {
     pendingGhostEncounter = null;
     renderTowerMap();
@@ -2539,7 +2760,7 @@ document.getElementById('btnCloseEvent').addEventListener('click', () => {
     const type = pendingAfterEventBattle;
     pendingAfterEventBattle = null;
     if (type === 'ghost_random' && npcGhostSquads.length > 0) {
-      const ghost = pickMatchedGhostSquad();
+      const ghost = applyCampfireGhostWear(pickMatchedGhostSquad(), 'event');
       startNodeBattle({ ...activeNode, type: 'ghost', label: '藏寶點・陌生冒險小隊', ghostSquad: ghost });
       return;
     }
@@ -2993,25 +3214,37 @@ async function startNodeBattle(node) {
   let enc;
   let customEnemies = null;
   const isArenaBattle = node.type === 'arena';
-  const isSquadPvp = (node.type === 'ghost' || isArenaBattle) && node.ghostSquad;
+  const isReplayBattle = node.type === 'replay';
+  const isSquadPvp = (node.type === 'ghost' || isArenaBattle || isReplayBattle) && node.ghostSquad;
   if (isSquadPvp) {
     const pvpMapId = node.mapId || 'map_campfire_rest';
     enc = { mapId: pvpMapId, enemies: [] };
     customEnemies = node.ghostSquad.members.map((m, i) => {
       const wt = m.weaponType || 'greatsword';
       const ac = m.armorClass || 'leather';
-      const gTier = node.ghostSquad.gearTier ?? (isArenaBattle ? 2 : 0);
+      const gTier = m.gearTier ?? node.ghostSquad.gearTier ?? (isArenaBattle ? 2 : 0);
+      const slotTiers = node.ghostSquad.slotTiers || null;
+      const gMode = node.ghostSquad.gearMode || null;
       const eqMap = m.equipment && Object.keys(m.equipment).length > 0
         ? m.equipment
         : makeStarterEquipment(wt, ac);
-      if (!m.equipment && gTier >= 1) {
-        eqMap.weapon = forgeEquipment({ slot: 'weapon', tier: gTier, weaponType: wt, subtypeId: m.subtypeId || null });
-        eqMap.armor = forgeEquipment({ slot: 'armor', tier: gTier, armorClass: ac });
-        if (isArenaBattle) {
-          eqMap.helmet = forgeEquipment({ slot: 'helmet', tier: gTier, armorClass: ac });
-          eqMap.boots = forgeEquipment({ slot: 'boots', tier: gTier, armorClass: ac });
-          eqMap.accessory = forgeEquipment({ slot: 'accessory', tier: gTier });
+      if (!m.equipment && (gTier >= 1 || slotTiers)) {
+        const slots = ['weapon', 'armor', 'helmet', 'boots', 'accessory'];
+        for (const sl of slots) {
+          const t = slotTiers ? (slotTiers[sl] ?? 0) : ((isArenaBattle || sl === 'weapon' || sl === 'armor') ? gTier : 0);
+          if (t >= 1) {
+            const item = forgeEquipment({
+              slot: sl,
+              tier: t,
+              weaponType: sl === 'weapon' ? wt : undefined,
+              subtypeId: sl === 'weapon' ? (m.subtypeId || null) : undefined,
+              armorClass: (sl === 'armor' || sl === 'helmet' || sl === 'boots') ? ac : undefined,
+            });
+            if (gMode === 'f1_low_t0_t1' || gMode === 'f1_mid_t1') item.specialAffix = null;
+            eqMap[sl] = item;
+          }
         }
+        sanitizeEquipmentAffixes(eqMap, m.stats);
       }
       const effStats = { ...m.stats };
       const extraDer = {};
@@ -3048,6 +3281,9 @@ async function startNodeBattle(node) {
       const persObjs = Array.isArray(m.personalities) && m.personalities.length > 0
         ? m.personalities.map(n => typeof n === 'string' ? (PERSONALITIES.find(p => p.name === n) || { name: n }) : n)
         : [{ name: isArenaBattle ? '競技場好手' : '陌生冒險家', desc: `來自「${node.ghostSquad.name || node.ghostSquad.archetype || '其他公會'}」的隊員` }];
+      const applyWear = (!isArenaBattle && !node.isLocalGhostTest && node.type === 'ghost') || isReplayBattle;
+      const startHp = applyWear && m.entryHpPct ? Math.max(1, Math.round(derived.max_hp * m.entryHpPct)) : derived.max_hp;
+      const startMp = applyWear && m.entryMpPct ? Math.round(derived.max_mp * m.entryMpPct) : derived.max_mp;
       return {
         id: `g_${i}_${node.ghostSquad.id || 'pvp'}`,
         name: isArenaBattle ? (m.name || m.role || `選手${i + 1}`) : '陌生冒險家',
@@ -3056,9 +3292,9 @@ async function startNodeBattle(node) {
         row: 4 + i,
         coord: offsetToCube(10, 4 + i),
         facing: 3,
-        hp: derived.max_hp,
+        hp: startHp,
         maxHp: derived.max_hp,
-        curMp: derived.max_mp,
+        curMp: startMp,
         movePoints: derived.move_points,
         boss: false,
         cloaked: !isArenaBattle,
@@ -3118,19 +3354,26 @@ async function startNodeBattle(node) {
     const pick = F2_ELITE_ENCOUNTERS[Math.floor(Math.random() * F2_ELITE_ENCOUNTERS.length)];
     enc = { ...buildEliteEncounter(pick, 2), patrolReinforce: true };
   } else if (node.type === 'f2_rogue_construction') {
-    enc = { mapId: 'f2_01_intrusion_road', ePolicy: 'focus_fighter', eTempo: 'steady',
+    enc = { mapId: 'f2_04_scaffold_site', ePolicy: 'focus_fighter', eTempo: 'steady',
       enemies: [['construction_axolotl', 10, 4], ['construction_axolotl', 10, 8], ['bar_dog', 11, 3], ['bar_dog', 11, 9], ['longtail_dog', 11, 6]] };
+  } else if (node.type === 'sandbox') {
+    enc = { mapId: node.mapId || 'map_campfire_rest', enemies: [], ePolicy: 'balanced', eTempo: 'steady' };
   } else if (node.type === 'boss') {
     enc = currentFloor === 2 ? (currentFloorBoss || F2_BOSS_ENCOUNTERS[0]) : BOSS_ENCOUNTER;
   } else if (node.type === 'elite') {
-    const rawElite = currentFloor === 2 ? F2_ELITE_ENCOUNTERS[Math.floor(Math.random() * F2_ELITE_ENCOUNTERS.length)] : ELITE_ENCOUNTER;
+    const rawElite = currentFloor === 2
+      ? (F2_ELITE_ENCOUNTERS.find(e => e.mapId === node.preMapId) || F2_ELITE_ENCOUNTERS[Math.floor(Math.random() * F2_ELITE_ENCOUNTERS.length)])
+      : ELITE_ENCOUNTER;
     enc = buildEliteEncounter(rawElite, currentFloor);
   } else {
     if (currentFloor === 2) {
-      enc = F2_NORMAL_ENCOUNTERS[Math.floor(Math.random() * F2_NORMAL_ENCOUNTERS.length)];
+      const tpl = F2_TERRAIN_ENCOUNTERS.find(t => t.mapId === node.preMapId)
+        || F2_TERRAIN_ENCOUNTERS[Math.floor(Math.random() * F2_TERRAIN_ENCOUNTERS.length)];
+      enc = buildTerrainEncounter(tpl, 2, false);
     } else {
-      const pool = node.col < 4 ? NORMAL_ENCOUNTERS_EARLY : NORMAL_ENCOUNTERS_MID;
-      enc = pool[Math.floor(Math.random() * pool.length)];
+      const tpl = F1_TERRAIN_ENCOUNTERS.find(t => t.mapId === node.preMapId)
+        || pickTerrainTplForNode(1, node.col);
+      enc = buildTerrainEncounter(tpl, 1, node.col < 5);
     }
   }
 
@@ -3154,7 +3397,7 @@ async function startNodeBattle(node) {
   const res = await fetch(mapUrl);
   const baseData = await res.json();
   const baseMap = buildHexMap(baseData);
-  currentMap = node.type === 'boss' || node.type === 'crystal_frog' ? baseMap : mutateHexMap(baseMap, Date.now() & 65535);
+  currentMap = (node.type === 'boss' || node.type === 'elite' || node.type === 'crystal_frog' || node.type === 'sandbox' || node.type === 'arena' || node.type === 'replay') ? baseMap : mutateHexMap(baseMap, Date.now() & 65535);
 
   let allyCoords;
   if (isSquadPvp) {
@@ -3188,7 +3431,75 @@ async function startNodeBattle(node) {
       { col: 2, row: 10 },
     ];
   }
-  const allies = playerSquad.map((h, i) => {
+  const isSandboxBattle = node.type === 'sandbox';
+  const isSpectateBattle = !!node.isSpectate;
+  const btnSbExit = document.getElementById('btnSandboxSaveExit');
+  if (btnSbExit) btnSbExit.style.display = isSandboxBattle ? 'inline-block' : 'none';
+  let allies;
+  if (isSandboxBattle) {
+    allies = node.sandboxAllies;
+  } else if ((isSpectateBattle || isReplayBattle) && node.spectateLeftSquad) {
+    const sp = currentMap?.arena_spawns;
+    const lFront = sp?.left_front || [[5, 6], [5, 5], [5, 7], [5, 4], [5, 8]];
+    const lBack = sp?.left_back || [[4, 6], [4, 5], [4, 7], [4, 4], [4, 8]];
+    let lfi = 0, lbi = 0;
+    allies = (node.spectateLeftSquad.members || []).map((m, i) => {
+      const wt = m.weaponType || m.equipment?.weapon?.weaponType || 'greatsword';
+      const ac = m.armorClass || m.equipment?.armor?.armorClass || 'leather';
+      const isBack = wt === 'staff' || wt === 'bow' || m.behaviorMode === 'snipe' || m.behaviorMode === 'support';
+      const [col, row] = isBack ? (lBack[lbi++] || lFront[lfi++]) : (lFront[lfi++] || lBack[lbi++]);
+      const eq = m.equipment ? JSON.parse(JSON.stringify(m.equipment)) : makeStarterEquipment(wt, ac);
+      if (!m.equipment) {
+        const gt = node.spectateLeftSquad.gearTier ?? 2;
+        eq.weapon = forgeEquipment({ slot: 'weapon', tier: gt, weaponType: wt, subtypeId: m.subtypeId || null });
+        eq.armor = forgeEquipment({ slot: 'armor', tier: gt, armorClass: ac });
+        eq.helmet = forgeEquipment({ slot: 'helmet', tier: gt, armorClass: ac });
+        eq.boots = forgeEquipment({ slot: 'boots', tier: gt, armorClass: ac });
+        eq.accessory = forgeEquipment({ slot: 'accessory', tier: gt });
+      }
+      const sBrs = m.skillBranches || {};
+      const skills = (m.skillIds || []).map(sid => {
+        const base = SKILL_LIBRARY.find(s => s.id === sid);
+        if (!base) return null;
+        const c = applySkillBranches(base, sBrs[sid] || []);
+        if (wt === 'polearm' && c.category === '武器戰技' && c.range === 1) c.range = 2;
+        return c;
+      }).filter(Boolean);
+      const lApp = generateHumanAppearance(m.stats || {});
+      lApp.weaponType = wt;
+      lApp.armorType = ac;
+      const persObjs = (m.personalities || []).map(p => (typeof p === 'string' ? PERSONALITIES.find(x => x.name === p) : p)).filter(Boolean);
+      const u = {
+        id: `spec_ally_${i}`,
+        name: m.name || m.role || `藍方${i + 1}`,
+        faction: 'ally',
+        weaponType: wt,
+        armorClass: ac,
+        appearance: lApp,
+        sprite: renderPaperDollDataUrl(lApp, eq),
+        baseStats: { ...(m.stats || {}) },
+        equipment: eq,
+        personalities: persObjs,
+        keystones: [...(m.keystones || [])],
+        skillBranches: sBrs,
+        behaviorMode: m.behaviorMode || 'vanguard',
+        idleAction: (wt === 'shield_sword' || wt === 'polearm') ? 'guard' : 'basic_attack',
+        skills,
+        gambits: buildBehaviorPresetGambits(skills, m.behaviorMode || 'vanguard'),
+        col,
+        row,
+        coord: offsetToCube(col, row),
+        facing: 0,
+      };
+      refreshHeroStats(u, false);
+      u.hp = (isReplayBattle && m.entryHpPct) ? Math.max(1, Math.round(u.derived.max_hp * m.entryHpPct)) : u.derived.max_hp;
+      u.maxHp = u.derived.max_hp;
+      u.curMp = (isReplayBattle && m.entryMpPct) ? Math.round(u.derived.max_mp * m.entryMpPct) : u.derived.max_mp;
+      u.maxMp = u.derived.max_mp;
+      return u;
+    });
+  } else {
+    allies = playerSquad.map((h, i) => {
     const u = {
       ...h,
       col: allyCoords[i].col,
@@ -3211,14 +3522,23 @@ async function startNodeBattle(node) {
       u.curMp = Math.min(u.derived.max_mp, Math.round(u.derived.max_mp * mpRatio));
     }
     return u;
-  });
-  const enemies = customEnemies || enc.enemies.map(([mid, col, row], i) => makeEnemyFromDb(mid, col, row, i));
+    });
+  }
+  const enemies = isSandboxBattle ? node.sandboxEnemies : (customEnemies || enc.enemies.map(([mid, col, row], i) => makeEnemyFromDb(mid, col, row, i)));
   for (const u of [...allies, ...enemies]) preloadSprite(u.sprite);
 
   const opts = {
     floor: currentFloor,
-    stageLabel: `第 ${currentFloor} 層・第 ${node.col + 1} 階（${node.label}）`,
+    stageLabel: isSandboxBattle
+      ? `🧪 假人測試場（${node.label}）`
+      : isReplayBattle
+        ? `📼 戰報重播（${node.label}）`
+        : `第 ${currentFloor} 層・第 ${node.col + 1} 階（${node.label}）`,
     nodeType: node.type,
+    seed: node.seed,
+    allyCtbBonus: node.allyCtbBonus || 0,
+    enemyCtbBonus: node.enemyCtbBonus || 0,
+    sandboxFreeMode: !!node.sandboxFreeMode,
     allyFirstStrike: runBag.nextBattleFirstStrike,
     allyAmbushPenalty: runBag.nextBattleAmbushPenalty,
     enemyRootPoison: runBag.nextBattleEnemyRootPoison,
@@ -3245,11 +3565,41 @@ async function startNodeBattle(node) {
 
   battle = new BattleSession(currentMap, [...allies, ...enemies], {
     ...opts,
-    allySquadPolicy: squadTacticsConfig.policy,
-    allySquadTempo: squadTacticsConfig.tempo,
+    allySquadPolicy: (isSpectateBattle || isReplayBattle) ? (node.spectateLeftSquad?.squadPolicy || 'balanced') : squadTacticsConfig.policy,
+    allySquadTempo: (isSpectateBattle || isReplayBattle) ? (node.spectateLeftSquad?.squadTempo || 'steady') : squadTacticsConfig.tempo,
     enemySquadPolicy: isSquadPvp ? node.ghostSquad?.squadPolicy : enc.ePolicy,
     enemySquadTempo: isSquadPvp ? node.ghostSquad?.squadTempo : enc.eTempo,
   });
+  // Snapshot deterministic entry_state for cloud ghost replay report
+  if (node.type === 'ghost' && !node.isLocalGhostTest && node.ghostSquad?.isCloud) {
+    activeNode._replaySnapshot = {
+      seed: battle.seed,
+      floor: currentFloor || 1,
+      map_id: enc.mapId || 'map_campfire_rest',
+      campfire_result: node.campfireResult || {
+        defender_choice: 'guard', challenger_choice: 'ambush', outcome: 'mutual_ambush',
+        ctb_bonus: { defender: 0, challenger: 0 },
+      },
+      entry_state: {
+        defender_hp_mp_pct: enemies.map(u => ({
+          hp: Number((u.hp / Math.max(1, u.maxHp)).toFixed(3)),
+          mp: Number((u.curMp / Math.max(1, u.maxMp)).toFixed(3)),
+        })),
+        challenger_hp_mp_pct: allies.map(u => ({
+          hp: Number((u.hp / Math.max(1, u.maxHp)).toFixed(3)),
+          mp: Number((u.curMp / Math.max(1, u.maxMp)).toFixed(3)),
+        })),
+      },
+      defender_blueprint: {
+        floor: currentFloor || 1,
+        gearTier: node.ghostSquad.gearTier ?? 1,
+        squadPolicy: node.ghostSquad.squadPolicy || 'focus_dps',
+        squadTempo: node.ghostSquad.squadTempo || 'steady',
+        members: node.ghostSquad.members,
+      },
+      challenger_blueprint: buildReplayBlueprint(playerSquad, squadTacticsConfig, currentFloor || 1),
+    };
+  }
   selectedUnitId = allies[0]?.id || null;
   initVisualStates();
   syncPanels();
@@ -3707,8 +4057,9 @@ function updateBattleAndAnimations() {
 function onBattleFinished() {
   stopBattleLoop();
   const isArena = activeNode?.type === 'arena';
-  // Strict expedition isolation: Arena battles never mutate playerSquad HP/MP, bag, growth, or tavern counter
-  if (!isArena) {
+  const isReplay = activeNode?.type === 'replay';
+  // Strict expedition isolation: Arena & Replay battles never mutate playerSquad HP/MP, bag, growth, or tavern counter
+  if (!isArena && !isReplay) {
     for (const h of playerSquad) {
       const bu = battle.getUnit(h.id);
       if (!bu) continue;
@@ -3740,7 +4091,7 @@ function onBattleFinished() {
   let matGain = 0;
   let growthGain = 0;
   const growthSummary = [];
-  if (battle.winner === 'ally' && !activeNode?.isLocalGhostTest && !isArena) {
+  if (battle.winner === 'ally' && !activeNode?.isLocalGhostTest && !isArena && !isReplay) {
     recordTavernStageProgress(1);
     const baseGain = activeNode.type === 'boss' ? 35 : activeNode.type === 'double_pack' ? 32 : activeNode.type === 'crystal_frog' ? 25 : activeNode.type === 'ghost' ? 22 : activeNode.type === 'elite' ? 16 : 8;
     const hasLogistics = [...playerSquad, ...reserveSquad].some(h => hasHeroPersonality(h, '後勤專家'));
@@ -3785,6 +4136,25 @@ function onBattleFinished() {
     saveGameProgress();
   }
 
+  // Send < 5 KB deterministic replay packet to cloud ghost owner when a real cloud ghost battle finishes
+  if (activeNode?.type === 'ghost' && !activeNode?.isLocalGhostTest && activeNode?.ghostSquad?.isCloud && activeNode?.ghostSquad?.clientId && activeNode._replaySnapshot) {
+    const snap = activeNode._replaySnapshot;
+    const defenderWon = report.winner === 'enemy';
+    const isDrawRes = report.winner === 'draw';
+    sendCloudGhostReport(activeNode.ghostSquad.clientId, {
+      report_id: `rep_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      floor: snap.floor,
+      map_id: snap.map_id,
+      seed: snap.seed,
+      campfire_result: snap.campfire_result,
+      entry_state: snap.entry_state,
+      winner: isDrawRes ? 'draw' : (defenderWon ? 'defender' : 'challenger'),
+      reward_materials: defenderWon ? (snap.floor === 1 ? 25 : 35) : 0,
+      defender_blueprint: snap.defender_blueprint,
+      challenger_blueprint: snap.challenger_blueprint,
+    });
+  }
+
   showPostBattleModal(report, matGain, growthSummary);
 }
 
@@ -3818,7 +4188,7 @@ function showPostBattleModal(report, matGain, growthSummary = []) {
     1,
     ...report.allies.map(a => Math.max(a.dmgDealt, a.dmgTaken, (a.healDone || 0) + (a.shieldDone || 0)))
   );
-  const isArenaOrGhost = activeNode?.type === 'arena' || activeNode?.type === 'ghost' || !!activeNode?.isLocalGhostTest;
+  const isArenaOrGhost = activeNode?.type === 'arena' || activeNode?.type === 'ghost' || activeNode?.type === 'replay' || activeNode?.type === 'sandbox' || !!activeNode?.isLocalGhostTest;
   const allyList = (report.allies || []).filter(u => !u.isSummon);
   const enemyList = (report.enemies || []).filter(u => !u.isSummon);
   const allShownUnits = isArenaOrGhost ? [...allyList, ...enemyList] : allyList;
@@ -3843,7 +4213,7 @@ function showPostBattleModal(report, matGain, growthSummary = []) {
     return `
       <div class="stat-row-card" style="${sideTag === 'enemy' ? 'border-color:#c9908a;background:#fbf2ef;' : ''}">
         <div class="stat-row-top" style="align-items:center;gap:8px;">
-          <div class="res-unit-hover-trigger" data-unit-key="${uKey}" title="滑鼠移上查看完整配招與素質" style="display:flex;align-items:center;gap:7px;cursor:help;">
+          <div class="res-unit-hover-trigger" data-unit-key="${uKey}" style="display:flex;align-items:center;gap:7px;cursor:help;">
             ${avatarHtml}
             <span style="text-decoration:underline dotted #8a6d43;text-underline-offset:3px;">${a.name}${koText}${a.kills > 0 ? ` <small style="color:#a83226;">(${a.kills}殺)</small>` : ''}</span>
           </div>
@@ -3898,14 +4268,54 @@ function showPostBattleModal(report, matGain, growthSummary = []) {
   const WT_ZH = { shield_sword: '劍盾', greatsword: '戰刃', polearm: '長柄', dagger: '雙匕', bow: '戰弓', staff: '法杖' };
   const AC_ZH = { plate: '重甲', leather: '輕甲', robe: '法袍' };
   const SLOT_ZH = { weapon: '武器', armor: '胸甲', helmet: '頭盔', boots: '鞋履', accessory: '飾品' };
+  const COND_ZH = {
+    always: '無條件施放',
+    ally_hp_lt_65: '友軍 HP < 65%',
+    ally_hp_lt_40: '友軍 HP < 40%',
+    ally_has_ailment: '友軍有異常',
+    enemy_hp_lt_50: '敵方 HP < 50%',
+    enemy_charging: '敵方蓄力／詠唱中',
+    enemy_has_ailment: '敵方有異常',
+    enemy_has_shield: '敵方有護盾',
+    enemy_in_range: '射程內有敵人',
+    aoe_enemies_ge_2: '範圍內 ≥ 2 敵',
+    aoe_enemies_ge_3: '範圍內 ≥ 3 敵',
+    reserve_ap_2: '存滿 2 AP 施放',
+    reserve_ap_3: '存滿 3 AP 施放',
+    reserve_ap_4: '存滿 4 AP 施放',
+  };
+  const TGT_ZH = {
+    self: '自身',
+    nearest_enemy: '最近敵人',
+    lowest_hp_enemy: '血量最低敵人',
+    highest_threat: '最高威脅敵人',
+    highest_atk_enemy: '最高攻敵人',
+    max_aoe_enemies: '範圍最多敵人',
+    lowest_hp_ally: '血量最低友軍',
+    highest_atk_ally: '最高攻友軍',
+    ally_has_ailment: '異常狀態友軍',
+  };
   const buildUnitInspectorHtml = u => {
     const st = u.effectiveStats || u.baseStats || {};
     const nakedSum = ['STR', 'AGI', 'CON', 'PER', 'MAG', 'CHA'].reduce((s, k) => s + (Number(u.baseStats?.[k]) || 0), 0);
     const ksNames = (u.keystones || []).map(kid => CORE_KEYSTONES.find(k => k.id === kid)?.name || kid);
-    const skLines = (u.skills || []).map(sk => {
+    const gambits = Array.isArray(u.gambits) ? u.gambits : [];
+    const sortedSkills = [...(u.skills || [])].sort((a, b) => {
+      const ia = gambits.findIndex(g => g.skillId === a.id);
+      const ib = gambits.findIndex(g => g.skillId === b.id);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+    const skLines = sortedSkills.map((sk, idx) => {
       const lib = SKILL_LIBRARY.find(x => x.id === sk.id);
-      const brNames = (sk.branches || []).map(bid => lib?.branches?.find(b => b.id === bid)?.name || bid);
-      return `• <b>${sk.name}</b>${brNames.length ? ` <span style="color:#7c4a03;">[${brNames.join(' / ')}]</span>` : ''}`;
+      const brNames = (sk.branches || []).map(bid => {
+        const bObj = lib?.branches?.find(b => b.id === bid);
+        return bObj ? `${bObj.kind}・${bObj.name}` : bid;
+      });
+      const g = gambits.find(x => x.skillId === sk.id);
+      const gTxt = g
+        ? `<div style="margin-left:12px;font-size:10.5px;color:#5f4b32;">↳ 條件：${COND_ZH[g.condition] || g.condition} ｜ 目標：${TGT_ZH[g.target] || g.target}${g.enabled === false ? '（停用）' : ''}</div>`
+        : '';
+      return `<div>${idx + 1}. <b>${sk.name}</b> ${brNames.length ? `<span style="color:#8c4a00;background:#f5dfa0;padding:0 4px;border-radius:3px;font-size:11px;">${brNames.join(' / ')}</span>` : '<span style="color:#9a8870;font-size:11px;">（未點強化分支）</span>'}${gTxt}</div>`;
     });
     const eqLines = Object.entries(u.equipment || {}).map(([slot, eq]) =>
       `${SLOT_ZH[slot] || slot}：${eq.name}${eq.tier ? ` (T${eq.tier})` : ''}`
@@ -3924,18 +4334,25 @@ function showPostBattleModal(report, matGain, growthSummary = []) {
       ${d.phys_atk != null ? `<div style="font-size:11px;color:#5a452e;margin-bottom:5px;">物攻 ${d.phys_atk}｜魔攻 ${d.mag_atk}｜物防 ${d.phys_def}｜魔防 ${d.mag_def}｜速 ${d.ctb_speed}｜暴 ${d.crit_rate}%｜閃 ${d.dodge_pct}%｜格 ${d.block_pct}%</div>` : ''}
       <div style="margin-bottom:4px;"><b>核心天賦</b>：${ksNames.length ? ksNames.join('、') : '無'}</div>
       <div style="margin-bottom:5px;"><b>個性</b>：${(u.personalities || []).length ? u.personalities.join('、') : '無'}</div>
-      <div style="margin-bottom:5px;"><b>配招清單</b>：<br/>${skLines.length ? skLines.join('<br/>') : '基礎普攻'}</div>
+      <div style="margin-bottom:5px;"><b>配招與 AI 優先序</b>：${skLines.length ? skLines.join('') : '<br/>基礎普攻'}</div>
       ${eqLines.length ? `<div style="font-size:11px;color:#5a452e;border-top:1px dashed #d5c19c;padding-top:4px;"><b>裝備</b>：${eqLines.join(' ／ ')}</div>` : ''}
     `;
   };
   const placePopover = ev => {
-    const pad = 14;
-    const w = popEl.offsetWidth || 320;
-    const h = popEl.offsetHeight || 240;
-    let left = ev.clientX + pad;
-    let top = ev.clientY + pad;
-    if (left + w > window.innerWidth - 8) left = Math.max(8, ev.clientX - w - pad);
-    if (top + h > window.innerHeight - 8) top = Math.max(8, window.innerHeight - h - 8);
+    const pad = 16;
+    const w = popEl.offsetWidth || 330;
+    const h = popEl.offsetHeight || 260;
+    const modalRect = document.querySelector('#resultModal .modal-card')?.getBoundingClientRect();
+    let left;
+    if (modalRect && modalRect.right + w + 16 < window.innerWidth) {
+      left = modalRect.right + 12; // Dock cleanly outside right of modal so it never covers cards
+    } else if (modalRect && modalRect.left - w - 16 > 0) {
+      left = modalRect.left - w - 12; // Or dock outside left of modal
+    } else {
+      left = ev.clientX + pad;
+      if (left + w > window.innerWidth - 8) left = Math.max(8, ev.clientX - w - pad);
+    }
+    let top = Math.max(12, Math.min(window.innerHeight - h - 12, ev.clientY - 40));
     popEl.style.left = `${left}px`;
     popEl.style.top = `${top}px`;
   };
@@ -3981,7 +4398,53 @@ function showPostBattleModal(report, matGain, growthSummary = []) {
   }
 
   const actionsEl = document.getElementById('resActions');
-  if (activeNode?.type === 'arena') {
+  if (activeNode?.type === 'sandbox') {
+    document.getElementById('resTitle').textContent = '🧪 假人技能測試結算';
+    document.getElementById('resSubtitle').textContent = '正在自動保存本次詳細測試戰報至 logs/sandbox_tests/ ...';
+    saveSandboxBattleLog(report).then(saved => {
+      document.getElementById('resSubtitle').textContent = saved?.file
+        ? `✅ 測試戰報已自動存檔：logs/sandbox_tests/${saved.file}（完全隔離遠征進度）`
+        : '⚠️ 本機伺服器未開啟存檔接口（已保留本頁數據可供檢視）';
+    });
+    actionsEl.innerHTML = `
+      <button id="btnSandboxRetry" class="pixel-btn">🔄 調整配招／假人再測</button>
+      <button id="btnSandboxBackTown" class="pixel-btn gold">🏰 返回公會大廳 ▸</button>
+    `;
+    document.getElementById('btnSandboxRetry').addEventListener('click', () => {
+      document.getElementById('resultModal').classList.remove('open');
+      openTown('🧪 假人測試結束，已返回公會大廳。');
+      openSandboxModal();
+    });
+    document.getElementById('btnSandboxBackTown').addEventListener('click', () => {
+      document.getElementById('resultModal').classList.remove('open');
+      openTown('🧪 假人測試結束，已返回公會大廳。');
+    });
+  } else if (activeNode?.type === 'replay') {
+    const rep = activeNode.replayReport;
+    document.getElementById('resTitle').textContent = isDraw
+      ? '📼 遭遇戰報重播：平局'
+      : (report.winner === 'ally' ? '📼 遭遇戰報重播：我方派遣隊獲勝！' : '📼 遭遇戰報重播：我方派遣隊戰敗（進入 30 分鐘修整）');
+    document.getElementById('resSubtitle').textContent =
+      `戰報編號：${rep?.report_id || '-'}｜Seed：${rep?.seed ?? '-'}（0-Token 本地確定性重播，完全隔離遠征進度）。`;
+    actionsEl.innerHTML = `
+      <button id="btnReplayAgain" class="pixel-btn">🔄 重新重播一次</button>
+      <button id="btnReplayBackMailbox" class="pixel-btn gold">📬 返回戰報信箱 ▸</button>
+      <button id="btnReplayBackTown" class="pixel-btn">🏰 返回公會大廳</button>
+    `;
+    document.getElementById('btnReplayAgain').addEventListener('click', () => {
+      document.getElementById('resultModal').classList.remove('open');
+      if (rep) startReplayFromReport(rep);
+    });
+    document.getElementById('btnReplayBackMailbox').addEventListener('click', () => {
+      document.getElementById('resultModal').classList.remove('open');
+      openTown('📼 戰報重播結束。');
+      openDispatchModal('mailbox');
+    });
+    document.getElementById('btnReplayBackTown').addEventListener('click', () => {
+      document.getElementById('resultModal').classList.remove('open');
+      openTown('📼 戰報重播結束，已返回公會大廳。');
+    });
+  } else if (activeNode?.type === 'arena') {
     document.getElementById('resTitle').textContent = isDraw
       ? '⏳ 競技場切磋平局！'
       : (isWin ? '🏆 競技場切磋勝利！' : '⚔️ 競技場切磋惜敗');
@@ -4172,13 +4635,15 @@ function formatUnitHoverTooltip(u) {
 function syncPanels() {
   if (!battle) return;
   if (activeNode) {
-    stageTitleEl.textContent = `🌲 第 1 層・第 ${activeNode.col + 1} 階｜${activeNode.label}（第 ${Math.min(20, battle.cycleNum || 1)} / 20 輪）`;
+    stageTitleEl.textContent = `🌲 第 ${currentFloor} 層・第 ${activeNode.col + 1} 階｜${activeNode.label}（第 ${Math.min(20, battle.cycleNum || 1)} / 20 輪）`;
   }
   const allies = battle.units.filter(u => u.faction === 'ally');
   const enemies = battle.units.filter(u => u.faction === 'enemy');
+  const canDeploySwap = !isRunning && !battle.winner && reserveSquad.length > 0 && activeNode
+    && !['arena', 'replay', 'sandbox'].includes(activeNode.type) && !activeNode.isSpectate;
 
   const renderRow = u => `
-    <div class="unit-row ${u.id === selectedUnitId ? 'selected' : ''} ${u.alive ? '' : 'dead'}" data-uid="${u.id}" data-skill-tip="${formatUnitHoverTooltip(u).replace(/"/g, '&quot;')}">
+    <div class="unit-row ${u.id === selectedUnitId ? 'selected' : ''} ${u.alive ? '' : 'dead'}" data-uid="${u.id}" style="${(canDeploySwap && selectedSwapReserveId && u.faction === 'ally') ? 'outline:1.5px dashed #ffd666;cursor:pointer;' : ''}" data-skill-tip="${formatUnitHoverTooltip(u).replace(/"/g, '&quot;')}">
       <img src="${u.sprite}" alt="${u.name}" />
       <div class="unit-info">
         <div class="unit-name" style="color:${u.faction === 'ally' ? '#8de08f' : '#f08a8a'}">${u.name}${u.shield > 0 ? ` 🛡️${u.shield}` : ''}</div>
@@ -4186,10 +4651,66 @@ function syncPanels() {
       </div>
     </div>
   `;
-  allyListEl.innerHTML = allies.map(renderRow).join('');
+  const deployReserveHtml = canDeploySwap
+    ? `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #6b5a42;">
+         <div style="font-size:11px;color:#ffd666;margin-bottom:4px;">🪑 戰前後備（點選後再點上方隊員互換）：</div>
+         ${reserveSquad.map(rh => `
+           <div class="unit-row btn-deploy-reserve ${selectedSwapReserveId === rh.id ? 'selected' : ''}" data-rhid="${rh.id}" style="cursor:pointer;border-color:${selectedSwapReserveId === rh.id ? '#ffd666' : '#5c4d38'};background:rgba(60,48,30,0.65);">
+             <img src="${rh.sprite}" alt="${rh.name}" />
+             <div class="unit-info">
+               <div class="unit-name" style="color:#ffd666;">🪑 ${rh.name}</div>
+               <div class="unit-sub">HP ${rh.hp}/${rh.derived.max_hp} ｜ MP ${rh.curMp}</div>
+             </div>
+           </div>
+         `).join('')}
+       </div>`
+    : '';
+  allyListEl.innerHTML = allies.map(renderRow).join('') + deployReserveHtml;
   enemyListEl.innerHTML = enemies.map(renderRow).join('');
   bindSkillTooltips(allyListEl);
   bindSkillTooltips(enemyListEl);
+
+  if (canDeploySwap) {
+    allyListEl.querySelectorAll('.btn-deploy-reserve').forEach(el => {
+      el.addEventListener('click', () => {
+        selectedSwapReserveId = selectedSwapReserveId === el.dataset.rhid ? null : el.dataset.rhid;
+        syncPanels();
+      });
+    });
+    if (selectedSwapReserveId) {
+      allyListEl.querySelectorAll('.unit-row[data-uid]').forEach(el => {
+        el.addEventListener('click', () => {
+          const sIdx = playerSquad.findIndex(x => x.id === el.dataset.uid);
+          const rIdx = reserveSquad.findIndex(x => x.id === selectedSwapReserveId);
+          const buIdx = battle.units.findIndex(u => u.id === el.dataset.uid);
+          if (sIdx >= 0 && rIdx >= 0 && buIdx >= 0) {
+            const oldUnit = battle.units[buIdx];
+            const incoming = reserveSquad[rIdx];
+            reserveSquad[rIdx] = playerSquad[sIdx];
+            playerSquad[sIdx] = incoming;
+            battle.units[buIdx] = {
+              ...oldUnit,
+              ...incoming,
+              faction: 'ally',
+              col: oldUnit.col,
+              row: oldUnit.row,
+              coord: oldUnit.coord,
+              facing: oldUnit.facing,
+              hp: incoming.hp,
+              maxHp: incoming.derived.max_hp,
+              curMp: incoming.curMp,
+              maxMp: incoming.derived.max_mp,
+              alive: incoming.hp > 0,
+            };
+            selectedUnitId = incoming.id;
+            selectedSwapReserveId = null;
+            initVisualStates();
+            syncPanels();
+          }
+        });
+      });
+    }
+  }
 
   // Top Horizontal Dynamic CTB Portrait Track
   const aliveSorted = battle.units
@@ -4331,6 +4852,14 @@ function drawTileArtDetails(t, x, y, now) {
     ctx.beginPath();
     ctx.moveTo(x - 5, y - 9); ctx.lineTo(x + 1, y - 1); ctx.lineTo(x - 3, y + 6);
     ctx.stroke();
+  } else if (t.terrain === 'canyon') {
+    // Deep chasm crack lines + sunken shadow
+    ctx.strokeStyle = 'rgba(179, 127, 235, 0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x - 12, y - 6); ctx.lineTo(x - 2, y + 1); ctx.lineTo(x + 11, y - 5);
+    ctx.moveTo(x - 2, y + 1); ctx.lineTo(x + 3, y + 10);
+    ctx.stroke();
   } else if (t.terrain === 'basin') {
     // Animated gentle water shimmer ripples
     const shift = Math.sin(now * 0.003 + seed) * 2.5;
@@ -4392,6 +4921,11 @@ function draw(now = performance.now()) {
       traceHex(x, baseY, HEX_R - 1);
       ctx.fillStyle = pal.side;
       ctx.fill();
+    } else if (t.height < 0) {
+      // Sunken chasm rim at ground level
+      traceHex(x, baseY, HEX_R - 1);
+      ctx.fillStyle = 'rgba(18, 12, 24, 0.55)';
+      ctx.fill();
     }
 
     traceHex(x, y, HEX_R - 1);
@@ -4400,6 +4934,14 @@ function draw(now = performance.now()) {
     ctx.lineWidth = 1.4;
     ctx.strokeStyle = pal.stroke;
     ctx.stroke();
+    if (t.height !== 0 && t.terrain !== 'wall') {
+      ctx.save();
+      ctx.font = 'bold 10px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = t.height > 0 ? 'rgba(255,244,200,0.82)' : 'rgba(211,173,247,0.92)';
+      ctx.fillText(t.height > 0 ? `+${t.height}` : `${t.height}`, x, y + HEX_R * 0.62);
+      ctx.restore();
+    }
 
     if (isPrep && isAllyDeployTile(t)) {
       traceHex(x, y, HEX_R - 3);
@@ -4428,12 +4970,56 @@ function draw(now = performance.now()) {
         mirage_mist: 'rgba(135, 232, 222, 0.28)',
         bagua: 'rgba(115, 209, 61, 0.26)',
         fire_warn: 'rgba(255, 120, 117, 0.24)',
+        wind_field: 'rgba(135, 232, 222, 0.22)',
+        tornado: 'rgba(92, 219, 211, 0.26)',
       };
       for (const z of battle.groundZones) {
         if (hexDistance(t.coord, z.centerCoord) <= z.radius) {
           traceHex(x, y, HEX_R - 3);
           ctx.fillStyle = zoneColors[z.kind] || 'rgba(255,255,255,0.2)';
           ctx.fill();
+          if (z.kind === 'wind_field') {
+            // Directional animated wind streaks & arrow showing exact blowing direction
+            const dIdx = z.dirIdx ?? 0;
+            const dVec = HEX_DIRS[dIdx] || HEX_DIRS[0];
+            const nxt = { q: t.coord.q + dVec.q, r: t.coord.r + dVec.r, s: t.coord.s + dVec.s };
+            const nxtTile = currentMap.tiles.get(coordKey(nxt));
+            const p0 = hexToPixel(t.col, t.row, 0);
+            const p1 = nxtTile ? hexToPixel(nxtTile.col, nxtTile.row, 0) : { x: p0.x + 20, y: p0.y };
+            const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+            const flow = ((now * 0.04) % 16) - 8;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(ang);
+            ctx.strokeStyle = 'rgba(230, 255, 251, 0.85)';
+            ctx.lineWidth = 1.8;
+            for (const oy of [-7, 0, 7]) {
+              ctx.beginPath();
+              ctx.moveTo(-11 + flow * 0.5, oy);
+              ctx.lineTo(7 + flow * 0.5, oy);
+              ctx.stroke();
+            }
+            ctx.beginPath();
+            ctx.moveTo(4, -5); ctx.lineTo(11, 0); ctx.lineTo(4, 5);
+            ctx.stroke();
+            ctx.restore();
+          } else if (z.kind === 'tornado' && coordKey(t.coord) === coordKey(z.centerCoord)) {
+            // Animated spinning tornado funnel at center hex
+            const spin = now * 0.008;
+            ctx.save();
+            for (let lv = 0; lv < 4; lv++) {
+              const rx = 7 + lv * 4.5;
+              const ry = 3 + lv * 1.4;
+              const cy = y + 6 - lv * 7;
+              const wobble = Math.sin(spin + lv * 1.1) * (2.5 - lv * 0.4);
+              ctx.strokeStyle = `rgba(210, 255, 250, ${0.90 - lv * 0.14})`;
+              ctx.lineWidth = 2.2;
+              ctx.beginPath();
+              ctx.ellipse(x + wobble, cy, rx, ry, 0, spin + lv, spin + lv + Math.PI * 1.55);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
         }
       }
     }
@@ -5056,7 +5642,7 @@ function renderCodexDynamicTab(tab) {
       <div class="codex-section">
         <h4>六大武器類型・天生被動特性（0-Token）</h4>
         <div style="font-size:12px;line-height:1.6;">
-          • <b>重劍／巨斧【重刃破盾】</b>：普攻與武器戰技對護盾傷害 +35%，對持有【態勢】目標傷害 +10%。<br/>
+          • <b>戰刃／輕兵【破陣重擊・戰鬥狂熱】</b>：普攻與武器戰技對護盾傷害 +35%、對【態勢】目標 +10%；近戰直接傷害回復本次傷害 8% 生命。<br/>
           • <b>單手劍盾【持盾守勢】</b>：基礎格擋率 +8%，格擋成功時回復自身 3% 失去生命（保底 +1）。<br/>
           • <b>長槍／戰戟【長柄刺擊】</b>：普攻與武器戰技近戰射程 +1（共 2 格），隔格攻擊不觸發近身反擊。<br/>
           • <b>雙匕／短刃【背刺穿隙】</b>：對敵方側背／正背攻擊時，額外無視目標 15% 物理防禦。<br/>
@@ -5277,6 +5863,36 @@ async function openArenaModal() {
       }
     });
   });
+  // Local-only 2-Squad AI vs AI Spectate tab inside Arena Modal
+  const isLocalHost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  const specTabBtn = document.getElementById('btnArenaTabSpectate');
+  if (specTabBtn) specTabBtn.style.display = isLocalHost ? 'inline-block' : 'none';
+  if (isLocalHost) {
+    const selL = document.getElementById('arenaSpecLeftSelect');
+    const selR = document.getElementById('arenaSpecRightSelect');
+    if (selL && selR) {
+      const opts = [];
+      if (playerSquad.length === 5) opts.push({ val: 'player', label: '🛡️ 我方現行 5 人主力' });
+      list.forEach((sq, idx) => {
+        const nm = (sq.guildName && sq.guildName.trim())
+          ? sq.guildName.trim()
+          : (sq.is_specialist ? `👑 ${sq.specialist_map_name}專精團` : `${sq.archetype}演武團 #${idx + 1}`);
+        const comp = sq.composition || (sq.roles || []).join('/');
+        opts.push({ val: `arena:${idx}`, label: `[競技場] ${nm}（${comp}）` });
+      });
+      (npcGhostSquads || []).forEach((g, idx) => {
+        opts.push({ val: `ghost:${idx}`, label: `[幽靈隊] ${g.archetype || g.name}` });
+      });
+      const html = opts.map(o => `<option value="${o.val}">${o.label}</option>`).join('');
+      const prevL = selL.value, prevR = selR.value;
+      selL.innerHTML = html;
+      selR.innerHTML = html;
+      if (prevL && [...selL.options].some(o => o.value === prevL)) selL.value = prevL;
+      else if (selL.options.length > 0) selL.selectedIndex = 0;
+      if (prevR && [...selR.options].some(o => o.value === prevR)) selR.value = prevR;
+      else if (selR.options.length > 1) selR.selectedIndex = 1;
+    }
+  }
 }
 
 document.getElementById('btnTownArena')?.addEventListener('click', openArenaModal);
@@ -5287,10 +5903,76 @@ document.querySelectorAll('#arenaTabs .gambit-tab').forEach(tab => {
   tab.addEventListener('click', () => {
     document.querySelectorAll('#arenaTabs .gambit-tab').forEach(t => t.classList.remove('active'));
     tab.classList.add('active');
-    const isTop = tab.dataset.tab === 'top16';
-    document.getElementById('arenaTabTop16').style.display = isTop ? 'block' : 'none';
-    document.getElementById('arenaTabRoomcode').style.display = isTop ? 'none' : 'block';
+    const tName = tab.dataset.tab;
+    document.getElementById('arenaTabTop16').style.display = tName === 'top16' ? 'block' : 'none';
+    document.getElementById('arenaTabRoomcode').style.display = tName === 'roomcode' ? 'block' : 'none';
+    const specPane = document.getElementById('arenaTabSpectate');
+    if (specPane) specPane.style.display = tName === 'spectate' ? 'block' : 'none';
   });
+});
+document.getElementById('btnArenaSpecSwap')?.addEventListener('click', () => {
+  const selL = document.getElementById('arenaSpecLeftSelect');
+  const selR = document.getElementById('arenaSpecRightSelect');
+  if (selL && selR) { const tmp = selL.value; selL.value = selR.value; selR.value = tmp; }
+});
+document.getElementById('btnStartArenaSpectate')?.addEventListener('click', () => {
+  const selL = document.getElementById('arenaSpecLeftSelect')?.value;
+  const selR = document.getElementById('arenaSpecRightSelect')?.value;
+  const resolveSquad = val => {
+    if (!val) return null;
+    if (val === 'player') {
+      return {
+        name: '我方現行主力',
+        squadPolicy: squadTacticsConfig.policy,
+        squadTempo: squadTacticsConfig.tempo,
+        gearTier: currentFloor,
+        members: playerSquad.map(h => ({
+          name: h.name, role: h.name,
+          weaponType: h.equipment?.weapon?.weaponType || 'greatsword',
+          armorClass: h.equipment?.armor?.armorClass || 'leather',
+          behaviorMode: h.behaviorMode || 'vanguard',
+          stats: { ...h.baseStats },
+          equipment: h.equipment,
+          personalities: h.personalities || [],
+          keystones: h.keystones || [],
+          skillIds: (h.skills || []).map(s => s.id),
+          skillBranches: h.skillBranches || {},
+        })),
+      };
+    }
+    if (val.startsWith('arena:')) {
+      const sq = (arenaTop16Cache?.squads || [])[Number(val.slice(6))];
+      if (!sq?.share_code) return null;
+      const dec = decodeAndValidateShareCode(sq.share_code);
+      dec.name = (sq.guildName && sq.guildName.trim()) ? sq.guildName.trim() : (sq.is_specialist ? `${sq.specialist_map_name}專精團` : `${sq.archetype}演武團`);
+      return dec;
+    }
+    if (val.startsWith('ghost:')) {
+      const g = (npcGhostSquads || [])[Number(val.slice(6))];
+      if (!g) return null;
+      return { ...g, name: g.archetype || g.name || '幽靈小隊' };
+    }
+    return null;
+  };
+  try {
+    const leftSq = resolveSquad(selL);
+    const rightSq = resolveSquad(selR);
+    if (!leftSq || !rightSq) { alert('請選擇有效的左右雙方隊伍！'); return; }
+    document.getElementById('arenaModal')?.classList.remove('open');
+    const mapId = pickArenaMapId();
+    startNodeBattle({
+      id: `spectate_${Date.now()}`,
+      col: 0,
+      type: 'arena',
+      isSpectate: true,
+      mapId,
+      label: `🍿 觀戰・${leftSq.name} vs ${rightSq.name}`,
+      spectateLeftSquad: leftSq,
+      ghostSquad: rightSq,
+    });
+  } catch (err) {
+    alert(`觀戰載入失敗：${err.message}`);
+  }
 });
 document.getElementById('btnCopyMyRoomCode')?.addEventListener('click', async () => {
   if (playerSquad.length < 5) { alert('請先編滿 5 名主力！'); return; }
@@ -5315,5 +5997,741 @@ document.getElementById('btnFightFriendCode')?.addEventListener('click', () => {
     msgEl.textContent = `❌ ${e.message}`;
   }
 });
+
+// ================= LOCAL-ONLY SKILL & DUMMY SANDBOX =================
+const SANDBOX_DUMMY_PRESETS = {
+  standard: { label: '🪵 標準木樁', wt: 'shield_sword', ac: 'leather', hp: 2000, stats: { STR: 20, AGI: 15, CON: 60, PER: 15, MAG: 15, CHA: 15 }, skills: [], keystones: [], passive: true, castLoop: false },
+  heavy:    { label: '🛡️ 重甲鐵人', wt: 'shield_sword', ac: 'plate',   hp: 2200, stats: { STR: 25, AGI: 10, CON: 100, PER: 12, MAG: 10, CHA: 25 }, skills: [], keystones: ['ks_con'], passive: true, castLoop: false },
+  robe:     { label: '🧙 布甲法偶', wt: 'staff',        ac: 'robe',    hp: 1800, stats: { STR: 10, AGI: 12, CON: 25, PER: 15, MAG: 80, CHA: 30 }, skills: [], keystones: [], passive: true, castLoop: false },
+  assassin: { label: '🥷 高閃刺客', wt: 'dagger',       ac: 'leather', hp: 1800, stats: { STR: 20, AGI: 95, CON: 25, PER: 40, MAG: 10, CHA: 15 }, skills: ['sk_410_1'], skillBranches: { sk_410_1: ['sk_410_1_b2'] }, keystones: [], passive: true, castLoop: false },
+  caster:   { label: '🔮 詠唱靶機', wt: 'staff',        ac: 'robe',    hp: 1800, stats: { STR: 10, AGI: 20, CON: 35, PER: 20, MAG: 70, CHA: 20 }, skills: [], keystones: [], passive: false, castLoop: true },
+};
+
+const sandboxState = {
+  selectedSkills: ['sk_421_2', 'sk_404_5', 'sk_414_1'],
+  selectedBranches: {},
+  dummies: ['standard', 'heavy', 'robe'],
+};
+
+function renderSandboxSelectedSkills() {
+  const el = document.getElementById('sbSelectedSkills');
+  if (!el) return;
+  if (sandboxState.selectedSkills.length === 0) {
+    el.innerHTML = '<div style="color:#8a7355;">尚未選擇技能，請由右側技能庫點擊加入（最多 5 招）。</div>';
+    return;
+  }
+  el.innerHTML = sandboxState.selectedSkills.map(sid => {
+    const sk = SKILL_LIBRARY.find(s => s.id === sid);
+    if (!sk) return '';
+    const chosen = sandboxState.selectedBranches[sid] || [];
+    const brHtml = (sk.branches || []).map(b => {
+      const checked = chosen.includes(b.id) ? 'checked' : '';
+      return `<label style="display:inline-flex;align-items:center;gap:3px;background:#efe2c4;padding:1px 5px;border-radius:4px;font-size:11px;cursor:pointer;" title="${b.desc || ''}">
+        <input type="checkbox" class="sb-br-chk" data-sid="${sid}" data-bid="${b.id}" ${checked} />
+        <span>[${b.kind}] ${b.name}</span>
+      </label>`;
+    }).join(' ');
+    return `<div style="border-bottom:1px dashed #d6c3a0;padding-bottom:4px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span><b>${sk.name}</b> <small style="color:#6b4e2e;">(${sk.ap ?? 0}AP / ${sk.mp ?? 0}MP / CD${sk.cd ?? 0})</small></span>
+        <button class="pixel-btn sm sb-rm-sk" data-sid="${sid}" style="padding:1px 6px;font-size:10.5px;">移除</button>
+      </div>
+      ${brHtml ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;">${brHtml}</div>` : ''}
+    </div>`;
+  }).join('');
+  el.querySelectorAll('.sb-rm-sk').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sandboxState.selectedSkills = sandboxState.selectedSkills.filter(id => id !== btn.dataset.sid);
+      delete sandboxState.selectedBranches[btn.dataset.sid];
+      renderSandboxSelectedSkills();
+    });
+  });
+  el.querySelectorAll('.sb-br-chk').forEach(chk => {
+    chk.addEventListener('change', () => {
+      const sid = chk.dataset.sid, bid = chk.dataset.bid;
+      const cur = new Set(sandboxState.selectedBranches[sid] || []);
+      if (chk.checked) cur.add(bid); else cur.delete(bid);
+      sandboxState.selectedBranches[sid] = [...cur];
+    });
+  });
+}
+
+function renderSandboxCatalog() {
+  const el = document.getElementById('sbSkillCatalog');
+  if (!el) return;
+  const q = (document.getElementById('sbSkillSearch')?.value || '').trim().toLowerCase();
+  const list = SKILL_LIBRARY.filter(s => !q || s.name.toLowerCase().includes(q) || (s.desc || '').toLowerCase().includes(q) || (s.route || '').toLowerCase().includes(q));
+  el.innerHTML = list.slice(0, 95).map(s => `
+    <button class="pixel-btn sm sb-add-sk" data-sid="${s.id}" style="text-align:left;padding:3px 6px;font-size:11px;display:flex;justify-content:space-between;align-items:center;">
+      <span>${s.name}</span><small style="opacity:0.75;">${s.route || ''}</small>
+    </button>
+  `).join('');
+  el.querySelectorAll('.sb-add-sk').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sid = btn.dataset.sid;
+      if (sandboxState.selectedSkills.includes(sid)) return;
+      if (sandboxState.selectedSkills.length >= 5) { alert('最多同時裝配 5 招測試技能！'); return; }
+      sandboxState.selectedSkills.push(sid);
+      renderSandboxSelectedSkills();
+    });
+  });
+}
+
+function renderSandboxDummies() {
+  const el = document.getElementById('sbDummyList');
+  if (!el) return;
+  if (sandboxState.dummies.length === 0) {
+    el.innerHTML = '<div style="color:#8a7355;">請至少新增 1 隻測試假人。</div>';
+    return;
+  }
+  el.innerHTML = sandboxState.dummies.map((k, idx) => {
+    const p = SANDBOX_DUMMY_PRESETS[k] || SANDBOX_DUMMY_PRESETS.standard;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;background:#efe2c4;padding:3px 7px;border-radius:4px;">
+      <span>#${idx + 1} <b>${p.label}</b>（HP ${p.hp}）</span>
+      <button class="pixel-btn sm sb-rm-dummy" data-idx="${idx}" style="padding:1px 6px;font-size:10.5px;">✕</button>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('.sb-rm-dummy').forEach(btn => {
+    btn.addEventListener('click', () => {
+      sandboxState.dummies.splice(Number(btn.dataset.idx), 1);
+      renderSandboxDummies();
+    });
+  });
+}
+
+async function openSandboxModal() {
+  const modal = document.getElementById('sandboxModal');
+  if (!modal) return;
+  const ksSel = document.getElementById('sbKeystone');
+  if (ksSel && ksSel.options.length === 0) {
+    ksSel.innerHTML = '<option value="">（無）</option>' + CORE_KEYSTONES.map(k => `<option value="${k.id}">${k.name}（${k.stats.join('+')}）</option>`).join('');
+  }
+  const psSel = document.getElementById('sbPersonality');
+  if (psSel && psSel.options.length === 0) {
+    psSel.innerHTML = '<option value="">（無）</option>' + PERSONALITIES.map(p => `<option value="${p.name}">${p.name}</option>`).join('');
+  }
+  renderSandboxSelectedSkills();
+  renderSandboxCatalog();
+  renderSandboxDummies();
+  modal.classList.add('open');
+  try {
+    const r = await fetch('/api/sandbox/list');
+    if (r.ok) {
+      const d = await r.json();
+      const hint = document.getElementById('sbSavedLogsHint');
+      if (hint && d.files?.length) {
+        hint.innerHTML = `📂 已有 <b>${d.files.length}</b> 份測試紀錄於 <code>logs/sandbox_tests/</code>（最新：<code>${d.files[0].file}</code>）`;
+      }
+    }
+  } catch { /* ignore if offline */ }
+}
+
+async function saveSandboxBattleLog(reportObj = null) {
+  if (!battle) return null;
+  const rep = reportObj || battle.getBattleReport();
+  const cfg = activeNode?.sandboxMeta || {};
+  const tag = (cfg.skillNames || ['sandbox']).slice(0, 2).join('_') || 'sandbox';
+  const lines = [
+    `# 🧪 假人技能測試場戰報（${new Date().toLocaleString('zh-TW')}）`,
+    `- **測試地形**：${cfg.mapName || activeNode?.mapId || '-'}`,
+    `- **沙盒連測模式（滿 AP/MP/0 CD）**：${cfg.freeMode ? '開啟' : '關閉（真實資源）'}`,
+    `- **測試員配置**：${cfg.weapon || '-'}／${cfg.armor || '-'}｜六維：${JSON.stringify(cfg.stats || {})}｜天賦：${cfg.keystone || '無'}｜個性：${cfg.personality || '無'}`,
+    `- **配招與分支**：${(cfg.skillDetail || []).join('；') || '基礎普攻'}`,
+    `- **假人陣容**：${(cfg.dummyLabels || []).join('、')}`,
+    `- **總輪次**：第 ${rep.cycles} 輪（共 ${rep.turns} 動）`,
+    '',
+    '## 一、雙方實戰數據',
+    '| 陣營 | 名稱 | 剩餘 HP | 總輸出 | 總承傷 | 治／盾 | 擊殺 |',
+    '|---|---|---:|---:|---:|---:|---:|',
+    ...(rep.allies || []).map(u => `| 我方 | ${u.name} | ${u.hpEnd}/${u.maxHp} | ${u.dmgDealt || 0} | ${u.dmgTaken || 0} | ${(u.healDone || 0) + (u.shieldDone || 0)} | ${u.kills || 0} |`),
+    ...(rep.enemies || []).map(u => `| 假人 | ${u.name} | ${u.hpEnd}/${u.maxHp} | ${u.dmgDealt || 0} | ${u.dmgTaken || 0} | ${(u.healDone || 0) + (u.shieldDone || 0)} | ${u.kills || 0} |`),
+    '',
+    '## 二、逐輪精細戰鬥日誌',
+  ];
+  const cycleKeys = Object.keys(rep.cycleLogs || {}).map(Number).sort((a, b) => a - b);
+  for (const c of cycleKeys) {
+    lines.push(`### 第 ${c} 戰場輪`);
+    (rep.cycleLogs[c] || []).forEach((l, i) => lines.push(`${i + 1}. ${l}`));
+    lines.push('');
+  }
+  try {
+    const resp = await fetch('/api/sandbox/save_log', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tag, markdown: lines.join('\n') }),
+    });
+    if (resp.ok) return await resp.json();
+  } catch { /* ignore */ }
+  return null;
+}
+
+function launchSandboxBattle() {
+  if (sandboxState.dummies.length === 0) { alert('請至少新增 1 隻測試假人！'); return; }
+  const mapId = document.getElementById('sbMapSelect')?.value || 'map_campfire_rest';
+  const freeMode = !!document.getElementById('sbFreeMode')?.checked;
+  const passiveAll = !!document.getElementById('sbPassiveDummies')?.checked;
+  const stats = {};
+  for (const k of ['STR', 'AGI', 'CON', 'PER', 'MAG', 'CHA']) {
+    stats[k] = Math.max(10, Math.min(150, Number(document.getElementById(`sbStat${k}`)?.value) || 100));
+  }
+  const wt = document.getElementById('sbWeapon')?.value || 'bow';
+  const ac = document.getElementById('sbArmor')?.value || 'leather';
+  const ksId = document.getElementById('sbKeystone')?.value || '';
+  const persName = document.getElementById('sbPersonality')?.value || '';
+
+  const eq = makeStarterEquipment(wt, ac);
+  eq.weapon = forgeEquipment({ slot: 'weapon', tier: 2, weaponType: wt });
+  eq.armor = forgeEquipment({ slot: 'armor', tier: 2, armorClass: ac });
+  eq.helmet = forgeEquipment({ slot: 'helmet', tier: 2, armorClass: ac });
+  eq.boots = forgeEquipment({ slot: 'boots', tier: 2, armorClass: ac });
+  eq.accessory = forgeEquipment({ slot: 'accessory', tier: 2 });
+
+  const skillBranches = JSON.parse(JSON.stringify(sandboxState.selectedBranches));
+  const skills = sandboxState.selectedSkills.map(sid => {
+    const base = SKILL_LIBRARY.find(s => s.id === sid);
+    if (!base) return null;
+    const brs = skillBranches[sid] || [];
+    const applied = applySkillBranches(base, brs);
+    if (wt === 'polearm' && applied.category === '武器戰技' && applied.range === 1) applied.range = 2;
+    return applied;
+  }).filter(Boolean);
+
+  const heroApp = generateHumanAppearance(stats);
+  heroApp.weaponType = wt;
+  heroApp.armorType = ac;
+  const hero = {
+    id: 'sandbox_hero_1',
+    name: '全滿測試員',
+    faction: 'ally',
+    weaponType: wt,
+    armorClass: ac,
+    appearance: heroApp,
+    sprite: renderPaperDollDataUrl(heroApp, eq),
+    baseStats: stats,
+    equipment: eq,
+    personalities: persName ? PERSONALITIES.filter(p => p.name === persName) : [],
+    keystones: ksId ? [ksId] : [],
+    skillBranches,
+    behaviorMode: 'vanguard',
+    idleAction: 'basic_attack',
+    skills,
+    gambits: buildBehaviorPresetGambits(skills, 'vanguard'),
+    col: 5,
+    row: 6,
+    coord: offsetToCube(5, 6),
+    facing: 0,
+  };
+  refreshHeroStats(hero, false);
+  hero.hp = hero.derived.max_hp;
+  hero.maxHp = hero.derived.max_hp;
+  hero.curMp = hero.derived.max_mp;
+  hero.maxMp = hero.derived.max_mp;
+
+  const dummyCoords = [[9, 6], [9, 5], [9, 7], [10, 5], [10, 7]];
+  const dummies = sandboxState.dummies.map((k, idx) => {
+    const p = SANDBOX_DUMMY_PRESETS[k] || SANDBOX_DUMMY_PRESETS.standard;
+    const dEq = makeStarterEquipment(p.wt, p.ac);
+    dEq.weapon = forgeEquipment({ slot: 'weapon', tier: 2, weaponType: p.wt });
+    dEq.armor = forgeEquipment({ slot: 'armor', tier: 2, armorClass: p.ac });
+    const dSkills = (p.skills || []).map(sid => SKILL_LIBRARY.find(s => s.id === sid)).filter(Boolean);
+    const dApp = generateHumanAppearance(p.stats);
+    dApp.weaponType = p.wt;
+    dApp.armorType = p.ac;
+    const [col, row] = dummyCoords[idx] || [9, 6];
+    const du = {
+      id: `sandbox_dummy_${idx + 1}`,
+      name: `${p.label.replace(/^[^\u4e00-\u9fff]+/, '')}#${idx + 1}`,
+      faction: 'enemy',
+      weaponType: p.wt,
+      armorClass: p.ac,
+      appearance: dApp,
+      sprite: renderPaperDollDataUrl(dApp, dEq),
+      baseStats: { ...p.stats },
+      equipment: dEq,
+      personalities: [],
+      keystones: [...(p.keystones || [])],
+      skillBranches: p.skillBranches ? { ...p.skillBranches } : {},
+      behaviorMode: 'hold_line',
+      idleAction: 'guard',
+      skills: dSkills,
+      gambits: buildBehaviorPresetGambits(dSkills, 'hold_line'),
+      dummyPassive: p.castLoop ? false : (passiveAll ? true : false),
+      dummyCastLoop: !!p.castLoop,
+      col,
+      row,
+      coord: offsetToCube(col, row),
+      facing: 3,
+    };
+    refreshHeroStats(du, false);
+    du.maxHp = Math.max(p.hp, du.derived.max_hp);
+    du.hp = du.maxHp;
+    du.curMp = du.derived.max_mp;
+    du.maxMp = du.derived.max_mp;
+    return du;
+  });
+
+  const skillDetail = skills.map(s => {
+    const brs = (skillBranches[s.id] || []).map(bid => {
+      const b = SKILL_LIBRARY.find(x => x.id === s.id)?.branches?.find(y => y.id === bid);
+      return b ? `[${b.kind}]${b.name}` : bid;
+    });
+    return `${s.name}${brs.length ? '(' + brs.join('/') + ')' : ''}`;
+  });
+  const mapOptText = document.querySelector(`#sbMapSelect option[value="${mapId}"]`)?.textContent || mapId;
+  document.getElementById('sandboxModal')?.classList.remove('open');
+  startNodeBattle({
+    id: `sandbox_${Date.now()}`,
+    col: 0,
+    type: 'sandbox',
+    mapId,
+    label: mapOptText,
+    sandboxFreeMode: freeMode,
+    sandboxAllies: [hero],
+    sandboxEnemies: dummies,
+    sandboxMeta: {
+      mapName: mapOptText,
+      freeMode,
+      weapon: wt,
+      armor: ac,
+      stats,
+      keystone: CORE_KEYSTONES.find(k => k.id === ksId)?.name || '無',
+      personality: persName || '無',
+      skillNames: skills.map(s => s.name),
+      skillDetail,
+      dummyLabels: dummies.map(d => d.name),
+    },
+  });
+}
+
+document.getElementById('btnOpenSandbox')?.addEventListener('click', openSandboxModal);
+document.getElementById('btnCloseSandbox')?.addEventListener('click', () => {
+  document.getElementById('sandboxModal')?.classList.remove('open');
+});
+document.getElementById('sbSkillSearch')?.addEventListener('input', renderSandboxCatalog);
+document.querySelectorAll('.btn-sb-add-dummy').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (sandboxState.dummies.length >= 5) { alert('最多放置 5 隻測試假人！'); return; }
+    sandboxState.dummies.push(btn.dataset.kind);
+    renderSandboxDummies();
+  });
+});
+document.getElementById('btnLaunchSandbox')?.addEventListener('click', launchSandboxBattle);
+document.getElementById('btnSandboxSaveExit')?.addEventListener('click', async () => {
+  if (activeNode?.type !== 'sandbox' || !battle) return;
+  const saved = await saveSandboxBattleLog();
+  paused = true;
+  document.getElementById('btnSandboxSaveExit').style.display = 'none';
+  openTown(saved?.file ? `✅ 假人測試戰報已存檔至 logs/sandbox_tests/${saved.file}` : '🧪 已結束假人測試並返回公會大廳。');
+  openSandboxModal();
+});
+
+// ================= 8H GHOST SQUAD DISPATCH & ASYNC REPLAY MAILBOX =================
+const DISPATCH_DURATION_MS = 8 * 3600 * 1000;
+const DISPATCH_REST_MS = 30 * 60 * 1000;
+const DISPATCH_MAX_WIN_REWARDS = 5;
+let dispatchSelectedIds = [];
+
+function getDispatchHourlyRate(floor) {
+  return floor >= 2 ? 20 : 12;
+}
+
+function updateMailboxBadge() {
+  const reports = guildVault.mailReports || [];
+  const unread = reports.filter(r => !r.claimed && (r.reward_materials > 0 || !r.read)).length;
+  const badge = document.getElementById('mailboxBadge');
+  if (badge) {
+    badge.style.display = unread > 0 ? 'inline' : 'none';
+    badge.textContent = String(unread);
+  }
+  const tabCnt = document.getElementById('mailboxTabCount');
+  if (tabCnt) tabCnt.textContent = String(reports.length);
+}
+
+function computeDispatchProgress(disp) {
+  if (!disp || !disp.active) return { elapsedHrs: 0, earnedMat: 0, done: false, resting: false, restMinLeft: 0 };
+  const now = Date.now();
+  const resting = !!(disp.restUntil && disp.restUntil > now);
+  const restMinLeft = resting ? Math.ceil((disp.restUntil - now) / 60000) : 0;
+  const pausedMs = (disp.pausedTotalMs || 0) + (resting ? (now - (disp.restStartedAt || now)) : 0);
+  const activeMs = Math.max(0, Math.min(DISPATCH_DURATION_MS, (now - disp.startedAt) - pausedMs));
+  const elapsedHrs = Math.min(8, Math.floor(activeMs / 3600000));
+  const claimableHrs = Math.max(0, elapsedHrs - (disp.claimedHours || 0));
+  const earnedMat = claimableHrs * getDispatchHourlyRate(disp.floor || 1);
+  return { elapsedHrs, activeMs, claimableHrs, earnedMat, done: activeMs >= DISPATCH_DURATION_MS, resting, restMinLeft };
+}
+
+function openDispatchModal(defaultTab = 'dispatch') {
+  if (!guildVault.mailReports) guildVault.mailReports = [];
+  const floorSel = document.getElementById('dispatchFloorSelect');
+  if (floorSel) {
+    const maxF = Math.max(1, guildVault.maxUnlockedFloor || 1);
+    floorSel.innerHTML = Array.from({ length: maxF }, (_, i) => `<option value="${i + 1}">第 ${i + 1} 層（每小時 ${getDispatchHourlyRate(i + 1)} 材料，8H 上限 ${getDispatchHourlyRate(i + 1) * 8}）</option>`).join('');
+    floorSel.value = String(maxF);
+  }
+  const simBtn = document.getElementById('btnSimLocalReport');
+  if (simBtn) simBtn.style.display = isLocalDevHost() ? 'inline-block' : 'none';
+
+  switchDispatchTab(defaultTab);
+  document.getElementById('dispatchModal')?.classList.add('open');
+  syncCloudMailbox();
+}
+
+function switchDispatchTab(tab) {
+  const isMail = tab === 'mailbox';
+  document.getElementById('dispatchTabPanel').style.display = isMail ? 'none' : 'flex';
+  document.getElementById('mailboxTabPanel').style.display = isMail ? 'flex' : 'none';
+  document.getElementById('tabDispatchBtn').classList.toggle('gold', !isMail);
+  document.getElementById('tabMailboxBtn').classList.toggle('gold', isMail);
+  if (isMail) renderMailboxPanel();
+  else renderDispatchPanel();
+  updateMailboxBadge();
+}
+
+function renderDispatchPanel() {
+  const box = document.getElementById('dispatchStatusBox');
+  const setupWrap = document.getElementById('dispatchSetupWrap');
+  const disp = guildVault.dispatch;
+
+  if (disp && disp.active) {
+    const prog = computeDispatchProgress(disp);
+    const pct = Math.min(100, Math.round((prog.activeMs / DISPATCH_DURATION_MS) * 100));
+    const names = (disp.heroIds || []).map(id => guildRoster.find(h => h.id === id)?.name || '隊員').join('、');
+    const docZh = { cooperate: '合作', ambush: '突襲', guard: '戒備', scout: '偵查自決' }[disp.doctrine] || disp.doctrine;
+    const statusTag = prog.resting
+      ? `<span style="color:#b83232;font-weight:bold;">🩹 修整中（剩餘 ${prog.restMinLeft} 分鐘｜暫停掛機產出與匹配）</span>`
+      : prog.done
+        ? `<span style="color:#2b6e2e;font-weight:bold;">✅ 8 小時駐守完成，可領取全額材料並召回！</span>`
+        : `<span style="color:#2d5a8a;font-weight:bold;">🛡️ 駐守執勤中（進度 ${pct}%｜已滿 ${prog.elapsedHrs}/8 小時）</span>`;
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+        <div><b>第 ${disp.floor} 層派遣小隊</b>（方針：${docZh}）｜${statusTag}</div>
+        <div style="font-size:12px;">勝場計獎：${disp.winsClaimed || 0} / ${DISPATCH_MAX_WIN_REWARDS} 場</div>
+      </div>
+      <div style="font-size:12px;color:#5a452e;margin-bottom:8px;">鎖定隊員（5 人）：${names}</div>
+      <div style="background:#e5d8bc;height:10px;border-radius:5px;overflow:hidden;margin-bottom:8px;">
+        <div style="width:${pct}%;height:100%;background:${prog.resting ? '#c95656' : '#3a8c4a'};"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <span>可領掛機材料：<b>+${prog.earnedMat}</b> 份（0 實戰成長點）</span>
+        <div style="display:flex;gap:6px;">
+          ${prog.earnedMat > 0 ? `<button id="btnClaimDispatchMat" class="pixel-btn sm gold">📦 領取掛機材料 (+${prog.earnedMat})</button>` : ''}
+          <button id="btnRecallDispatch" class="pixel-btn sm" style="background:#7a2e2e;color:#fff;border-color:#a84848;">${prog.done ? '🏠 完成並召回小隊' : '↩️ 提前召回（解鎖 5 人）'}</button>
+        </div>
+      </div>
+    `;
+    setupWrap.style.display = 'none';
+    document.getElementById('btnClaimDispatchMat')?.addEventListener('click', () => {
+      const p2 = computeDispatchProgress(guildVault.dispatch);
+      if (p2.earnedMat > 0) {
+        guildVault.materials += p2.earnedMat;
+        guildVault.dispatch.claimedHours = p2.elapsedHrs;
+        saveGameProgress();
+        renderTown();
+        renderDispatchPanel();
+      }
+    });
+    document.getElementById('btnRecallDispatch')?.addEventListener('click', () => {
+      const p2 = computeDispatchProgress(guildVault.dispatch);
+      if (p2.earnedMat > 0) guildVault.materials += p2.earnedMat;
+      for (const h of guildRoster) h.dispatched = false;
+      guildVault.dispatch = null;
+      saveGameProgress();
+      renderTown();
+      renderDispatchPanel();
+      document.getElementById('townBanner').textContent = `🏠 已召回派遣小隊並解鎖全部 5 名成員${p2.earnedMat > 0 ? `（順帶領回 ${p2.earnedMat} 份掛機界門材料）` : ''}！`;
+    });
+    return;
+  }
+
+  setupWrap.style.display = 'flex';
+  const availHeroes = guildRoster.filter(h => !h.dispatched);
+  const softlockNote = availHeroes.length < 10
+    ? `<span style="color:#a84b10;">⚠️ 目前公會共 ${availHeroes.length} 人，若派出 5 人將剩 ${Math.max(0, availHeroes.length - 5)} 人可爬塔（隨時可「提前召回」解除鎖定）。</span>`
+    : `<span style="color:#2b6e2e;">✅ 目前公會有 ${availHeroes.length} 名可用成員，足以保留一隊爬塔並派出二隊駐守。</span>`;
+  box.innerHTML = `<div>目前無派遣中隊伍。請從 30 人公會名冊挑選 <b>5 名成員</b> 駐守已解鎖樓層 8 小時。</div><div style="margin-top:4px;font-size:12px;">${softlockNote}</div>`;
+
+  dispatchSelectedIds = dispatchSelectedIds.filter(id => availHeroes.some(h => h.id === id));
+  document.getElementById('dispatchPickCount').textContent = `已選 ${dispatchSelectedIds.length} / 5 人`;
+  const grid = document.getElementById('dispatchRosterGrid');
+  const mainSet = new Set(playerSquad.map(h => h.id));
+  grid.innerHTML = availHeroes.map(h => {
+    const sel = dispatchSelectedIds.includes(h.id);
+    const inMain = mainSet.has(h.id);
+    return `
+      <div class="dispatch-hero-card" data-hid="${h.id}" style="cursor:pointer;padding:6px 8px;border-radius:5px;border:1.5px solid ${sel ? '#c9922c' : '#cbb692'};background:${sel ? '#fff3cf' : '#faf4e6'};display:flex;align-items:center;gap:6px;">
+        <img src="${h.sprite}" style="width:32px;height:32px;image-rendering:pixelated;" />
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:12px;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${sel ? '✅ ' : ''}${h.name}</div>
+          <div style="font-size:10.5px;color:#5a452e;">總和 ${getHeroGrowthSum(h)}${inMain ? '｜⚔️現任主力' : ''}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+  grid.querySelectorAll('.dispatch-hero-card').forEach(el => {
+    el.addEventListener('click', () => {
+      const hid = el.dataset.hid;
+      if (dispatchSelectedIds.includes(hid)) {
+        dispatchSelectedIds = dispatchSelectedIds.filter(x => x !== hid);
+      } else if (dispatchSelectedIds.length < 5) {
+        dispatchSelectedIds.push(hid);
+      }
+      renderDispatchPanel();
+    });
+  });
+}
+
+async function startGhostDispatch() {
+  if (dispatchSelectedIds.length !== 5) {
+    alert('請選滿 5 名成員才能派出駐守！');
+    return;
+  }
+  const chosen = dispatchSelectedIds.map(id => guildRoster.find(h => h.id === id)).filter(Boolean);
+  if (chosen.length !== 5) return;
+  const floor = Number(document.getElementById('dispatchFloorSelect')?.value || 1);
+  const doctrine = document.getElementById('dispatchDoctrineSelect')?.value || 'scout';
+  const dispatchId = `disp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+
+  const btn = document.getElementById('btnStartDispatch');
+  btn.disabled = true;
+  btn.textContent = '⏳ 派遣登錄中...';
+  const ok = await uploadCloudGhostSquad(chosen, squadTacticsConfig, `f${floor}`, { floor, doctrine, dispatchId });
+  btn.disabled = false;
+  btn.textContent = '🚀 派出 5 人駐守 8 小時';
+
+  for (const h of chosen) h.dispatched = true;
+  // Remove dispatched heroes from active/reserve expedition squads cleanly
+  const dSet = new Set(dispatchSelectedIds);
+  playerSquad = playerSquad.filter(h => !dSet.has(h.id));
+  reserveSquad = reserveSquad.filter(h => !dSet.has(h.id));
+  if (playerSquad.length < 5) {
+    const fill = guildRoster.filter(h => !h.dispatched && !playerSquad.includes(h));
+    playerSquad = [...playerSquad, ...fill].slice(0, 5);
+  }
+  guildVault.dispatch = {
+    active: true,
+    id: dispatchId,
+    floor,
+    doctrine,
+    heroIds: [...dispatchSelectedIds],
+    blueprint: buildReplayBlueprint(chosen, squadTacticsConfig, floor),
+    startedAt: Date.now(),
+    claimedHours: 0,
+    winsClaimed: 0,
+    restUntil: 0,
+    pausedTotalMs: 0,
+  };
+  dispatchSelectedIds = [];
+  saveGameProgress();
+  renderTown();
+  renderDispatchPanel();
+  document.getElementById('townBanner').textContent = ok
+    ? `👻 已派出 5 人駐守第 ${floor} 層 8 小時並同步雲端！遭遇他隊將自動寄送 0-Token 重播戰報至信箱。`
+    : `👻 已於本機派出 5 人駐守第 ${floor} 層 8 小時（雲端暫離線，仍照常累計掛機材料）。`;
+}
+
+async function syncCloudMailbox() {
+  const incoming = await fetchMyCloudGhostReports(30);
+  if (!guildVault.mailReports) guildVault.mailReports = [];
+  const seen = new Set(guildVault.mailReports.map(r => r.report_id));
+  let added = 0;
+  for (const rep of incoming) {
+    if (!seen.has(rep.report_id)) {
+      guildVault.mailReports.unshift({ ...rep, read: false, claimed: false });
+      seen.add(rep.report_id);
+      added++;
+      // If our active dispatched squad suffered a defeat, trigger 30-min rest cooldown
+      if (rep.winner === 'challenger' && guildVault.dispatch?.active) {
+        const now = Date.now();
+        if (!guildVault.dispatch.restUntil || guildVault.dispatch.restUntil < now) {
+          guildVault.dispatch.restStartedAt = now;
+          guildVault.dispatch.restUntil = now + DISPATCH_REST_MS;
+        }
+      }
+    }
+  }
+  if (added > 0) {
+    guildVault.mailReports = guildVault.mailReports.slice(0, 40);
+    saveGameProgress();
+  }
+  updateMailboxBadge();
+  if (document.getElementById('mailboxTabPanel')?.style.display !== 'none') renderMailboxPanel();
+}
+
+function renderMailboxPanel() {
+  const listEl = document.getElementById('mailboxList');
+  const reports = guildVault.mailReports || [];
+  if (reports.length === 0) {
+    listEl.innerHTML = '<div style="padding:18px;text-align:center;color:#7a654a;background:#faf4e6;border:1px dashed #cbb692;border-radius:6px;">目前信箱尚無遭遇戰報。派出 5 人小隊駐守後，遭其他冒險者遇見即會收到可重播戰報。</div>';
+    return;
+  }
+  const outcomeZh = {
+    deep_cooperate: '✨ 深度共享（和平）',
+    cautious_cooperate: '🤝 謹慎共享（和平）',
+    mutual_guard: '🛡️ 雙方戒備（僵持）',
+    defender_ambush: '⚡ 我方奇襲得手（-190 CTB）',
+    defender_counter_ambush: '🛡️ 我方戒備反殺（-190 CTB）',
+    challenger_ambush: '💥 遭敵偷襲（敵 -190 CTB）',
+    challenger_counter_ambush: '⚠️ 突襲中計（敵 -190 CTB）',
+    mutual_ambush: '⚔️ 雙方突襲正面火拼',
+  };
+  listEl.innerHTML = reports.map((r, idx) => {
+    const isPeace = r.winner === 'peace';
+    const isWin = r.winner === 'defender';
+    const badge = isPeace
+      ? '<span style="background:#2d6b4f;color:#fff;padding:1px 6px;border-radius:3px;font-size:11px;">和平共享</span>'
+      : isWin
+        ? '<span style="background:#b57c16;color:#fff;padding:1px 6px;border-radius:3px;font-size:11px;">🏆 防守獲勝</span>'
+        : r.winner === 'draw'
+          ? '<span style="background:#666;color:#fff;padding:1px 6px;border-radius:3px;font-size:11px;">⏳ 平局</span>'
+          : '<span style="background:#9e2f2f;color:#fff;padding:1px 6px;border-radius:3px;font-size:11px;">🩹 戰敗修整30分</span>';
+    const canReplay = !isPeace && r.defender_blueprint && r.challenger_blueprint;
+    const canClaim = !r.claimed && (r.reward_materials || 0) > 0;
+    return `
+      <div style="background:#faf4e6;border:1.5px solid ${r.read ? '#cbb692' : '#c9922c'};border-radius:6px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:220px;">
+          <div style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:bold;">
+            ${badge}
+            <span>第 ${r.floor || 1} 層・${outcomeZh[r.campfire_result?.outcome] || '營火遭遇'}</span>
+          </div>
+          <div style="font-size:11px;color:#6b5539;margin-top:3px;">編號：${r.report_id}｜Seed：${r.seed || '-'}｜獎勵：${r.reward_materials || 0} 份材料${r.claimed ? '（已領取）' : ''}</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          ${canClaim ? `<button class="pixel-btn sm gold btn-mail-claim" data-idx="${idx}">📦 領獎 (+${r.reward_materials})</button>` : ''}
+          ${canReplay ? `<button class="pixel-btn sm btn-mail-replay" data-idx="${idx}" style="background:#3a4f78;color:#fff;border-color:#6886bf;">▶ 0-Token 重播</button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  listEl.querySelectorAll('.btn-mail-claim').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = guildVault.mailReports[Number(btn.dataset.idx)];
+      if (!r || r.claimed) return;
+      if (r.winner === 'defender' && guildVault.dispatch?.active) {
+        if ((guildVault.dispatch.winsClaimed || 0) >= DISPATCH_MAX_WIN_REWARDS) {
+          alert(`本趟派遣勝場計獎已達上限（${DISPATCH_MAX_WIN_REWARDS} 場），無法再領取額外勝場材料。`);
+          r.claimed = true;
+          saveGameProgress();
+          renderMailboxPanel();
+          return;
+        }
+        guildVault.dispatch.winsClaimed = (guildVault.dispatch.winsClaimed || 0) + 1;
+      }
+      guildVault.materials += (r.reward_materials || 0);
+      r.claimed = true;
+      r.read = true;
+      saveGameProgress();
+      renderTown();
+      renderMailboxPanel();
+      updateMailboxBadge();
+    });
+  });
+
+  listEl.querySelectorAll('.btn-mail-replay').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = guildVault.mailReports[Number(btn.dataset.idx)];
+      if (!r) return;
+      r.read = true;
+      saveGameProgress();
+      updateMailboxBadge();
+      document.getElementById('dispatchModal')?.classList.remove('open');
+      startReplayFromReport(r);
+    });
+  });
+}
+
+function startReplayFromReport(report) {
+  if (!report?.defender_blueprint || !report?.challenger_blueprint) return;
+  const defHpMp = report.entry_state?.defender_hp_mp_pct || [];
+  const chlHpMp = report.entry_state?.challenger_hp_mp_pct || [];
+  const leftSq = {
+    ...report.defender_blueprint,
+    members: (report.defender_blueprint.members || []).map((m, i) => ({
+      ...m,
+      name: `派遣隊員${i + 1}`,
+      entryHpPct: defHpMp[i]?.hp ?? 1,
+      entryMpPct: defHpMp[i]?.mp ?? 1,
+    })),
+  };
+  const rightSq = {
+    ...report.challenger_blueprint,
+    members: (report.challenger_blueprint.members || []).map((m, i) => ({
+      ...m,
+      name: `陌生挑戰者${i + 1}`,
+      entryHpPct: chlHpMp[i]?.hp ?? 1,
+      entryMpPct: chlHpMp[i]?.mp ?? 1,
+    })),
+  };
+  currentFloor = report.floor || 1;
+  startNodeBattle({
+    id: `replay_${report.report_id}`,
+    col: 5,
+    type: 'replay',
+    label: `第 ${currentFloor} 層營火遭遇重播`,
+    mapId: report.map_id || 'map_campfire_rest',
+    seed: report.seed,
+    allyCtbBonus: report.campfire_result?.ctb_bonus?.defender || 0,
+    enemyCtbBonus: report.campfire_result?.ctb_bonus?.challenger || 0,
+    spectateLeftSquad: leftSq,
+    ghostSquad: rightSq,
+    replayReport: report,
+  });
+}
+
+function simulateLocalGhostReport() {
+  const floor = guildVault.dispatch?.floor || selectedStartFloor || 2;
+  const defBp = guildVault.dispatch?.blueprint
+    || buildReplayBlueprint(playerSquad.length === 5 ? playerSquad : guildRoster.slice(0, 5), squadTacticsConfig, floor);
+  const foePool = npcGhostSquads.filter(g => !g.isCloud && (g.floor || 1) === floor);
+  const foe = foePool.length ? foePool[Math.floor(Math.random() * foePool.length)] : npcGhostSquads[0];
+  if (!foe) { alert('尚無可用幽靈對手資料'); return; }
+  const rep = {
+    report_id: `rep_sim_${Date.now().toString(36)}`,
+    floor,
+    map_id: 'map_campfire_rest',
+    seed: (Date.now() ^ Math.floor(Math.random() * 0xffffff)) >>> 0,
+    campfire_result: {
+      defender_choice: 'guard',
+      challenger_choice: 'ambush',
+      outcome: 'defender_counter_ambush',
+      ctb_bonus: { defender: -190, challenger: 0 },
+    },
+    entry_state: {
+      defender_hp_mp_pct: [
+        { hp: 0.78, mp: 0.85 }, { hp: 0.74, mp: 0.82 }, { hp: 0.81, mp: 0.90 }, { hp: 0.85, mp: 0.88 }, { hp: 0.83, mp: 0.92 },
+      ],
+      challenger_hp_mp_pct: [
+        { hp: 0.90, mp: 0.95 }, { hp: 0.88, mp: 0.90 }, { hp: 0.92, mp: 0.85 }, { hp: 1.00, mp: 1.00 }, { hp: 0.95, mp: 0.90 },
+      ],
+    },
+    winner: 'defender',
+    reward_materials: floor === 1 ? 25 : 35,
+    defender_blueprint: defBp,
+    challenger_blueprint: {
+      floor,
+      gearTier: foe.gearTier ?? floor,
+      slotTiers: foe.slotTiers || null,
+      gearMode: foe.gearMode || null,
+      squadPolicy: foe.squadPolicy || 'focus_dps',
+      squadTempo: foe.squadTempo || 'steady',
+      members: foe.members,
+    },
+    read: false,
+    claimed: false,
+  };
+  if (!guildVault.mailReports) guildVault.mailReports = [];
+  guildVault.mailReports.unshift(rep);
+  saveGameProgress();
+  switchDispatchTab('mailbox');
+}
+
+document.getElementById('btnOpenDispatch')?.addEventListener('click', () => openDispatchModal('dispatch'));
+document.getElementById('btnOpenMailbox')?.addEventListener('click', () => openDispatchModal('mailbox'));
+document.getElementById('btnCloseDispatch')?.addEventListener('click', () => document.getElementById('dispatchModal')?.classList.remove('open'));
+document.getElementById('tabDispatchBtn')?.addEventListener('click', () => switchDispatchTab('dispatch'));
+document.getElementById('tabMailboxBtn')?.addEventListener('click', () => switchDispatchTab('mailbox'));
+document.getElementById('btnStartDispatch')?.addEventListener('click', startGhostDispatch);
+document.getElementById('btnSyncMailbox')?.addEventListener('click', () => syncCloudMailbox());
+document.getElementById('btnSimLocalReport')?.addEventListener('click', simulateLocalGhostReport);
 
 boot();

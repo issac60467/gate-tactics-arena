@@ -47,7 +47,7 @@ export const CORE_KEYSTONES = [
   { id: 'ks_str', name: '引力', stats: ['STR'], reqMin: 45, desc: '對敵方觸發【擊退】改寫為朝自身【拉拽】1 格，並附加雙重緩速（移速與跑條速度同步下降）。', effect: { physDmgMult: 1.08 } },
   { id: 'ks_con', name: '不動如山', stats: ['CON'], reqMin: 45, desc: '完全免疫敵方【擊退】與【拉拽】；遭近戰擊退或任意拉拽時反作用力彈回施法者。', effect: { shieldCcImmune: true, drMult: 0.94 } },
   { id: 'ks_agi', name: '見縫插針', stats: ['AGI'], reqMin: 45, desc: '物理直接攻擊將 p = min(70%, 有效AGI × 0.25% × 方位倍率 1.0/1.3/1.6) 比例轉為無視物防之穿隙傷害；分支【借步】每輪首次背刺或潛行命中回 2 步並多 1 次步行。', effect: { exploitGap: true } },
-  { id: 'ks_per', name: '洞察先機', stats: ['PER'], reqMin: 45, desc: '敵方進入蓄力／詠唱或態勢瞬間自身拉條 -80，且下次對該目標攻擊必暴擊；被物理直接攻擊瞬間，依單向感知差壓低敵方最終命中率 min(30%, ΔPER × 0.45%)（最終命中保底 20%，必中效果正常穿透）。', effect: { critBonus: 10 } },
+  { id: 'ks_per', name: '洞察先機', stats: ['PER'], reqMin: 45, desc: '敵方準備施放主動技能時，依單向感知差 min(75%, ΔPER × 1.2%) 識破並阻止其本回合使用該技能（不消耗敵方資源，同敵單回合最多被封 1 招；自身每次行動間隔最多成功阻止 2 次，硬控或目標潛行時不觸發）。', effect: {} },
   { id: 'ks_mag', name: '奧術超載', stats: ['MAG'], reqMin: 45, desc: 'MP ≥ 50% 時自動超載：多耗 25% MP，使法術傷害或護盾量 +20%（詠唱軌距 -100）。', effect: { magDmgMult: 1.20 } },
   { id: 'ks_cha', name: '聖言迴響', stats: ['CHA'], reqMin: 45, desc: '單體治療或護盾自動以 35% 強度濺射給相鄰血量最低友軍；淨化／驅散差額 +8。', effect: { healMult: 1.18 } },
 

@@ -19,7 +19,7 @@ import {
   STAT_KEYS,
   buildBehaviorPresetGambits,
   refreshHeroStats,
-  isSkillUsableWithWeapon,
+  getFloorNakedCap,
 } from '../web/js/formulas.js';
 import {
   WEAPON_TYPES,
@@ -29,6 +29,12 @@ import {
   makeStarterEquipment,
 } from '../web/js/forge_engine.js';
 import { encodeArenaShareCode, decodeAndValidateShareCode } from '../web/js/arena_share.js';
+import {
+  getLegalKeystonePool,
+  pickLegalSkillLoadout,
+  sanitizeEquipmentAffixes,
+  assertPlayerLegality,
+} from '../web/js/player_legality.js';
 import { BattleSession } from '../web/js/combat_engine.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -59,21 +65,20 @@ const NICHES = ['近戰突進', '法砲陣', '重裝陣', '弓手高台', '雙�
 const ARCHETYPES = [
   { name: '重坦', wt: 'shield_sword', ac: 'plate', bm: 'hold_line', w: { STR: 20, AGI: 12, CON: 42, PER: 14, MAG: 12, CHA: 25 } },
   { name: '戰刃', wt: 'greatsword', ac: 'plate', bm: 'vanguard', w: { STR: 42, AGI: 24, CON: 28, PER: 14, MAG: 12, CHA: 12 } },
-  { name: '長柄', wt: 'polearm', ac: 'plate', bm: 'vanguard', w: { STR: 34, AGI: 18, CON: 34, PER: 22, MAG: 12, CHA: 14 } },
+  { name: '長柄', wt: 'polearm', ac: 'plate', bm: 'vanguard', w: { STR: 38, AGI: 16, CON: 36, PER: 20, MAG: 12, CHA: 12 } },
   { name: '刺客', wt: 'dagger', ac: 'leather', bm: 'flank', w: { STR: 20, AGI: 42, CON: 18, PER: 34, MAG: 12, CHA: 12 } },
   { name: '射手', wt: 'bow', ac: 'leather', bm: 'snipe', w: { STR: 20, AGI: 28, CON: 16, PER: 42, MAG: 12, CHA: 14 } },
   { name: '砲法', wt: 'staff', ac: 'robe', bm: 'snipe', w: { STR: 12, AGI: 18, CON: 18, PER: 24, MAG: 44, CHA: 20 } },
   { name: '聖補', wt: 'staff', ac: 'robe', bm: 'support', w: { STR: 12, AGI: 16, CON: 28, PER: 16, MAG: 24, CHA: 44 } },
-  { name: '魔劍', wt: 'greatsword', ac: 'leather', bm: 'flank', w: { STR: 34, AGI: 24, CON: 22, PER: 14, MAG: 34, CHA: 12 } },
+  { name: '魔劍', wt: 'greatsword', ac: 'leather', bm: 'flank', w: { STR: 38, AGI: 22, CON: 20, PER: 12, MAG: 36, CHA: 12 } },
   { name: '法坦', wt: 'staff', ac: 'plate', bm: 'disrupt', w: { STR: 14, AGI: 14, CON: 38, PER: 16, MAG: 38, CHA: 18 } },
-  { name: '遊俠', wt: 'bow', ac: 'leather', bm: 'disrupt', w: { STR: 16, AGI: 30, CON: 18, PER: 34, MAG: 22, CHA: 16 } },
 ];
 
 const NICHE_CORE_ROLES = {
   '近戰突進': ['戰刃', '魔劍'],
   '法砲陣': ['砲法', '法坦', '聖補'],
   '重裝陣': ['重坦', '長柄'],
-  '弓手高台': ['射手', '遊俠'],
+  '弓手高台': ['射手'],
   '雙匕刺客': ['刺客'],
 };
 
@@ -97,27 +102,19 @@ function scaleStats(weights, targetSum) {
 }
 
 function buildMember(arch, floor) {
-  const minSum = floor === 1 ? 145 : 168;
-  const maxSum = floor === 1 ? 155 : 180;
+  const floorCap = getFloorNakedCap(1, floor);
+  const minSum = Math.min(floorCap, floor === 1 ? 155 : 168);
+  const maxSum = floorCap;
   const targetSum = minSum + Math.floor(Math.random() * (maxSum - minSum + 1));
   const baseStats = scaleStats(arch.w, targetSum);
   const subs = WEAPON_SUBTYPES[arch.wt] || [];
   const subId = subs.length ? pick(subs).id : null;
-  const usable = SKILL_LIBRARY.filter(s => isSkillUsableWithWeapon(s, arch.wt));
-  const skillIds = [];
-  if (arch.wt === 'dagger' && usable.some(s => s.id === 'sk_410_1') && Math.random() < 0.75) {
-    skillIds.push('sk_410_1');
-  }
-  let guard = 0;
-  while (skillIds.length < 3 && usable.length > 0 && guard++ < 40) {
-    const s = pick(usable);
-    if (!skillIds.includes(s.id)) skillIds.push(s.id);
-  }
-  const eligKs = CORE_KEYSTONES.filter(ks => {
-    if (ks.reqMin) return (baseStats[ks.stats[0]] || 0) >= ks.reqMin;
-    if (ks.reqSum) return ks.stats.reduce((acc, k) => acc + (baseStats[k] || 0), 0) >= ks.reqSum;
-    return false;
+
+  // Strict Action Masking: only weapon-compatible + naked-stat-unlocked skills & branches within loadout_cap
+  const { skillIds, skillBranches } = pickLegalSkillLoadout(baseStats, arch.wt, SKILL_LIBRARY, {
+    targetCount: 3 + (Math.random() < 0.35 ? 1 : 0),
   });
+  const eligKs = getLegalKeystonePool(baseStats);
   const keystones = eligKs.length ? [pick(eligKs).id] : [];
   const pers = [pick(PERSONALITIES).name];
   if (Math.random() < 0.35) {
@@ -129,13 +126,13 @@ function buildMember(arch, floor) {
     wt: arch.wt,
     subId,
     ac: arch.ac,
-    bm: arch.bm,
+    bm: (arch.wt === 'bow' && Math.random() < 0.25) ? 'disrupt' : arch.bm,
     gearTier: floor,
     baseStats,
     personalities: pers,
     keystones,
     skillIds,
-    skillBranches: skillIds.includes('sk_410_1') ? { sk_410_1: ['sk_410_1_b2'] } : {},
+    skillBranches,
   };
 }
 
@@ -175,13 +172,13 @@ function mutateNicheBlueprint(parent, newId, floor) {
     bp.members[idx] = buildMember(arch, floor);
   } else if (r < 0.65) {
     const m = bp.members[idx];
-    const usable = SKILL_LIBRARY.filter(s => isSkillUsableWithWeapon(s, m.wt));
-    if (usable.length) {
-      const slot = Math.floor(Math.random() * m.skillIds.length);
-      const ns = pick(usable).id;
-      if (!m.skillIds.includes(ns)) m.skillIds[slot] = ns;
-      m.skillBranches = m.skillIds.includes('sk_410_1') ? { sk_410_1: ['sk_410_1_b2'] } : {};
-    }
+    const nextLoadout = pickLegalSkillLoadout(m.baseStats, m.wt, SKILL_LIBRARY, {
+      targetCount: 3 + (Math.random() < 0.35 ? 1 : 0),
+    });
+    m.skillIds = nextLoadout.skillIds;
+    m.skillBranches = nextLoadout.skillBranches;
+    const eligKs = getLegalKeystonePool(m.baseStats);
+    m.keystones = eligKs.length ? [pick(eligKs).id] : [];
   } else if (r < 0.85) {
     bp.members[idx].personalities[0] = pick(PERSONALITIES).name;
   } else {
@@ -217,6 +214,7 @@ function instantiateSquad(bp, faction, mapObj) {
       eq.helmet = forgeEquipment({ slot: 'helmet', tier: m.gearTier, armorClass: m.ac });
       eq.boots = forgeEquipment({ slot: 'boots', tier: m.gearTier, armorClass: m.ac });
       eq.accessory = forgeEquipment({ slot: 'accessory', tier: m.gearTier });
+      sanitizeEquipmentAffixes(eq, m.baseStats);
     }
     const skills = m.skillIds
       .map(sid => SKILL_LIBRARY.find(s => s.id === sid))
@@ -311,7 +309,14 @@ function runArenaMatch(bpA, bpB, mapId, floor) {
       }
     }
   }
-  return { winner: session.winner || 'draw', cycles: session.cycleNum || 1 };
+  const skillCasts = {};
+  for (const u of session.units) {
+    if (u.isSummon || !u.stats?.skillsUsed) continue;
+    for (const [sn, cnt] of Object.entries(u.stats.skillsUsed)) {
+      skillCasts[sn] = (skillCasts[sn] || 0) + cnt;
+    }
+  }
+  return { winner: session.winner || 'draw', cycles: session.cycleNum || 1, skillCasts };
 }
 
 function weaponComboKey(bp) {
@@ -349,7 +354,7 @@ if (!isMainThread) {
         const winner = swap
           ? (r.winner === 'ally' ? 'B' : r.winner === 'enemy' ? 'A' : 'draw')
           : (r.winner === 'ally' ? 'A' : r.winner === 'enemy' ? 'B' : 'draw');
-        out.push({ i, j, mapId, winner, cycles: r.cycles });
+        out.push({ i, j, mapId, winner, cycles: r.cycles, skillCasts: r.skillCasts });
       }
     }
     parentPort.postMessage(out);
@@ -487,6 +492,12 @@ if (!isMainThread) {
     me.byNiche[tA.bp.niche].n++; me.byNiche[tA.bp.niche].pts += scA;
     me.byNiche[tB.bp.niche].n++; me.byNiche[tB.bp.niche].pts += scB;
 
+    if (m.skillCasts) {
+      for (const [sn, cnt] of Object.entries(m.skillCasts)) {
+        if (!bySkill[sn]) bySkill[sn] = { n: 0, pts: 0, casts: 0 };
+        bySkill[sn].casts = (bySkill[sn].casts || 0) + cnt;
+      }
+    }
     for (const [bp, sc] of [[tA.bp, scA], [tB.bp, scB]]) {
       for (const mem of bp.members) {
         bump(byWeapon, WEAPON_TYPES.find(x => x.id === mem.wt)?.label || mem.wt, sc);
@@ -547,6 +558,19 @@ if (!isMainThread) {
     nicheCount[t.bp.niche]++;
     pickedIds.add(t.bp.id);
   }
+  // Pass 3: Guarantee exact 16 all-rounders if any niche had < 4 unique combos
+  if (guardedTop16.length < 16) {
+    for (const t of rawTop32) {
+      if (guardedTop16.length >= 16) break;
+      if (pickedIds.has(t.bp.id)) continue;
+      guardedTop16.push(t);
+      nicheCount[t.bp.niche]++;
+      pickedIds.add(t.bp.id);
+    }
+  }
+  if (guardedTop16.length !== 16) {
+    throw new Error(`Top 16 綜合強隊筆數不足（僅 ${guardedTop16.length} 支，須滿編 16 支）`);
+  }
   guardedTop16.sort((a, b) => b.scoreRate - a.scoreRate);
 
   const arenaDir = path.join(DATA_DIR, 'arena');
@@ -565,6 +589,15 @@ if (!isMainThread) {
       skillIds: m.skillIds,
       skillBranches: m.skillBranches || {},
     }));
+    const squadObj = {
+      id: `arena_pvp_f${floor}_s${idx + 1}`,
+      policy: t.bp.policy,
+      tempo: t.bp.tempo,
+      gearTier: floor,
+      members,
+    };
+    // Fail-Fast 6-redline player legality assertion BEFORE export
+    assertPlayerLegality(squadObj, floor);
     const shareCode = encodeArenaShareCode({
       floor,
       name: `${t.bp.niche}演武團`,
@@ -573,8 +606,9 @@ if (!isMainThread) {
       gearTier: floor,
       members,
     });
-    // Self-verify share code passes strict anti-tamper validator!
+    // Self-verify share code passes strict anti-tamper + player legality validator!
     decodeAndValidateShareCode(shareCode);
+    const srPct = Number((t.scoreRate * 100).toFixed(1));
     return {
       seed_rank: idx + 1,
       id: `arena_pvp_f${floor}_s${idx + 1}`,
@@ -583,12 +617,15 @@ if (!isMainThread) {
       composition: t.bp.members.map(m => m.role).join('／'),
       best_map_id: t.bestMapId,
       best_map_name: mapDb[t.bestMapId].name,
-      scoreRate: Number((t.scoreRate * 100).toFixed(1)),
+      scoreRate: srPct,
+      score_rate: srPct,
       winRate: Number((t.winRate * 100).toFixed(1)),
       drawRate: Number((t.drawRate * 100).toFixed(1)),
       avgCycles: Number(t.avgCycles.toFixed(1)),
       map_winrates: t.mapWinrates,
       gearTier: floor,
+      policy: t.bp.policy,
+      tempo: t.bp.tempo,
       squadPolicy: t.bp.policy,
       squadTempo: t.bp.tempo,
       share_code: shareCode,
@@ -675,6 +712,31 @@ if (!isMainThread) {
   md.push(`|---|---|---:|---:|---:|`);
   skArr.slice(0, 12).forEach(r => md.push(`| Top | ${r.k} | ${r.n} | ${r.sr.toFixed(1)}% | ${fmtDelta(r.sr - 50)} |`));
   skArr.slice(-12).reverse().forEach(r => md.push(`| Bottom | ${r.k} | ${r.n} | ${r.sr.toFixed(1)}% | ${fmtDelta(r.sr - 50)} |`));
+
+  // Section 4.4: Equipped but Low-Usage / Zero-Cast Skills Diagnostic
+  const lowUsage = Object.entries(bySkill)
+    .filter(([, v]) => v.n >= 40)
+    .map(([k, v]) => {
+      const casts = v.casts || 0;
+      const perMatch = casts / Math.max(1, v.n);
+      return { k, n: v.n, casts, perMatch, sr: (v.pts / Math.max(1, v.n)) * 100 };
+    })
+    .filter(r => r.perMatch < 0.35)
+    .sort((a, b) => a.perMatch - b.perMatch || b.n - a.n);
+  md.push(`\n### 4. ⚠️ 攜帶但低使用率／零施放技能診斷（場均施放 < 0.35 次）`);
+  if (lowUsage.length === 0) {
+    md.push(`- 本輪所有攜帶技能場均施放皆 ≥ 0.35 次，無冷門未觸發技能。`);
+  } else {
+    md.push(`| 技能名稱 | 攜帶人次 | 實際施放總次 | 場均施放 | 攜帶得分率 | 初步判讀 |`);
+    md.push(`|---|---:|---:|---:|---:|---|`);
+    for (const r of lowUsage) {
+      let note = '低頻（反制技或 AI 優先序偏低）';
+      if (r.k === '暗影分身') note = '純被動【危急替身】不走主動施放計數';
+      else if (r.casts === 0) note = '🚨 全場 0 施放（疑條件過嚴／無 AI 鉤子／耗藍過高）';
+      else if (r.perMatch < 0.10) note = '⚠️ 極少施放（需檢查 AI 觸發門檻或射程／資源）';
+      md.push(`| ${r.k} | ${r.n} | ${r.casts} | ${r.perMatch.toFixed(2)} | ${r.sr.toFixed(1)}% | ${note} |`);
+    }
+  }
 
   fs.mkdirSync(LOG_DIR, { recursive: true });
   const reportPath = path.join(LOG_DIR, `RL_競技場5圖報告_f${floor}.md`);

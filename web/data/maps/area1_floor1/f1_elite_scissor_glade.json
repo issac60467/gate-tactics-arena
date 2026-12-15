@@ -1,0 +1,26 @@
+{
+  "map_id": "f1_elite_scissor_glade",
+  "name": "密影修枝林（剪刀手主場）",
+  "area": 1,
+  "floor": 1,
+  "kind": "elite",
+  "theme": "forest_outer",
+  "cols": 15,
+  "rows": 13,
+  "overrides": [
+    {"col": 6, "row": 4, "terrain": "wall"},
+    {"col": 6, "row": 8, "terrain": "wall"},
+    {"col": 9, "row": 4, "terrain": "wall"},
+    {"col": 9, "row": 8, "terrain": "wall"},
+    {"col": 7, "row": 3, "terrain": "bush"},
+    {"col": 7, "row": 5, "terrain": "bush"},
+    {"col": 7, "row": 6, "terrain": "bush"},
+    {"col": 7, "row": 7, "terrain": "bush"},
+    {"col": 7, "row": 9, "terrain": "bush"},
+    {"col": 8, "row": 5, "terrain": "bush"},
+    {"col": 8, "row": 7, "terrain": "bush"},
+    {"col": 10, "row": 6, "terrain": "bush"},
+    {"col": 11, "row": 5, "terrain": "hill", "height": 1},
+    {"col": 11, "row": 7, "terrain": "hill", "height": 1}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "map_id": "f2_04_scaffold_site",
+  "name": "違建鷹架工地",
+  "area": 1,
+  "floor": 2,
+  "kind": "normal",
+  "theme": "forest_intrusion",
+  "cols": 15,
+  "rows": 13,
+  "overrides": [
+    {"col": 7, "row": 2, "terrain": "wall"},
+    {"col": 7, "row": 3, "terrain": "wall"},
+    {"col": 7, "row": 9, "terrain": "wall"},
+    {"col": 7, "row": 10, "terrain": "wall"},
+    {"col": 9, "row": 5, "terrain": "wall"},
+    {"col": 9, "row": 7, "terrain": "wall"},
+    {"col": 11, "row": 2, "terrain": "hill", "height": 1},
+    {"col": 11, "row": 3, "terrain": "hill", "height": 1},
+    {"col": 12, "row": 3, "terrain": "hill", "height": 1},
+    {"col": 11, "row": 9, "terrain": "hill", "height": 1},
+    {"col": 11, "row": 10, "terrain": "hill", "height": 1},
+    {"col": 12, "row": 9, "terrain": "hill", "height": 1},
+    {"col": 6, "row": 6, "terrain": "fragile", "height": 1, "durability": 3},
+    {"col": 8, "row": 6, "terrain": "fragile", "height": 1, "durability": 3}
+  ]
+}

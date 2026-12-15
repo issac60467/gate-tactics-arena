@@ -1,0 +1,26 @@
+{
+  "map_id": "f1_04_highland_watch",
+  "name": "高台林哨",
+  "area": 1,
+  "floor": 1,
+  "kind": "normal",
+  "theme": "forest_outer",
+  "cols": 15,
+  "rows": 13,
+  "overrides": [
+    {"col": 10, "row": 3, "terrain": "hill", "height": 1},
+    {"col": 11, "row": 3, "terrain": "hill", "height": 1},
+    {"col": 10, "row": 4, "terrain": "hill", "height": 1},
+    {"col": 11, "row": 4, "terrain": "hill", "height": 1},
+    {"col": 10, "row": 8, "terrain": "hill", "height": 1},
+    {"col": 11, "row": 8, "terrain": "hill", "height": 1},
+    {"col": 10, "row": 9, "terrain": "hill", "height": 1},
+    {"col": 11, "row": 9, "terrain": "hill", "height": 1},
+    {"col": 7, "row": 5, "terrain": "fragile", "height": 1, "durability": 3},
+    {"col": 7, "row": 7, "terrain": "fragile", "height": 1, "durability": 3},
+    {"col": 8, "row": 2, "terrain": "wall"},
+    {"col": 8, "row": 10, "terrain": "wall"},
+    {"col": 5, "row": 3, "terrain": "bush"},
+    {"col": 5, "row": 9, "terrain": "bush"}
+  ]
+}

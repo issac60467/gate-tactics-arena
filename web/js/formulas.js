@@ -263,7 +263,7 @@ export function isAllySupportSkill(sk) {
 
 export function buildDefaultGambits(skills) {
   return skills.map(sk => {
-    if (sk.self_only) {
+    if (sk.self_only || sk.id === 'sk_420_4') {
       return { enabled: true, condition: 'always', target: 'self', skillId: sk.id };
     }
     if (sk.purify) {
@@ -294,6 +294,8 @@ export function buildDefaultGambits(skills) {
 /** docs/03 Sec 7: 1-Click Behavior Preset Gambit Sorter */
 export function buildBehaviorPresetGambits(skills, mode) {
   const rankSkill = (sk) => {
+    const isTeamAura = sk.id === 'sk_420_4' || sk.id === 'sk_409_2' || sk.id === 'sk_405_3' || sk.id === 'sk_413_2' || sk.id === 'sk_416_4';
+    if (isTeamAura) return 0; // Prioritize team-wide rally / aura buffs
     const isHeal = !!(sk.heal_base_mult || sk.heal_max_hp_pct);
     const isPurify = !!sk.purify;
     const isShield = !!sk.shield_max_hp_pct;
@@ -399,8 +401,8 @@ export function computeCombatStats(s) {
   const max_mp = Math.round(40 + s.MAG * 6);
   const ctb_speed = Math.round(100 + s.AGI * 3.0 + s.PER * 1.5);
   const crit_rate = Number(Math.max(1.0, Math.min(85.0, 4.0 + s.PER * 0.48 + s.AGI * 0.08)).toFixed(1));
-  const phys_crit_dmg = Number(Math.max(110.0, 140.0 + s.STR * 1.8).toFixed(1));
-  const mag_crit_dmg = Number(Math.max(110.0, 140.0 + s.MAG * 1.8).toFixed(1));
+  const phys_crit_dmg = Number(Math.max(110.0, 140.0 + s.STR * 1.2 + s.PER * 1.2).toFixed(1));
+  const mag_crit_dmg = Number(Math.max(110.0, 140.0 + s.MAG * 1.2 + s.PER * 1.2).toFixed(1));
   const status_res = Number(Math.min(95.0, eco * 0.50 + ech * 0.44).toFixed(1));
   const heal_shield_pct = Number((100.0 + s.CHA * 4.5).toFixed(1));
   const mp_regen = Number((3 + s.CHA * 0.4).toFixed(1));
@@ -424,7 +426,7 @@ export function computeCombatStats(s) {
 }
 
 export const WEAPON_PASSIVES = {
-  greatsword: { name: '重刃破盾', desc: '普攻與武器戰技對護盾傷害 +35%，對持有【態勢】目標傷害 +10%。' },
+  greatsword: { name: '破陣重擊・戰鬥狂熱', desc: '普攻與武器戰技對護盾傷害 +35%、對持有【態勢】目標傷害 +10%；近戰直接傷害回復本次傷害 8% 生命（受重傷與久戰疲勞約束）。' },
   shield_sword: { name: '持盾守勢', desc: '基礎格擋率 +8%，格擋成功時回復自身 3% 失去生命（保底 +1）。' },
   polearm: { name: '長柄刺擊', desc: '普攻與武器戰技近戰射程 +1（共 2 格），隔格攻擊不觸發近身反擊。' },
   dagger: { name: '背刺穿隙', desc: '對敵方側背／正背攻擊時，額外無視目標 15% 物理防禦。' },

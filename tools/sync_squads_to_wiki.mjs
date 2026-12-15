@@ -7,7 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { decodeAndValidateShareCode } from '../web/js/arena_share.js';
-import { CORE_KEYSTONES } from '../web/js/skills_talents.js';
+import { CORE_KEYSTONES, loadAll90Skills } from '../web/js/skills_talents.js';
+import { assertPlayerLegality } from '../web/js/player_legality.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,7 +17,9 @@ const DATA_DIR = path.join(ROOT, 'web', 'data');
 const WIKI_BOOK = path.join(ROOT, 'docs_wiki', 'books', '10_競技場與幽靈隊伍名冊.md');
 
 const rawSkills = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'skills', 'all_90_skills.json'), 'utf8'));
-const skillMap = new Map((Array.isArray(rawSkills) ? rawSkills : rawSkills.skills).map(s => [s.id, s.name]));
+const skillList = Array.isArray(rawSkills) ? rawSkills : rawSkills.skills;
+loadAll90Skills(skillList);
+const skillMap = new Map(skillList.map(s => [s.id, s.name]));
 const ksMap = new Map(CORE_KEYSTONES.map(k => [k.id, k.name]));
 
 const WT_ZH = {
@@ -42,10 +45,21 @@ const arenaJson = JSON.parse(fs.readFileSync(path.join(arenaDir, arenaFiles[0].f
 const allArenaSquads = arenaJson.squads || [];
 const specialists = allArenaSquads.filter(s => s.is_specialist);
 const allRounders = allArenaSquads.filter(s => !s.is_specialist);
+if (allRounders.length !== 16 || specialists.length !== 5) {
+  throw new Error(`競技場隊伍筆數異常：綜合強隊=${allRounders.length}（須 16）、主場專精=${specialists.length}（須 5）`);
+}
+// Fail-Fast strict 6-redline player legality assertion on ALL 21 arena squads before syncing wiki
+for (const sq of allArenaSquads) {
+  const dec = decodeAndValidateShareCode(sq.share_code);
+  assertPlayerLegality({ ...dec, id: sq.id }, latestFloor);
+}
 
-// Load NPC ghost squads
+// Load NPC ghost squads & Fail-Fast validate player legality for every floor
 const ghostJson = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'ghosts', 'npc_ghost_squads.json'), 'utf8'));
 const ghostSquads = ghostJson.squads || [];
+for (const g of ghostSquads) {
+  assertPlayerLegality(g, g.floor || g.gearTier || 1);
+}
 
 function sumStats(st = {}) {
   return ['STR', 'AGI', 'CON', 'PER', 'MAG', 'CHA'].reduce((a, k) => a + (Number(st[k]) || 0), 0);
@@ -106,16 +120,22 @@ md.push('');
 md.push(`| 編號 | 流派 | 公會名稱（預留） | 陣容組成 | 方針／節奏 | 5 圖得分率 | 最佳主場 |`);
 md.push(`|---:|---|---|---|---|---:|---|`);
 allRounders.forEach((sq, idx) => {
+  const dec = decodeAndValidateShareCode(sq.share_code);
   const gName = (sq.guildName && sq.guildName.trim()) ? sq.guildName.trim() : `[待填：${sq.archetype}演武團]`;
   const comp = sq.composition || (sq.roles || []).join('/');
-  md.push(`| ${String(idx + 1).padStart(2, '0')} | ${sq.archetype} | ${gName} | ${comp} | ${sq.policy}/${sq.tempo} | ${sq.score_rate ?? '-'}% | ${sq.best_map_name || '-'} |`);
+  const pol = sq.policy || sq.squadPolicy || dec.squadPolicy;
+  const tmp = sq.tempo || sq.squadTempo || dec.squadTempo;
+  const sr = sq.score_rate ?? sq.scoreRate ?? '-';
+  md.push(`| ${String(idx + 1).padStart(2, '0')} | ${sq.archetype} | ${gName} | ${comp} | ${pol}/${tmp} | ${sr}% | ${sq.best_map_name || '-'} |`);
 });
 md.push('');
 allRounders.forEach((sq, idx) => {
   const dec = decodeAndValidateShareCode(sq.share_code);
   const gName = (sq.guildName && sq.guildName.trim()) ? sq.guildName.trim() : `${sq.archetype}演武團 #${idx + 1}`;
+  const pol = sq.policy || sq.squadPolicy || dec.squadPolicy;
+  const tmp = sq.tempo || sq.squadTempo || dec.squadTempo;
   md.push(`### 綜合隊 ${String(idx + 1).padStart(2, '0')}｜${gName}（${sq.archetype}）`);
-  md.push(`- **ID**：\`${sq.id}\`｜**方針／節奏**：\`${sq.policy}\` / \`${sq.tempo}\`｜**最佳主場**：${sq.best_map_name || '-'}`);
+  md.push(`- **ID**：\`${sq.id}\`｜**方針／節奏**：\`${pol}\` / \`${tmp}\`｜**最佳主場**：${sq.best_map_name || '-'}`);
   dec.members.forEach((m, i) => md.push(fmtMemberLine(m, i)));
   md.push('');
 });

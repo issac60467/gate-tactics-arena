@@ -17,10 +17,16 @@ import {
   STAT_KEYS,
   buildBehaviorPresetGambits,
   refreshHeroStats,
-  isSkillUsableWithWeapon,
+  getFloorNakedCap,
 } from '../web/js/formulas.js';
 import { WEAPON_SUBTYPES, forgeEquipment, makeStarterEquipment } from '../web/js/forge_engine.js';
 import { encodeArenaShareCode, decodeAndValidateShareCode } from '../web/js/arena_share.js';
+import {
+  getLegalKeystonePool,
+  pickLegalSkillLoadout,
+  sanitizeEquipmentAffixes,
+  assertPlayerLegality,
+} from '../web/js/player_legality.js';
 import { BattleSession } from '../web/js/combat_engine.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -50,14 +56,13 @@ const TEMPOS = ['steady', 'blitz', 'turtle'];
 const ARCHETYPES = [
   { name: '重坦', wt: 'shield_sword', ac: 'plate', bm: 'hold_line', w: { STR: 20, AGI: 12, CON: 42, PER: 14, MAG: 12, CHA: 25 } },
   { name: '戰刃', wt: 'greatsword', ac: 'plate', bm: 'vanguard', w: { STR: 42, AGI: 24, CON: 28, PER: 14, MAG: 12, CHA: 12 } },
-  { name: '長柄', wt: 'polearm', ac: 'plate', bm: 'vanguard', w: { STR: 34, AGI: 18, CON: 34, PER: 22, MAG: 12, CHA: 14 } },
+  { name: '長柄', wt: 'polearm', ac: 'plate', bm: 'vanguard', w: { STR: 38, AGI: 16, CON: 36, PER: 20, MAG: 12, CHA: 12 } },
   { name: '刺客', wt: 'dagger', ac: 'leather', bm: 'flank', w: { STR: 20, AGI: 42, CON: 18, PER: 34, MAG: 12, CHA: 12 } },
   { name: '射手', wt: 'bow', ac: 'leather', bm: 'snipe', w: { STR: 20, AGI: 28, CON: 16, PER: 42, MAG: 12, CHA: 14 } },
   { name: '砲法', wt: 'staff', ac: 'robe', bm: 'snipe', w: { STR: 12, AGI: 18, CON: 18, PER: 24, MAG: 44, CHA: 20 } },
   { name: '聖補', wt: 'staff', ac: 'robe', bm: 'support', w: { STR: 12, AGI: 16, CON: 28, PER: 16, MAG: 24, CHA: 44 } },
-  { name: '魔劍', wt: 'greatsword', ac: 'leather', bm: 'flank', w: { STR: 34, AGI: 24, CON: 22, PER: 14, MAG: 34, CHA: 12 } },
+  { name: '魔劍', wt: 'greatsword', ac: 'leather', bm: 'flank', w: { STR: 38, AGI: 22, CON: 20, PER: 12, MAG: 36, CHA: 12 } },
   { name: '法坦', wt: 'staff', ac: 'plate', bm: 'disrupt', w: { STR: 14, AGI: 14, CON: 38, PER: 16, MAG: 38, CHA: 18 } },
-  { name: '遊俠', wt: 'bow', ac: 'leather', bm: 'disrupt', w: { STR: 16, AGI: 30, CON: 18, PER: 34, MAG: 22, CHA: 16 } },
 ];
 
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
@@ -79,27 +84,18 @@ function scaleStats(weights, targetSum) {
 }
 
 function buildMember(arch, floor) {
-  const minSum = floor === 1 ? 145 : 168;
-  const maxSum = floor === 1 ? 155 : 180;
+  const floorCap = getFloorNakedCap(1, floor);
+  const minSum = Math.min(floorCap, floor === 1 ? 155 : 168);
+  const maxSum = floorCap;
   const targetSum = minSum + Math.floor(Math.random() * (maxSum - minSum + 1));
   const baseStats = scaleStats(arch.w, targetSum);
   const subs = WEAPON_SUBTYPES[arch.wt] || [];
   const subId = subs.length ? pick(subs).id : null;
-  const usable = SKILL_LIBRARY.filter(s => isSkillUsableWithWeapon(s, arch.wt));
-  const skillIds = [];
-  if (arch.wt === 'dagger' && usable.some(s => s.id === 'sk_410_1') && Math.random() < 0.75) {
-    skillIds.push('sk_410_1');
-  }
-  let guard = 0;
-  while (skillIds.length < 3 && usable.length > 0 && guard++ < 40) {
-    const s = pick(usable);
-    if (!skillIds.includes(s.id)) skillIds.push(s.id);
-  }
-  const eligKs = CORE_KEYSTONES.filter(ks => {
-    if (ks.reqMin) return (baseStats[ks.stats[0]] || 0) >= ks.reqMin;
-    if (ks.reqSum) return ks.stats.reduce((acc, k) => acc + (baseStats[k] || 0), 0) >= ks.reqSum;
-    return false;
+
+  const { skillIds, skillBranches } = pickLegalSkillLoadout(baseStats, arch.wt, SKILL_LIBRARY, {
+    targetCount: 3 + (Math.random() < 0.35 ? 1 : 0),
   });
+  const eligKs = getLegalKeystonePool(baseStats);
   const keystones = eligKs.length ? [pick(eligKs).id] : [];
   const pers = [pick(PERSONALITIES).name];
   if (Math.random() < 0.35) {
@@ -111,13 +107,13 @@ function buildMember(arch, floor) {
     wt: arch.wt,
     subId,
     ac: arch.ac,
-    bm: arch.bm,
+    bm: (arch.wt === 'bow' && Math.random() < 0.25) ? 'disrupt' : arch.bm,
     gearTier: floor,
     baseStats,
     personalities: pers,
     keystones,
     skillIds,
-    skillBranches: skillIds.includes('sk_410_1') ? { sk_410_1: ['sk_410_1_b2'] } : {},
+    skillBranches,
   };
 }
 
@@ -137,13 +133,13 @@ function mutateBlueprint(parent, newId, floor) {
     bp.members[idx] = buildMember(pick(ARCHETYPES), floor);
   } else if (r < 0.65) {
     const m = bp.members[idx];
-    const usable = SKILL_LIBRARY.filter(s => isSkillUsableWithWeapon(s, m.wt));
-    if (usable.length > 0) {
-      const slot = Math.floor(Math.random() * Math.max(1, m.skillIds.length));
-      const next = pick(usable);
-      if (!m.skillIds.includes(next.id)) m.skillIds[slot] = next.id;
-      if (m.skillIds.includes('sk_410_1')) m.skillBranches = { ...(m.skillBranches || {}), sk_410_1: ['sk_410_1_b2'] };
-    }
+    const nextLoadout = pickLegalSkillLoadout(m.baseStats, m.wt, SKILL_LIBRARY, {
+      targetCount: 3 + (Math.random() < 0.35 ? 1 : 0),
+    });
+    m.skillIds = nextLoadout.skillIds;
+    m.skillBranches = nextLoadout.skillBranches;
+    const eligKs = getLegalKeystonePool(m.baseStats);
+    m.keystones = eligKs.length ? [pick(eligKs).id] : [];
   } else if (r < 0.85) {
     const m = bp.members[idx];
     m.personalities = [pick(PERSONALITIES).name];
@@ -205,6 +201,7 @@ function instantiateSquad(bp, faction, mapJson) {
       eq.helmet = forgeEquipment({ slot: 'helmet', tier: m.gearTier, armorClass: m.ac });
       eq.boots = forgeEquipment({ slot: 'boots', tier: m.gearTier, armorClass: m.ac });
       eq.accessory = forgeEquipment({ slot: 'accessory', tier: m.gearTier });
+      sanitizeEquipmentAffixes(eq, m.baseStats);
     }
     const skills = m.skillIds
       .map(sid => SKILL_LIBRARY.find(s => s.id === sid))
@@ -447,9 +444,10 @@ if (!isMainThread) {
     const awayRate = awayPts / Math.max(1, awayRes.length);
 
     const sharePayload = {
+      floor,
       name: mapMeta.defaultTitle,
-      squadPolicy: champ.policy,
-      squadTempo: champ.tempo,
+      policy: champ.policy,
+      tempo: champ.tempo,
       gearTier: floor,
       members: champ.members.map((m, idx) => ({
         name: m.role + (idx + 1),
@@ -465,7 +463,8 @@ if (!isMainThread) {
         skillBranches: m.skillBranches || {},
       })),
     };
-    const shareCode = encodeArenaShareCode(sharePayload, floor);
+    assertPlayerLegality({ id: `arena_spec_f${floor}_${mid}`, ...sharePayload }, floor);
+    const shareCode = encodeArenaShareCode(sharePayload);
     decodeAndValidateShareCode(shareCode); // strict self-verification
 
     specialists.push({
@@ -478,6 +477,8 @@ if (!isMainThread) {
       archetype: '主場專精',
       policy: champ.policy,
       tempo: champ.tempo,
+      squadPolicy: champ.policy,
+      squadTempo: champ.tempo,
       roles: champ.members.map(m => m.role),
       score_rate: Number(((cs.pts / cs.n) * 100).toFixed(1)),
       win_rate: Number(((cs.wins / cs.n) * 100).toFixed(1)),
@@ -492,14 +493,22 @@ if (!isMainThread) {
     console.log(`[${mapDb[mid].name}] Specialist crowned: ${champ.members.map(m => m.role).join('/')} | Home=${((cs.pts / cs.n) * 100).toFixed(1)}% vs Away=${(awayRate * 100).toFixed(1)}%`);
   }
 
-  // Merge 16 all-rounders + 5 specialists = 21 squads
+  // Merge 16 all-rounders + 5 specialists = 21 squads (Fail-Fast legality assertion)
+  if (baseSquads.length !== 16 || specialists.length !== 5) {
+    throw new Error(`合併筆數異常：綜合強隊=${baseSquads.length}（須 16）、主場專精=${specialists.length}（須 5）`);
+  }
+  const mergedSquads = [...baseSquads, ...specialists];
+  for (const sq of mergedSquads) {
+    const dec = decodeAndValidateShareCode(sq.share_code);
+    assertPlayerLegality({ ...dec, id: sq.id }, floor);
+  }
   const mergedJson = {
     ...existingJson,
     generated_at: new Date().toISOString(),
-    total_squads: baseSquads.length + specialists.length,
+    total_squads: mergedSquads.length,
     all_rounder_count: baseSquads.length,
     specialist_count: specialists.length,
-    squads: [...baseSquads, ...specialists],
+    squads: mergedSquads,
   };
   fs.writeFileSync(arenaJsonPath, JSON.stringify(mergedJson, null, 2), 'utf8');
 

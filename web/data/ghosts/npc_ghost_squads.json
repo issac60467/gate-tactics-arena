@@ -1,1421 +1,6736 @@
 {
-  "version": "v0.9.13",
-  "generatedAt": "2026-12-13T13:27:47.423Z",
+  "version": "v0.9.13-tiered30",
+  "updatedAt": "2026-12-15 06:26",
+  "tierPolicy": "Per floor: 7 Low (PvE) + 5 Mid (PvE) + 2 High (PvE) + 1 High (Anti-Tower PvP Hunter); 100% validate_player_legality verified under worn campfire HP/MP.",
   "squads": [
     {
-      "id": "npc_ghost_iron_bastion",
-      "archetype": "鐵壁反衝重陣",
+      "id": "npc_ghost_f1_high_13",
+      "floor": 1,
+      "tierBand": "high",
+      "roleType": "pve",
+      "archetype": "【爬塔・高檔】破界層主攻略團",
       "doctrine": "cooperate",
-      "squadPolicy": "focus_fighter",
+      "gearTier": 1,
+      "gearMode": "cur_max",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 1
+      },
+      "avgNakedSum": 170,
+      "squadPolicy": "balanced",
       "squadTempo": "steady",
-      "intro_hint": "營火旁兩名手持重盾與巨劍的壯漢正穩穩卡住隘口，後方長槍與法杖並肩戒備——一看就是擅長「固守誘敵、後手反衝」的老練重裝小隊。",
+      "intro_hint": "全員身披第 1 層頂配精鍛裝備、氣場沉穩凌厲——這是一支正要直衝層主領域的頂尖攻略鐵三角。",
       "members": [
         {
           "name": "陌生冒險家",
-          "roleHint": "重盾坦",
-          "weaponType": "shield_sword",
-          "armorClass": "plate",
-          "behaviorMode": "hold_line",
-          "survivalDiscipline": "cautious",
-          "idleAction": "auto_guard",
-          "stats": {
-            "STR": 29,
-            "AGI": 18,
-            "CON": 43,
-            "PER": 18,
-            "MAG": 19,
-            "CHA": 31
-          },
-          "skillIds": [
-            "sk_401_1",
-            "sk_402_4",
-            "sk_406_2"
-          ],
-          "skillNames": [
-            "裂甲重斬",
-            "雄心重盾",
-            "守護聖盾"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "roleHint": "破陣重劍",
+          "role": "戰刃",
           "weaponType": "greatsword",
-          "armorClass": "plate",
-          "behaviorMode": "vanguard",
-          "survivalDiscipline": "reckless",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 42,
-            "AGI": 24,
-            "CON": 34,
-            "PER": 22,
-            "MAG": 16,
-            "CHA": 20
-          },
-          "skillIds": [
-            "sk_401_3",
-            "sk_401_2",
-            "sk_401_1"
-          ],
-          "skillNames": [
-            "新月斬",
-            "無畏突進",
-            "裂甲重斬"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "roleHint": "重劍戰",
-          "weaponType": "greatsword",
+          "subtypeId": "scimitar",
           "armorClass": "plate",
           "behaviorMode": "vanguard",
           "survivalDiscipline": "tactical",
           "idleAction": "basic_attack",
+          "gearTier": 1,
           "stats": {
-            "STR": 43,
-            "AGI": 24,
-            "CON": 34,
-            "PER": 22,
-            "MAG": 17,
-            "CHA": 19
+            "STR": 54,
+            "AGI": 31,
+            "CON": 36,
+            "PER": 18,
+            "MAG": 15,
+            "CHA": 15
           },
+          "personalities": [
+            "冷靜佈局",
+            "莽撞"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
           "skillIds": [
-            "sk_402_2",
-            "sk_401_3",
+            "sk_401_2",
+            "sk_417_3",
+            "sk_419_2"
+          ],
+          "skillBranches": {
+            "sk_401_2": [
+              "sk_401_2_b1",
+              "sk_401_2_b2"
+            ],
+            "sk_417_3": [
+              "sk_417_3_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "魔劍",
+          "weaponType": "greatsword",
+          "subtypeId": "runeblade",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 46,
+            "AGI": 27,
+            "CON": 25,
+            "PER": 15,
+            "MAG": 44,
+            "CHA": 15
+          },
+          "personalities": [
+            "嗜血好戰"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_417_2",
+            "sk_405_1",
             "sk_402_1"
           ],
-          "skillNames": [
-            "重踏",
-            "新月斬",
-            "卸力"
-          ]
+          "skillBranches": {
+            "sk_417_2": [
+              "sk_417_2_b1",
+              "sk_417_2_b3"
+            ],
+            "sk_405_1": [
+              "sk_405_1_b1",
+              "sk_405_1_b3"
+            ],
+            "sk_402_1": [
+              "sk_402_1_b2"
+            ]
+          }
         },
         {
           "name": "陌生冒險家",
-          "roleHint": "元素法",
-          "weaponType": "staff",
-          "armorClass": "robe",
-          "behaviorMode": "snipe",
-          "survivalDiscipline": "cautious",
-          "idleAction": "basic_attack",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "holy_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
           "stats": {
-            "STR": 17,
-            "AGI": 24,
-            "CON": 24,
-            "PER": 24,
-            "MAG": 45,
-            "CHA": 26
+            "STR": 27,
+            "AGI": 16,
+            "CON": 59,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 34
           },
+          "personalities": [
+            "莽撞"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
           "skillIds": [
-            "sk_405_2",
-            "sk_405_3",
+            "sk_417_3",
+            "sk_408_2",
+            "sk_406_2",
             "sk_415_1"
           ],
-          "skillNames": [
-            "冥想",
-            "奧術增幅陣",
-            "鏡花水月"
-          ]
+          "skillBranches": {
+            "sk_417_3": [
+              "sk_417_3_b3"
+            ]
+          }
         },
         {
           "name": "陌生冒險家",
-          "roleHint": "聖光補",
+          "role": "法坦",
           "weaponType": "staff",
-          "armorClass": "robe",
-          "behaviorMode": "support",
-          "survivalDiscipline": "cautious",
-          "idleAction": "standby",
+          "subtypeId": "elemental_staff",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
           "stats": {
             "STR": 17,
-            "AGI": 22,
-            "CON": 26,
-            "PER": 19,
-            "MAG": 31,
-            "CHA": 43
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 46,
+            "CHA": 22
           },
-          "skillIds": [
-            "sk_406_2",
-            "sk_406_1",
-            "sk_409_1"
+          "personalities": [
+            "百折不撓"
           ],
-          "skillNames": [
-            "守護聖盾",
-            "聖光治癒",
-            "淨化術"
-          ]
-        }
-      ],
-      "gearTier": 1,
-      "tierBand": 1
-    },
-    {
-      "id": "npc_ghost_polearm_phalanx",
-      "archetype": "雙槍穿刺推進隊",
-      "doctrine": "scout",
-      "squadPolicy": "focus_dps",
-      "squadTempo": "push",
-      "intro_hint": "兩支白蠟長槍斜插在營火旁，這支隊伍陣型極其緊湊，前排盾衛配合長柄雙槍拉出兩格控距防線，專門針對敵方核心強攻拆陣。",
-      "members": [
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_415_2",
+            "sk_413_1",
+            "sk_408_1"
+          ],
+          "skillBranches": {
+            "sk_415_2": [
+              "sk_415_2_b1",
+              "sk_415_2_b3"
+            ],
+            "sk_413_1": [
+              "sk_413_1_b2"
+            ]
+          }
+        },
         {
           "name": "陌生冒險家",
-          "roleHint": "重盾坦",
-          "weaponType": "shield_sword",
-          "armorClass": "plate",
-          "behaviorMode": "hold_line",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "support",
           "survivalDiscipline": "tactical",
-          "idleAction": "auto_guard",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
           "stats": {
-            "STR": 31,
+            "STR": 14,
             "AGI": 19,
-            "CON": 41,
+            "CON": 34,
             "PER": 19,
-            "MAG": 19,
-            "CHA": 29
+            "MAG": 29,
+            "CHA": 54
           },
+          "personalities": [
+            "帝王引擎",
+            "沉著待機"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
           "skillIds": [
-            "sk_401_1",
-            "sk_402_4",
+            "sk_409_2",
+            "sk_412_2",
+            "sk_420_3",
             "sk_406_2"
           ],
-          "skillNames": [
-            "裂甲重斬",
-            "雄心重盾",
-            "守護聖盾"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "roleHint": "長槍手",
-          "weaponType": "polearm",
-          "armorClass": "leather",
-          "behaviorMode": "hold_line",
-          "survivalDiscipline": "tactical",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 40,
-            "AGI": 31,
-            "CON": 28,
-            "PER": 24,
-            "MAG": 17,
-            "CHA": 19
-          },
-          "skillIds": [
-            "sk_401_2",
-            "sk_401_3",
-            "sk_401_1"
-          ],
-          "skillNames": [
-            "鐵山靠",
-            "新月斬",
-            "裂甲重斬"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "roleHint": "副長槍",
-          "weaponType": "polearm",
-          "armorClass": "leather",
-          "behaviorMode": "vanguard",
-          "survivalDiscipline": "reckless",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 38,
-            "AGI": 33,
-            "CON": 26,
-            "PER": 26,
-            "MAG": 17,
-            "CHA": 19
-          },
-          "skillIds": [
-            "sk_401_3",
-            "sk_401_1",
-            "sk_417_1"
-          ],
-          "skillNames": [
-            "新月斬",
-            "裂甲重斬",
-            "無畏突進"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "roleHint": "重劍戰",
-          "weaponType": "greatsword",
-          "armorClass": "plate",
-          "behaviorMode": "vanguard",
-          "survivalDiscipline": "tactical",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 43,
-            "AGI": 24,
-            "CON": 34,
-            "PER": 22,
-            "MAG": 17,
-            "CHA": 19
-          },
-          "skillIds": [
-            "sk_401_3",
-            "sk_402_2",
-            "sk_417_1"
-          ],
-          "skillNames": [
-            "新月斬",
-            "重踏",
-            "無畏突進"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "roleHint": "聖光補",
-          "weaponType": "staff",
-          "armorClass": "robe",
-          "behaviorMode": "support",
-          "survivalDiscipline": "cautious",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 17,
-            "AGI": 24,
-            "CON": 24,
-            "PER": 21,
-            "MAG": 31,
-            "CHA": 42
-          },
-          "skillIds": [
-            "sk_406_2",
-            "sk_405_1",
-            "sk_406_1"
-          ],
-          "skillNames": [
-            "守護聖盾",
-            "裂隙奧彈",
-            "聖光治癒"
-          ]
+          "skillBranches": {}
         }
       ],
-      "gearTier": 1,
-      "tierBand": 1
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 3,
+        "total": 3,
+        "avgRemHp": 0.5620104028446934,
+        "avgDmg": 2065
+      }
     },
     {
-      "id": "npc_ghost_shadow_venom",
-      "archetype": "暗林毒刃奇襲隊",
-      "doctrine": "ambush",
-      "squadPolicy": "focus_support",
-      "squadTempo": "push",
-      "intro_hint": "營火旁的兩道輕甲身影將斗篷壓得很低，短匕泛著幽綠微光，眼神直勾勾盯著你們隊伍裡最脆弱的後排補師。",
+      "id": "npc_ghost_f1_high_14",
+      "floor": 1,
+      "tierBand": "high",
+      "roleType": "pve",
+      "archetype": "【爬塔・高檔】秘銀聖火遠征王牌",
+      "doctrine": "scout",
+      "gearTier": 1,
+      "gearMode": "cur_max",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 1
+      },
+      "avgNakedSum": 172,
+      "squadPolicy": "aoe_pressure",
+      "squadTempo": "blitz",
+      "intro_hint": "精良的法陣與重甲毫無破綻，五人站位進可攻退可守，是第 1 層最難纏的頂配爬塔王牌之一。",
       "members": [
         {
           "name": "陌生冒險家",
-          "roleHint": "重劍戰",
-          "weaponType": "greatsword",
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "battlemage_staff",
           "armorClass": "plate",
-          "behaviorMode": "vanguard",
-          "survivalDiscipline": "reckless",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
           "idleAction": "basic_attack",
+          "gearTier": 1,
           "stats": {
-            "STR": 42,
-            "AGI": 26,
-            "CON": 33,
-            "PER": 21,
-            "MAG": 17,
-            "CHA": 19
+            "STR": 17,
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 49,
+            "CHA": 22
           },
-          "skillIds": [
-            "sk_402_2",
-            "sk_401_1",
-            "sk_401_3"
+          "personalities": [
+            "孤注一擲"
           ],
-          "skillNames": [
-            "重踏",
-            "裂甲重斬",
-            "新月斬"
-          ]
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_415_1",
+            "sk_413_1"
+          ],
+          "skillBranches": {
+            "sk_408_2": [
+              "sk_408_2_b2",
+              "sk_408_2_b3"
+            ],
+            "sk_415_1": [
+              "sk_415_1_b2",
+              "sk_415_1_b3"
+            ],
+            "sk_413_1": [
+              "sk_413_1_b2"
+            ]
+          }
         },
         {
           "name": "陌生冒險家",
-          "roleHint": "雙匕刺",
-          "weaponType": "dagger",
-          "armorClass": "leather",
-          "behaviorMode": "flank",
+          "role": "砲法",
+          "weaponType": "staff",
+          "subtypeId": "battlemage_staff",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
           "survivalDiscipline": "tactical",
           "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 15,
+            "AGI": 23,
+            "CON": 23,
+            "PER": 30,
+            "MAG": 54,
+            "CHA": 25
+          },
+          "personalities": [
+            "冷靜佈局",
+            "完美主義"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_413_3",
+            "sk_414_2",
+            "sk_405_1"
+          ],
+          "skillBranches": {
+            "sk_413_3": [
+              "sk_413_3_b2",
+              "sk_413_3_b3"
+            ],
+            "sk_414_2": [
+              "sk_414_2_b3",
+              "sk_414_2_b2"
+            ],
+            "sk_405_1": [
+              "sk_405_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "長柄",
+          "weaponType": "polearm",
+          "subtypeId": "commander_greatsword",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 49,
+            "AGI": 21,
+            "CON": 46,
+            "PER": 26,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "巋然不動"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_416_1",
+            "sk_418_3",
+            "sk_420_3"
+          ],
+          "skillBranches": {
+            "sk_416_1": [
+              "sk_416_1_b2",
+              "sk_416_1_b3"
+            ],
+            "sk_418_3": [
+              "sk_418_3_b1",
+              "sk_418_3_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "knight_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
           "stats": {
             "STR": 28,
-            "AGI": 45,
-            "CON": 21,
-            "PER": 33,
-            "MAG": 14,
-            "CHA": 17
+            "AGI": 17,
+            "CON": 57,
+            "PER": 19,
+            "MAG": 17,
+            "CHA": 34
           },
-          "skillIds": [
-            "sk_403_1",
-            "sk_403_4",
-            "sk_416_1"
+          "personalities": [
+            "短兵相接",
+            "奔襲蓄勢"
           ],
-          "skillNames": [
-            "毒刃",
-            "暗影潛行",
-            "過肩摔"
-          ]
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_1",
+            "sk_420_2",
+            "sk_401_1"
+          ],
+          "skillBranches": {
+            "sk_408_1": [
+              "sk_408_1_b2",
+              "sk_408_1_b3"
+            ],
+            "sk_420_2": [
+              "sk_420_2_b3",
+              "sk_420_2_b4"
+            ],
+            "sk_401_1": [
+              "sk_401_1_b1"
+            ]
+          }
         },
         {
           "name": "陌生冒險家",
-          "roleHint": "影匕二",
-          "weaponType": "dagger",
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "hunter_bow",
           "armorClass": "leather",
-          "behaviorMode": "flank",
-          "survivalDiscipline": "reckless",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
           "idleAction": "basic_attack",
+          "gearTier": 1,
           "stats": {
             "STR": 26,
-            "AGI": 45,
+            "AGI": 36,
             "CON": 21,
-            "PER": 35,
-            "MAG": 14,
-            "CHA": 17
+            "PER": 55,
+            "MAG": 16,
+            "CHA": 18
           },
-          "skillIds": [
-            "sk_403_1",
-            "sk_403_4",
-            "sk_418_1"
+          "personalities": [
+            "巋然不動",
+            "刀尖舔血"
           ],
-          "skillNames": [
-            "毒刃",
-            "暗影潛行",
-            "鉤索鎖鏈"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "roleHint": "長槍手",
-          "weaponType": "polearm",
-          "armorClass": "leather",
-          "behaviorMode": "hold_line",
-          "survivalDiscipline": "tactical",
-          "idleAction": "auto_guard",
-          "stats": {
-            "STR": 38,
-            "AGI": 31,
-            "CON": 29,
-            "PER": 24,
-            "MAG": 17,
-            "CHA": 19
-          },
-          "skillIds": [
-            "sk_401_1",
-            "sk_401_3",
-            "sk_418_1"
+          "keystones": [
+            "ks_per"
           ],
-          "skillNames": [
-            "裂甲重斬",
-            "新月斬",
-            "鉤索鎖鏈"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "roleHint": "聖光補",
-          "weaponType": "staff",
-          "armorClass": "robe",
-          "behaviorMode": "support",
-          "survivalDiscipline": "cautious",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 17,
-            "AGI": 24,
-            "CON": 24,
-            "PER": 21,
-            "MAG": 31,
-            "CHA": 42
-          },
           "skillIds": [
-            "sk_406_1",
-            "sk_405_1",
-            "sk_406_2"
+            "sk_412_1",
+            "sk_408_1",
+            "sk_414_1"
           ],
-          "skillNames": [
-            "聖光治癒",
-            "裂隙奧彈",
-            "守護聖盾"
-          ]
+          "skillBranches": {
+            "sk_412_1": [
+              "sk_412_1_b1",
+              "sk_412_1_b3"
+            ],
+            "sk_408_1": [
+              "sk_408_1_b2",
+              "sk_408_1_b3"
+            ]
+          }
         }
       ],
-      "gearTier": 1,
-      "tierBand": 1
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 3,
+        "total": 3,
+        "avgRemHp": 0.5937697913225585,
+        "avgDmg": 1861
+      }
     },
     {
-      "id": "npc_ghost_ranger_volley",
-      "archetype": "高台箭雨風箏隊",
-      "doctrine": "scout",
-      "squadPolicy": "focus_dps",
-      "squadTempo": "push",
-      "intro_hint": "兩名背著戰弓的遊俠正佔據林道高處警戒，目光極其銳利——他們擅長靠遠距狙擊與後跳風箏，把靠近的近戰放血放乾。",
+      "id": "npc_ghost_f1_low_01",
+      "floor": 1,
+      "tierBand": "low",
+      "roleType": "pve",
+      "archetype": "【爬塔・低檔】鐵盾開荒新兵團",
+      "doctrine": "cooperate",
+      "gearTier": 1,
+      "gearMode": "f1_low_t0_t1",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 0,
+        "boots": 0,
+        "accessory": 0
+      },
+      "avgNakedSum": 154,
+      "squadPolicy": "protect_core",
+      "squadTempo": "steady",
+      "intro_hint": "五名裝備略顯斑駁的新銳冒險者正在火堆旁檢修盾牌，看來剛踏入第 1 層不久，陣型中規中矩。",
       "members": [
         {
           "name": "陌生冒險家",
-          "roleHint": "重盾坦",
+          "role": "重坦",
           "weaponType": "shield_sword",
+          "subtypeId": "blade_shield",
           "armorClass": "plate",
           "behaviorMode": "hold_line",
-          "survivalDiscipline": "cautious",
-          "idleAction": "auto_guard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
           "stats": {
-            "STR": 29,
-            "AGI": 19,
-            "CON": 43,
-            "PER": 19,
-            "MAG": 19,
-            "CHA": 29
+            "STR": 25,
+            "AGI": 15,
+            "CON": 53,
+            "PER": 18,
+            "MAG": 15,
+            "CHA": 32
           },
-          "skillIds": [
-            "sk_401_1",
-            "sk_402_4",
-            "sk_406_2"
+          "personalities": [
+            "一招鮮"
           ],
-          "skillNames": [
-            "裂甲重斬",
-            "雄心重盾",
-            "守護聖盾"
-          ]
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_420_2",
+            "sk_406_2",
+            "sk_408_2"
+          ],
+          "skillBranches": {
+            "sk_420_2": [
+              "sk_420_2_b1",
+              "sk_420_2_b4"
+            ],
+            "sk_406_2": [
+              "sk_406_2_b4"
+            ]
+          }
         },
         {
           "name": "陌生冒險家",
-          "roleHint": "游擊弓",
-          "weaponType": "bow",
-          "armorClass": "leather",
-          "behaviorMode": "kite",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "runeblade",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
           "survivalDiscipline": "tactical",
           "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 48,
+            "AGI": 28,
+            "CON": 32,
+            "PER": 16,
+            "MAG": 14,
+            "CHA": 14
+          },
+          "personalities": [
+            "死盯不放",
+            "算無遺策"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_420_2",
+            "sk_416_2",
+            "sk_416_1",
+            "sk_401_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "長柄",
+          "weaponType": "polearm",
+          "subtypeId": "heavy_axe",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 44,
+            "AGI": 18,
+            "CON": 41,
+            "PER": 23,
+            "MAG": 14,
+            "CHA": 14
+          },
+          "personalities": [
+            "百折不撓",
+            "最佳第六人"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_419_1",
+            "sk_417_3",
+            "sk_402_2"
+          ],
+          "skillBranches": {
+            "sk_419_1": [
+              "sk_419_1_b1",
+              "sk_419_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 13,
+            "AGI": 18,
+            "CON": 31,
+            "PER": 18,
+            "MAG": 27,
+            "CHA": 49
+          },
+          "personalities": [
+            "恃強凌弱",
+            "短兵相接"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_409_2",
+            "sk_415_2",
+            "sk_405_1"
+          ],
+          "skillBranches": {
+            "sk_409_2": [
+              "sk_409_2_b2",
+              "sk_409_2_b3"
+            ],
+            "sk_415_2": [
+              "sk_415_2_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "arcane_bow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 22,
+            "AGI": 31,
+            "CON": 18,
+            "PER": 48,
+            "MAG": 13,
+            "CHA": 16
+          },
+          "personalities": [
+            "喜新厭舊"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_409_1",
+            "sk_407_2",
+            "sk_407_1"
+          ],
+          "skillBranches": {
+            "sk_409_1": [
+              "sk_409_1_b1"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 3,
+        "total": 3,
+        "avgRemHp": 0.6520335511891947,
+        "avgDmg": 1988
+      }
+    },
+    {
+      "id": "npc_ghost_f1_low_02",
+      "floor": 1,
+      "tierBand": "low",
+      "roleType": "pve",
+      "archetype": "【爬塔・低檔】林間巡邏戰槍隊",
+      "doctrine": "cooperate",
+      "gearTier": 1,
+      "gearMode": "f1_low_t0_t1",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 0,
+        "boots": 0,
+        "accessory": 0
+      },
+      "avgNakedSum": 150,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "steady",
+      "intro_hint": "兩柄長槍交錯架在營火旁，後方牧師正替前排包紮，是標準的第 1 層穩紮穩打探索編制。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "長柄",
+          "weaponType": "polearm",
+          "subtypeId": "pike",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 41,
+            "AGI": 18,
+            "CON": 41,
+            "PER": 23,
+            "MAG": 14,
+            "CHA": 14
+          },
+          "personalities": [
+            "銅牆鐵壁"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_417_1",
+            "sk_419_1",
+            "sk_401_2"
+          ],
+          "skillBranches": {
+            "sk_417_1": [
+              "sk_417_1_b3",
+              "sk_417_1_b2"
+            ],
+            "sk_419_1": [
+              "sk_419_1_b3",
+              "sk_419_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "長柄",
+          "weaponType": "polearm",
+          "subtypeId": "skirmish_halberd",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 42,
+            "AGI": 18,
+            "CON": 39,
+            "PER": 22,
+            "MAG": 13,
+            "CHA": 13
+          },
+          "personalities": [
+            "奔襲蓄勢"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_409_1",
+            "sk_417_3",
+            "sk_402_2"
+          ],
+          "skillBranches": {
+            "sk_409_1": [
+              "sk_409_1_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "blade_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 23,
+            "AGI": 14,
+            "CON": 50,
+            "PER": 16,
+            "MAG": 14,
+            "CHA": 29
+          },
+          "personalities": [
+            "伺機而動",
+            "冷靜佈局"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_420_3",
+            "sk_402_1",
+            "sk_409_2"
+          ],
+          "skillBranches": {
+            "sk_420_3": [
+              "sk_420_3_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 14,
+            "AGI": 18,
+            "CON": 32,
+            "PER": 18,
+            "MAG": 27,
+            "CHA": 49
+          },
+          "personalities": [
+            "巋然不動",
+            "恃強凌弱"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_420_3",
+            "sk_406_2",
+            "sk_402_1",
+            "sk_406_3"
+          ],
+          "skillBranches": {
+            "sk_420_3": [
+              "sk_420_3_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "砲法",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 13,
+            "AGI": 20,
+            "CON": 20,
+            "PER": 26,
+            "MAG": 48,
+            "CHA": 22
+          },
+          "personalities": [
+            "越戰越勇"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_411_1",
+            "sk_415_2",
+            "sk_416_1"
+          ],
+          "skillBranches": {
+            "sk_411_1": [
+              "sk_411_1_b1"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 3,
+        "total": 3,
+        "avgRemHp": 0.5879521004068047,
+        "avgDmg": 2118
+      }
+    },
+    {
+      "id": "npc_ghost_f1_low_03",
+      "floor": 1,
+      "tierBand": "low",
+      "roleType": "pve",
+      "archetype": "【爬塔・低檔】火石法導見習組",
+      "doctrine": "cooperate",
+      "gearTier": 1,
+      "gearMode": "f1_low_t0_t1",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 0,
+        "boots": 0,
+        "accessory": 0
+      },
+      "avgNakedSum": 150,
+      "squadPolicy": "aoe_pressure",
+      "squadTempo": "steady",
+      "intro_hint": "營地邊緣飄著淡薄的奧術餘燼，法坦守在最外側警戒，是一支還在磨合中的法系爬塔團。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 15,
+            "AGI": 15,
+            "CON": 40,
+            "PER": 17,
+            "MAG": 39,
+            "CHA": 19
+          },
+          "personalities": [
+            "陣線核心"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_408_2",
+            "sk_405_1",
+            "sk_402_3",
+            "sk_402_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "砲法",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 13,
+            "AGI": 20,
+            "CON": 20,
+            "PER": 26,
+            "MAG": 49,
+            "CHA": 22
+          },
+          "personalities": [
+            "銅牆鐵壁"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_409_1",
+            "sk_411_1",
+            "sk_406_1",
+            "sk_408_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "tower_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 24,
+            "AGI": 14,
+            "CON": 49,
+            "PER": 17,
+            "MAG": 14,
+            "CHA": 30
+          },
+          "personalities": [
+            "巋然不動"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_402_2",
+            "sk_412_1",
+            "sk_416_1"
+          ],
+          "skillBranches": {
+            "sk_402_2": [
+              "sk_402_2_b3",
+              "sk_402_2_b4"
+            ],
+            "sk_412_1": [
+              "sk_412_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 13,
+            "AGI": 17,
+            "CON": 31,
+            "PER": 17,
+            "MAG": 26,
+            "CHA": 49
+          },
+          "personalities": [
+            "死盯不放",
+            "性情急躁"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_409_1",
+            "sk_408_2",
+            "sk_406_1"
+          ],
+          "skillBranches": {
+            "sk_409_1": [
+              "sk_409_1_b1",
+              "sk_409_1_b2"
+            ],
+            "sk_408_2": [
+              "sk_408_2_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "sniper_bow",
+          "armorClass": "leather",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 23,
+            "AGI": 33,
+            "CON": 19,
+            "PER": 49,
+            "MAG": 14,
+            "CHA": 16
+          },
+          "personalities": [
+            "喜新厭舊"
+          ],
+          "keystones": [
+            "ks_per"
+          ],
+          "skillIds": [
+            "sk_414_1",
+            "sk_421_2",
+            "sk_404_3"
+          ],
+          "skillBranches": {
+            "sk_414_1": [
+              "sk_414_1_b1",
+              "sk_414_1_b2"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 3,
+        "total": 3,
+        "avgRemHp": 0.7195802249411215,
+        "avgDmg": 1996
+      }
+    },
+    {
+      "id": "npc_ghost_f1_low_04",
+      "floor": 1,
+      "tierBand": "low",
+      "roleType": "pve",
+      "archetype": "【爬塔・低檔】疾行斥候採集班",
+      "doctrine": "scout",
+      "gearTier": 1,
+      "gearMode": "f1_low_t0_t1",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 0,
+        "boots": 0,
+        "accessory": 0
+      },
+      "avgNakedSum": 152,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "blitz",
+      "intro_hint": "幾名輕甲斥候正在清點行囊裡的界門材料，神色警覺，隨時準備應對突發遭遇。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "hunter_bow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 24,
+            "AGI": 33,
+            "CON": 19,
+            "PER": 49,
+            "MAG": 14,
+            "CHA": 17
+          },
+          "personalities": [
+            "巋然不動"
+          ],
+          "keystones": [
+            "ks_per"
+          ],
+          "skillIds": [
+            "sk_407_1",
+            "sk_420_3",
+            "sk_413_1"
+          ],
+          "skillBranches": {
+            "sk_407_1": [
+              "sk_407_1_b3",
+              "sk_407_1_b4"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "shadow_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 21,
+            "AGI": 45,
+            "CON": 19,
+            "PER": 36,
+            "MAG": 13,
+            "CHA": 13
+          },
+          "personalities": [
+            "高地獵手"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_403_4",
+            "sk_418_3",
+            "sk_401_1",
+            "sk_403_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 50,
+            "AGI": 28,
+            "CON": 33,
+            "PER": 16,
+            "MAG": 14,
+            "CHA": 14
+          },
+          "personalities": [
+            "只顧眼前"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_418_1",
+            "sk_416_1",
+            "sk_417_3"
+          ],
+          "skillBranches": {
+            "sk_418_1": [
+              "sk_418_1_b2",
+              "sk_418_1_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "knight_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 25,
+            "AGI": 15,
+            "CON": 53,
+            "PER": 18,
+            "MAG": 15,
+            "CHA": 32
+          },
+          "personalities": [
+            "越戰越勇"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_402_3",
+            "sk_420_3",
+            "sk_408_2",
+            "sk_401_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 12,
+            "AGI": 17,
+            "CON": 29,
+            "PER": 17,
+            "MAG": 25,
+            "CHA": 45
+          },
+          "personalities": [
+            "破釜沉舟",
+            "一招鮮"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_409_1",
+            "sk_402_1",
+            "sk_406_1"
+          ],
+          "skillBranches": {
+            "sk_409_1": [
+              "sk_409_1_b1",
+              "sk_409_1_b3"
+            ],
+            "sk_402_1": [
+              "sk_402_1_b2"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 3,
+        "total": 3,
+        "avgRemHp": 0.6735066147945549,
+        "avgDmg": 1740
+      }
+    },
+    {
+      "id": "npc_ghost_f1_low_05",
+      "floor": 1,
+      "tierBand": "low",
+      "roleType": "pve",
+      "archetype": "【爬塔・低檔】赤刃傭兵先遣隊",
+      "doctrine": "scout",
+      "gearTier": 1,
+      "gearMode": "f1_low_t0_t1",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 0,
+        "boots": 0,
+        "accessory": 0
+      },
+      "avgNakedSum": 152,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "blitz",
+      "intro_hint": "兩名戰刃傭兵靠著樹幹擦拭刀口，身旁重坦與聖補默契十足，專靠前排推進清怪。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 48,
+            "AGI": 27,
+            "CON": 31,
+            "PER": 16,
+            "MAG": 13,
+            "CHA": 13
+          },
+          "personalities": [
+            "高地獵手"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_401_1",
+            "sk_401_2",
+            "sk_420_3",
+            "sk_418_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 48,
+            "AGI": 27,
+            "CON": 31,
+            "PER": 16,
+            "MAG": 13,
+            "CHA": 13
+          },
+          "personalities": [
+            "嗜血成性",
+            "死盯不放"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_416_1",
+            "sk_402_2",
+            "sk_401_3"
+          ],
+          "skillBranches": {
+            "sk_416_1": [
+              "sk_416_1_b1",
+              "sk_416_1_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "長柄",
+          "weaponType": "polearm",
+          "subtypeId": "skirmish_halberd",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 45,
+            "AGI": 19,
+            "CON": 42,
+            "PER": 24,
+            "MAG": 14,
+            "CHA": 14
+          },
+          "personalities": [
+            "沉著待機",
+            "後勤專家"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_409_1",
+            "sk_417_2",
+            "sk_416_1",
+            "sk_401_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "holy_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 25,
+            "AGI": 15,
+            "CON": 53,
+            "PER": 18,
+            "MAG": 15,
+            "CHA": 31
+          },
+          "personalities": [
+            "奔襲蓄勢"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_401_1",
+            "sk_402_3",
+            "sk_409_1"
+          ],
+          "skillBranches": {
+            "sk_401_1": [
+              "sk_401_1_b1",
+              "sk_401_1_b3"
+            ],
+            "sk_402_3": [
+              "sk_402_3_b4"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 13,
+            "AGI": 17,
+            "CON": 30,
+            "PER": 17,
+            "MAG": 26,
+            "CHA": 47
+          },
+          "personalities": [
+            "精明幹練"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_412_1",
+            "sk_408_2",
+            "sk_405_1"
+          ],
+          "skillBranches": {
+            "sk_412_1": [
+              "sk_412_1_b3",
+              "sk_412_1_b2"
+            ],
+            "sk_408_2": [
+              "sk_408_2_b1"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 3,
+        "total": 3,
+        "avgRemHp": 0.5661310985374186,
+        "avgDmg": 1963
+      }
+    },
+    {
+      "id": "npc_ghost_f1_low_06",
+      "floor": 1,
+      "tierBand": "low",
+      "roleType": "pve",
+      "archetype": "【爬塔・低檔】符文劍士遠征班",
+      "doctrine": "cooperate",
+      "gearTier": 1,
+      "gearMode": "f1_low_t0_t1",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 0,
+        "boots": 0,
+        "accessory": 0
+      },
+      "avgNakedSum": 153,
+      "squadPolicy": "balanced",
+      "squadTempo": "steady",
+      "intro_hint": "魔劍與法杖在火光下泛著微弱魔力，這支混編小隊顯然正準備挑戰第 1 層的菁英關卡。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "魔劍",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 40,
+            "AGI": 24,
+            "CON": 22,
+            "PER": 13,
+            "MAG": 39,
+            "CHA": 13
+          },
+          "personalities": [
+            "莽撞",
+            "戰地急救"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_409_1",
+            "sk_402_2",
+            "sk_413_1"
+          ],
+          "skillBranches": {
+            "sk_409_1": [
+              "sk_409_1_b2",
+              "sk_409_1_b3"
+            ],
+            "sk_402_2": [
+              "sk_402_2_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 50,
+            "AGI": 29,
+            "CON": 34,
+            "PER": 17,
+            "MAG": 14,
+            "CHA": 14
+          },
+          "personalities": [
+            "天選之人"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_401_2",
+            "sk_408_1",
+            "sk_417_3",
+            "sk_401_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "tower_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 25,
+            "AGI": 15,
+            "CON": 53,
+            "PER": 18,
+            "MAG": 15,
+            "CHA": 31
+          },
+          "personalities": [
+            "算無遺策",
+            "精明幹練"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_412_1",
+            "sk_409_1",
+            "sk_401_2",
+            "sk_408_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 13,
+            "AGI": 17,
+            "CON": 30,
+            "PER": 17,
+            "MAG": 26,
+            "CHA": 48
+          },
+          "personalities": [
+            "孤注一擲"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_414_2",
+            "sk_408_1"
+          ],
+          "skillBranches": {
+            "sk_408_2": [
+              "sk_408_2_b1",
+              "sk_408_2_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "砲法",
+          "weaponType": "staff",
+          "subtypeId": "holy_scepter",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 13,
+            "AGI": 19,
+            "CON": 19,
+            "PER": 26,
+            "MAG": 48,
+            "CHA": 22
+          },
+          "personalities": [
+            "伺機而動"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_413_2",
+            "sk_415_2",
+            "sk_405_1"
+          ],
+          "skillBranches": {
+            "sk_413_2": [
+              "sk_413_2_b2",
+              "sk_413_2_b3"
+            ],
+            "sk_415_2": [
+              "sk_415_2_b3"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 3,
+        "total": 3,
+        "avgRemHp": 0.7636347502511107,
+        "avgDmg": 2115
+      }
+    },
+    {
+      "id": "npc_ghost_f1_low_07",
+      "floor": 1,
+      "tierBand": "low",
+      "roleType": "pve",
+      "archetype": "【爬塔・低檔】長弓哨兵守望組",
+      "doctrine": "scout",
+      "gearTier": 1,
+      "gearMode": "f1_low_t0_t1",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 0,
+        "boots": 0,
+        "accessory": 0
+      },
+      "avgNakedSum": 152,
+      "squadPolicy": "protect_core",
+      "squadTempo": "steady",
+      "intro_hint": "兩張戰弓上著弦放在手邊，前排盾槍半蹲在火堆內側，防備任何從暗處逼近的身影。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "sniper_bow",
+          "armorClass": "leather",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 22,
+            "AGI": 31,
+            "CON": 18,
+            "PER": 47,
+            "MAG": 13,
+            "CHA": 16
+          },
+          "personalities": [
+            "嗜血成性"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_416_1",
+            "sk_407_1",
+            "sk_413_1"
+          ],
+          "skillBranches": {
+            "sk_416_1": [
+              "sk_416_1_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "heavy_crossbow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 22,
+            "AGI": 31,
+            "CON": 18,
+            "PER": 47,
+            "MAG": 13,
+            "CHA": 15
+          },
+          "personalities": [
+            "短兵相接"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_416_1",
+            "sk_410_1",
+            "sk_404_2"
+          ],
+          "skillBranches": {
+            "sk_416_1": [
+              "sk_416_1_b1",
+              "sk_416_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "tower_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 25,
+            "AGI": 15,
+            "CON": 52,
+            "PER": 17,
+            "MAG": 15,
+            "CHA": 31
+          },
+          "personalities": [
+            "孤注一擲"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_406_2",
+            "sk_409_2",
+            "sk_402_2"
+          ],
+          "skillBranches": {
+            "sk_406_2": [
+              "sk_406_2_b3",
+              "sk_406_2_b2"
+            ],
+            "sk_409_2": [
+              "sk_409_2_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "長柄",
+          "weaponType": "polearm",
+          "subtypeId": "heavy_axe",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 44,
+            "AGI": 18,
+            "CON": 41,
+            "PER": 23,
+            "MAG": 14,
+            "CHA": 14
+          },
+          "personalities": [
+            "只顧眼前",
+            "大基本功"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_409_1",
+            "sk_420_2",
+            "sk_408_1"
+          ],
+          "skillBranches": {
+            "sk_409_1": [
+              "sk_409_1_b1",
+              "sk_409_1_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 14,
+            "AGI": 18,
+            "CON": 32,
+            "PER": 18,
+            "MAG": 27,
+            "CHA": 49
+          },
+          "personalities": [
+            "伺機而動"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_406_1",
+            "sk_420_3",
+            "sk_408_1",
+            "sk_406_2"
+          ],
+          "skillBranches": {
+            "sk_406_1": [
+              "sk_406_1_b2"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 3,
+        "total": 3,
+        "avgRemHp": 0.7912977969748353,
+        "avgDmg": 1919
+      }
+    },
+    {
+      "id": "npc_ghost_f1_mid_08",
+      "floor": 1,
+      "tierBand": "mid",
+      "roleType": "pve",
+      "archetype": "【爬塔・中檔】鋼鐵壁壘遠征團",
+      "doctrine": "cooperate",
+      "gearTier": 1,
+      "gearMode": "f1_mid_t1",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 1
+      },
+      "avgNakedSum": 163,
+      "squadPolicy": "protect_core",
+      "squadTempo": "steady",
+      "intro_hint": "厚重甲冑與精鍛長槍在火光下閃著冷光，顯然已在第 1 層歷經多次實戰、裝備半數換新。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "blade_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 25,
+            "AGI": 15,
+            "CON": 54,
+            "PER": 18,
+            "MAG": 15,
+            "CHA": 32
+          },
+          "personalities": [
+            "破釜沉舟"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_412_1",
+            "sk_406_2"
+          ],
+          "skillBranches": {
+            "sk_408_2": [
+              "sk_408_2_b1",
+              "sk_408_2_b2"
+            ],
+            "sk_412_1": [
+              "sk_412_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "blade_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 27,
+            "AGI": 16,
+            "CON": 56,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 34
+          },
+          "personalities": [
+            "恃強凌弱"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_409_1",
+            "sk_401_2",
+            "sk_402_4"
+          ],
+          "skillBranches": {
+            "sk_409_1": [
+              "sk_409_1_b1",
+              "sk_409_1_b2"
+            ],
+            "sk_401_2": [
+              "sk_401_2_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "長柄",
+          "weaponType": "polearm",
+          "subtypeId": "skirmish_halberd",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 46,
+            "AGI": 20,
+            "CON": 44,
+            "PER": 25,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "性情急躁",
+            "完美主義"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_417_1",
+            "sk_420_2",
+            "sk_419_1"
+          ],
+          "skillBranches": {
+            "sk_417_1": [
+              "sk_417_1_b2",
+              "sk_417_1_b3"
+            ],
+            "sk_420_2": [
+              "sk_420_2_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 14,
+            "AGI": 19,
+            "CON": 33,
+            "PER": 19,
+            "MAG": 28,
+            "CHA": 52
+          },
+          "personalities": [
+            "哀兵必勝",
+            "完美主義"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_405_1",
+            "sk_405_2",
+            "sk_415_3"
+          ],
+          "skillBranches": {
+            "sk_405_1": [
+              "sk_405_1_b1",
+              "sk_405_1_b2"
+            ],
+            "sk_405_2": [
+              "sk_405_2_b2",
+              "sk_405_2_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "砲法",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 14,
+            "AGI": 21,
+            "CON": 21,
+            "PER": 28,
+            "MAG": 52,
+            "CHA": 23
+          },
+          "personalities": [
+            "破釜沉舟"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_405_3",
+            "sk_415_1",
+            "sk_406_1"
+          ],
+          "skillBranches": {
+            "sk_405_3": [
+              "sk_405_3_b1",
+              "sk_405_3_b2"
+            ],
+            "sk_415_1": [
+              "sk_415_1_b2"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 3,
+        "total": 3,
+        "avgRemHp": 0.7364091934374568,
+        "avgDmg": 2449
+      }
+    },
+    {
+      "id": "npc_ghost_f1_mid_09",
+      "floor": 1,
+      "tierBand": "mid",
+      "roleType": "pve",
+      "archetype": "【爬塔・中檔】狂戰破陣突擊團",
+      "doctrine": "scout",
+      "gearTier": 1,
+      "gearMode": "f1_mid_t1",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 1
+      },
+      "avgNakedSum": 163,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "blitz",
+      "intro_hint": "三名近戰主力身上帶著剛換裝的新兵刃，戰意高昂，是專擅快節奏碾壓魔物群的突擊編制。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "scimitar",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 50,
+            "AGI": 29,
+            "CON": 34,
+            "PER": 17,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "一招鮮"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_419_2",
+            "sk_408_1",
+            "sk_417_2"
+          ],
+          "skillBranches": {
+            "sk_419_2": [
+              "sk_419_2_b3",
+              "sk_419_2_b2"
+            ],
+            "sk_408_1": [
+              "sk_408_1_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "war_hammer",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 53,
+            "AGI": 31,
+            "CON": 36,
+            "PER": 18,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "游刃有餘"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_419_2",
+            "sk_417_2",
+            "sk_409_1"
+          ],
+          "skillBranches": {
+            "sk_419_2": [
+              "sk_419_2_b3",
+              "sk_419_2_b2"
+            ],
+            "sk_417_2": [
+              "sk_417_2_b3",
+              "sk_417_2_b4"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "魔劍",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 43,
+            "AGI": 25,
+            "CON": 23,
+            "PER": 14,
+            "MAG": 41,
+            "CHA": 14
+          },
+          "personalities": [
+            "百折不撓"
+          ],
+          "keystones": [],
+          "skillIds": [
+            "sk_405_2",
+            "sk_411_2",
+            "sk_417_2"
+          ],
+          "skillBranches": {
+            "sk_405_2": [
+              "sk_405_2_b2",
+              "sk_405_2_b3"
+            ],
+            "sk_411_2": [
+              "sk_411_2_b1",
+              "sk_411_2_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "blade_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 26,
+            "AGI": 15,
+            "CON": 54,
+            "PER": 18,
+            "MAG": 15,
+            "CHA": 32
+          },
+          "personalities": [
+            "恃強凌弱",
+            "嗜血成性"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_406_2",
+            "sk_416_2",
+            "sk_417_3",
+            "sk_417_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "holy_scepter",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 14,
+            "AGI": 19,
+            "CON": 33,
+            "PER": 19,
+            "MAG": 28,
+            "CHA": 53
+          },
+          "personalities": [
+            "天縱奇才"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_409_2",
+            "sk_402_1",
+            "sk_408_2"
+          ],
+          "skillBranches": {
+            "sk_409_2": [
+              "sk_409_2_b2",
+              "sk_409_2_b3"
+            ],
+            "sk_402_1": [
+              "sk_402_1_b1"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 3,
+        "total": 3,
+        "avgRemHp": 0.776230568574932,
+        "avgDmg": 2000
+      }
+    },
+    {
+      "id": "npc_ghost_f1_mid_10",
+      "floor": 1,
+      "tierBand": "mid",
+      "roleType": "pve",
+      "archetype": "【爬塔・中檔】星界法陣清剿團",
+      "doctrine": "cooperate",
+      "gearTier": 1,
+      "gearMode": "f1_mid_t1",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 1
+      },
+      "avgNakedSum": 165,
+      "squadPolicy": "aoe_pressure",
+      "squadTempo": "steady",
+      "intro_hint": "雙砲法配合晶岩法坦與重坦坐鎮，魔導書頁無風自動，是第 1 層中段最具火力壓制力的遠征隊。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "battlemage_staff",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 45,
+            "PER": 19,
+            "MAG": 45,
+            "CHA": 22
+          },
+          "personalities": [
+            "刀尖舔血"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_402_3",
+            "sk_415_2",
+            "sk_411_1"
+          ],
+          "skillBranches": {
+            "sk_402_3": [
+              "sk_402_3_b1",
+              "sk_402_3_b4"
+            ],
+            "sk_415_2": [
+              "sk_415_2_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "砲法",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 15,
+            "AGI": 22,
+            "CON": 22,
+            "PER": 29,
+            "MAG": 54,
+            "CHA": 25
+          },
+          "personalities": [
+            "單騎救主",
+            "短兵相接"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_405_1",
+            "sk_402_1",
+            "sk_420_3"
+          ],
+          "skillBranches": {
+            "sk_405_1": [
+              "sk_405_1_b1",
+              "sk_405_1_b2"
+            ],
+            "sk_402_1": [
+              "sk_402_1_b1",
+              "sk_402_1_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "砲法",
+          "weaponType": "staff",
+          "subtypeId": "holy_scepter",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 15,
+            "AGI": 22,
+            "CON": 22,
+            "PER": 29,
+            "MAG": 54,
+            "CHA": 24
+          },
+          "personalities": [
+            "戰地急救"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_402_2",
+            "sk_408_3",
+            "sk_413_2"
+          ],
+          "skillBranches": {
+            "sk_402_2": [
+              "sk_402_2_b2",
+              "sk_402_2_b3"
+            ],
+            "sk_408_3": [
+              "sk_408_3_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "knight_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 25,
+            "AGI": 15,
+            "CON": 54,
+            "PER": 18,
+            "MAG": 15,
+            "CHA": 32
+          },
+          "personalities": [
+            "完美主義"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_402_2",
+            "sk_416_2",
+            "sk_412_1",
+            "sk_409_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 14,
+            "AGI": 19,
+            "CON": 33,
+            "PER": 19,
+            "MAG": 29,
+            "CHA": 53
+          },
+          "personalities": [
+            "越戰越勇"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_408_1",
+            "sk_420_3",
+            "sk_409_1"
+          ],
+          "skillBranches": {
+            "sk_408_1": [
+              "sk_408_1_b1",
+              "sk_408_1_b2"
+            ],
+            "sk_420_3": [
+              "sk_420_3_b3"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 3,
+        "total": 3,
+        "avgRemHp": 0.7586943337072207,
+        "avgDmg": 1951
+      }
+    },
+    {
+      "id": "npc_ghost_f1_mid_11",
+      "floor": 1,
+      "tierBand": "mid",
+      "roleType": "pve",
+      "archetype": "【爬塔・中檔】密林暗影獵殺組",
+      "doctrine": "scout",
+      "gearTier": 1,
+      "gearMode": "f1_mid_t1",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 1
+      },
+      "avgNakedSum": 163,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "blitz",
+      "intro_hint": "兩名雙匕刺客隱在營火陰影處磨拭短刃，搭配戰刃與聖補收尾，對殘血目標極具威脅。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "assassin_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 24,
+            "AGI": 51,
+            "CON": 21,
+            "PER": 40,
+            "MAG": 14,
+            "CHA": 14
+          },
+          "personalities": [
+            "神出鬼沒",
+            "刀尖舔血"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_414_2",
+            "sk_403_2",
+            "sk_413_1"
+          ],
+          "skillBranches": {
+            "sk_414_2": [
+              "sk_414_2_b3",
+              "sk_414_2_b2"
+            ],
+            "sk_403_2": [
+              "sk_403_2_b4"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "phantom_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 24,
+            "AGI": 51,
+            "CON": 21,
+            "PER": 40,
+            "MAG": 14,
+            "CHA": 14
+          },
+          "personalities": [
+            "只顧眼前",
+            "銅牆鐵壁"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_416_2",
+            "sk_411_2"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b3",
+              "sk_410_1_b4"
+            ],
+            "sk_416_2": [
+              "sk_416_2_b3",
+              "sk_416_2_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "scimitar",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 53,
+            "AGI": 30,
+            "CON": 35,
+            "PER": 18,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "以小博大",
+            "獨行俠"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_417_2",
+            "sk_417_1",
+            "sk_401_1"
+          ],
+          "skillBranches": {
+            "sk_417_2": [
+              "sk_417_2_b2",
+              "sk_417_2_b3"
+            ],
+            "sk_417_1": [
+              "sk_417_1_b3",
+              "sk_417_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "blade_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 26,
+            "AGI": 15,
+            "CON": 55,
+            "PER": 18,
+            "MAG": 15,
+            "CHA": 32
+          },
+          "personalities": [
+            "後勤專家",
+            "巋然不動"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_402_1",
+            "sk_401_2",
+            "sk_412_1"
+          ],
+          "skillBranches": {
+            "sk_402_1": [
+              "sk_402_1_b2",
+              "sk_402_1_b3"
+            ],
+            "sk_401_2": [
+              "sk_401_2_b1",
+              "sk_401_2_b2"
+            ],
+            "sk_412_1": [
+              "sk_412_1_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 14,
+            "AGI": 18,
+            "CON": 32,
+            "PER": 18,
+            "MAG": 27,
+            "CHA": 50
+          },
+          "personalities": [
+            "天縱奇才",
+            "嗜血成性"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_415_2",
+            "sk_408_1",
+            "sk_408_2"
+          ],
+          "skillBranches": {
+            "sk_415_2": [
+              "sk_415_2_b2",
+              "sk_415_2_b3"
+            ],
+            "sk_408_1": [
+              "sk_408_1_b3"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 3,
+        "total": 3,
+        "avgRemHp": 0.5668345210319533,
+        "avgDmg": 2001
+      }
+    },
+    {
+      "id": "npc_ghost_f1_mid_12",
+      "floor": 1,
+      "tierBand": "mid",
+      "roleType": "pve",
+      "archetype": "【爬塔・中檔】鷹眼穿甲狩獵團",
+      "doctrine": "cooperate",
+      "gearTier": 1,
+      "gearMode": "f1_mid_t1",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 1
+      },
+      "avgNakedSum": 165,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "steady",
+      "intro_hint": "雙射手架在高處觀察四周，法坦與重坦護住側翼，裝備精良且配合純熟。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "arcane_bow",
+          "armorClass": "leather",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 25,
+            "AGI": 35,
+            "CON": 20,
+            "PER": 51,
+            "MAG": 15,
+            "CHA": 17
+          },
+          "personalities": [
+            "奔襲蓄勢",
+            "越戰越勇"
+          ],
+          "keystones": [
+            "ks_per"
+          ],
+          "skillIds": [
+            "sk_413_1",
+            "sk_421_2",
+            "sk_421_1",
+            "sk_418_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "sniper_bow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 25,
+            "AGI": 36,
+            "CON": 20,
+            "PER": 54,
+            "MAG": 15,
+            "CHA": 18
+          },
+          "personalities": [
+            "破釜沉舟"
+          ],
+          "keystones": [
+            "ks_per"
+          ],
+          "skillIds": [
+            "sk_404_3",
+            "sk_421_1",
+            "sk_413_1"
+          ],
+          "skillBranches": {
+            "sk_404_3": [
+              "sk_404_3_b2",
+              "sk_404_3_b3"
+            ],
+            "sk_421_1": [
+              "sk_421_1_b3",
+              "sk_421_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 46,
+            "PER": 19,
+            "MAG": 47,
+            "CHA": 22
+          },
+          "personalities": [
+            "乘勝追擊"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_405_1",
+            "sk_416_1",
+            "sk_415_2"
+          ],
+          "skillBranches": {
+            "sk_405_1": [
+              "sk_405_1_b3",
+              "sk_405_1_b2"
+            ],
+            "sk_416_1": [
+              "sk_416_1_b1",
+              "sk_416_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "blade_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 25,
+            "AGI": 15,
+            "CON": 54,
+            "PER": 18,
+            "MAG": 15,
+            "CHA": 32
+          },
+          "personalities": [
+            "帝王引擎",
+            "大基本功"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_416_2",
+            "sk_420_3",
+            "sk_402_2"
+          ],
+          "skillBranches": {
+            "sk_416_2": [
+              "sk_416_2_b1",
+              "sk_416_2_b3"
+            ],
+            "sk_420_3": [
+              "sk_420_3_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 14,
+            "AGI": 19,
+            "CON": 33,
+            "PER": 19,
+            "MAG": 29,
+            "CHA": 53
+          },
+          "personalities": [
+            "奔襲蓄勢"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_406_1",
+            "sk_402_2",
+            "sk_420_3",
+            "sk_413_1"
+          ],
+          "skillBranches": {
+            "sk_406_1": [
+              "sk_406_1_b1"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 3,
+        "total": 3,
+        "avgRemHp": 0.8482281075126129,
+        "avgDmg": 1846
+      }
+    },
+    {
+      "id": "npc_ghost_f1_high_15_pvp",
+      "floor": 1,
+      "tierBand": "high",
+      "roleType": "pvp_hunter",
+      "archetype": "【PvP獵手・高檔】第1層營火劫掠王牌",
+      "doctrine": "ambush",
+      "gearTier": 1,
+      "gearMode": "cur_max",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 1
+      },
+      "avgNakedSum": 172,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "turtle",
+      "intro_hint": "五道身著第 1 層極限精鍛裝甲的危險身影封住了營火退路，兵器出鞘半寸——這支隊伍顯然不是來爬塔的，而是專獵遠征隊的職業劫掠者！",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "砲法",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 15,
+            "AGI": 23,
+            "CON": 23,
+            "PER": 30,
+            "MAG": 56,
+            "CHA": 25
+          },
+          "personalities": [
+            "恃強凌弱"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_419_2",
+            "sk_414_2",
+            "sk_412_1"
+          ],
+          "skillBranches": {
+            "sk_419_2": [
+              "sk_419_2_b1",
+              "sk_419_2_b2"
+            ],
+            "sk_414_2": [
+              "sk_414_2_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 47,
+            "PER": 20,
+            "MAG": 49,
+            "CHA": 22
+          },
+          "personalities": [
+            "冷靜佈局"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_411_1",
+            "sk_408_3",
+            "sk_419_2",
+            "sk_402_1"
+          ],
+          "skillBranches": {
+            "sk_411_1": [
+              "sk_411_1_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 15,
+            "AGI": 19,
+            "CON": 34,
+            "PER": 19,
+            "MAG": 29,
+            "CHA": 54
+          },
+          "personalities": [
+            "破釜沉舟"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_413_1",
+            "sk_409_2",
+            "sk_416_1"
+          ],
+          "skillBranches": {
+            "sk_413_1": [
+              "sk_413_1_b3",
+              "sk_413_1_b2"
+            ],
+            "sk_409_2": [
+              "sk_409_2_b3",
+              "sk_409_2_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 15,
+            "AGI": 19,
+            "CON": 34,
+            "PER": 19,
+            "MAG": 29,
+            "CHA": 54
+          },
+          "personalities": [
+            "越戰越勇"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_408_1",
+            "sk_414_2",
+            "sk_409_1"
+          ],
+          "skillBranches": {
+            "sk_408_1": [
+              "sk_408_1_b1",
+              "sk_408_1_b2"
+            ],
+            "sk_414_2": [
+              "sk_414_2_b3",
+              "sk_414_2_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "砲法",
+          "weaponType": "staff",
+          "subtypeId": "battlemage_staff",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 15,
+            "AGI": 23,
+            "CON": 23,
+            "PER": 31,
+            "MAG": 56,
+            "CHA": 26
+          },
+          "personalities": [
+            "碰撞大師"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_415_3",
+            "sk_413_1",
+            "sk_411_1"
+          ],
+          "skillBranches": {
+            "sk_415_3": [
+              "sk_415_3_b3",
+              "sk_415_3_b2"
+            ],
+            "sk_413_1": [
+              "sk_413_1_b1"
+            ]
+          }
+        }
+      ],
+      "vs_tower14": {
+        "id": "hunter_f1_g4_10",
+        "score": 1,
+        "wins": 14,
+        "n": 14,
+        "avgDmg": 2939
+      }
+    },
+    {
+      "id": "npc_ghost_f2_high_13",
+      "floor": 2,
+      "tierBand": "high",
+      "roleType": "pve",
+      "archetype": "【爬塔・高檔】破界層主攻略團",
+      "doctrine": "cooperate",
+      "gearTier": 2,
+      "gearMode": "cur_max",
+      "slotTiers": {
+        "weapon": 2,
+        "armor": 2,
+        "helmet": 2,
+        "boots": 2,
+        "accessory": 2
+      },
+      "avgNakedSum": 181,
+      "squadPolicy": "balanced",
+      "squadTempo": "steady",
+      "intro_hint": "全員身披第 2 層頂配精鍛裝備、氣場沉穩凌厲——這是一支正要直衝層主領域的頂尖攻略鐵三角。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "scimitar",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 57,
+            "AGI": 33,
+            "CON": 39,
+            "PER": 19,
+            "MAG": 17,
+            "CHA": 17
+          },
+          "personalities": [
+            "元素親和"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_419_3",
+            "sk_416_2",
+            "sk_417_2"
+          ],
+          "skillBranches": {
+            "sk_419_3": [
+              "sk_419_3_b3",
+              "sk_419_3_b4"
+            ],
+            "sk_416_2": [
+              "sk_416_2_b2",
+              "sk_416_2_b3"
+            ],
+            "sk_417_2": [
+              "sk_417_2_b4"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "魔劍",
+          "weaponType": "greatsword",
+          "subtypeId": "runeblade",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 48,
+            "AGI": 29,
+            "CON": 26,
+            "PER": 16,
+            "MAG": 47,
+            "CHA": 16
+          },
+          "personalities": [
+            "莽撞"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_417_1",
+            "sk_419_3",
+            "sk_409_1"
+          ],
+          "skillBranches": {
+            "sk_417_1": [
+              "sk_417_1_b2",
+              "sk_417_1_b3"
+            ],
+            "sk_419_3": [
+              "sk_419_3_b3",
+              "sk_419_3_b4"
+            ],
+            "sk_409_1": [
+              "sk_409_1_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "knight_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 2,
+          "stats": {
+            "STR": 29,
+            "AGI": 17,
+            "CON": 61,
+            "PER": 20,
+            "MAG": 17,
+            "CHA": 36
+          },
+          "personalities": [
+            "哀兵必勝"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_402_1",
+            "sk_401_1",
+            "sk_402_4"
+          ],
+          "skillBranches": {
+            "sk_402_1": [
+              "sk_402_1_b3",
+              "sk_402_1_b2"
+            ],
+            "sk_401_1": [
+              "sk_401_1_b3",
+              "sk_401_1_b2"
+            ],
+            "sk_402_4": [
+              "sk_402_4_b1",
+              "sk_402_4_b4"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "battlemage_staff",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 18,
+            "AGI": 18,
+            "CON": 49,
+            "PER": 21,
+            "MAG": 50,
+            "CHA": 23
+          },
+          "personalities": [
+            "伺機而動",
+            "單騎救主"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_411_1",
+            "sk_409_1",
+            "sk_409_2"
+          ],
+          "skillBranches": {
+            "sk_411_1": [
+              "sk_411_1_b3",
+              "sk_411_1_b2"
+            ],
+            "sk_409_1": [
+              "sk_409_1_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "battlemage_staff",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 16,
+            "AGI": 21,
+            "CON": 36,
+            "PER": 21,
+            "MAG": 31,
+            "CHA": 56
+          },
+          "personalities": [
+            "謹慎游擊"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_415_2",
+            "sk_415_3",
+            "sk_406_3"
+          ],
+          "skillBranches": {
+            "sk_415_2": [
+              "sk_415_2_b3",
+              "sk_415_2_b2"
+            ],
+            "sk_415_3": [
+              "sk_415_3_b2",
+              "sk_415_3_b3"
+            ],
+            "sk_406_3": [
+              "sk_406_3_b3"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 4,
+        "total": 4,
+        "avgRemHp": 0.5653259501601189,
+        "avgDmg": 2576
+      }
+    },
+    {
+      "id": "npc_ghost_f2_high_14",
+      "floor": 2,
+      "tierBand": "high",
+      "roleType": "pve",
+      "archetype": "【爬塔・高檔】秘銀聖火遠征王牌",
+      "doctrine": "scout",
+      "gearTier": 2,
+      "gearMode": "cur_max",
+      "slotTiers": {
+        "weapon": 2,
+        "armor": 2,
+        "helmet": 2,
+        "boots": 2,
+        "accessory": 2
+      },
+      "avgNakedSum": 181,
+      "squadPolicy": "aoe_pressure",
+      "squadTempo": "blitz",
+      "intro_hint": "精良的法陣與重甲毫無破綻，五人站位進可攻退可守，是第 2 層最難纏的頂配爬塔王牌之一。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 18,
+            "AGI": 18,
+            "CON": 50,
+            "PER": 21,
+            "MAG": 50,
+            "CHA": 23
+          },
+          "personalities": [
+            "謹慎游擊",
+            "銅牆鐵壁"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_405_2",
+            "sk_420_3",
+            "sk_405_3",
+            "sk_409_1"
+          ],
+          "skillBranches": {
+            "sk_405_2": [
+              "sk_405_2_b2",
+              "sk_405_2_b3"
+            ],
+            "sk_420_3": [
+              "sk_420_3_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "砲法",
+          "weaponType": "staff",
+          "subtypeId": "holy_scepter",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 16,
+            "AGI": 24,
+            "CON": 24,
+            "PER": 32,
+            "MAG": 59,
+            "CHA": 27
+          },
+          "personalities": [
+            "大開大合"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_402_1",
+            "sk_406_1",
+            "sk_415_3",
+            "sk_402_2"
+          ],
+          "skillBranches": {
+            "sk_402_1": [
+              "sk_402_1_b2",
+              "sk_402_1_b3"
+            ],
+            "sk_406_1": [
+              "sk_406_1_b4",
+              "sk_406_1_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "長柄",
+          "weaponType": "polearm",
+          "subtypeId": "commander_greatsword",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 2,
+          "stats": {
+            "STR": 51,
+            "AGI": 22,
+            "CON": 49,
+            "PER": 27,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "精明幹練"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_417_1",
+            "sk_419_1",
+            "sk_416_2"
+          ],
+          "skillBranches": {
+            "sk_417_1": [
+              "sk_417_1_b3",
+              "sk_417_1_b2"
+            ],
+            "sk_419_1": [
+              "sk_419_1_b3",
+              "sk_419_1_b2"
+            ],
+            "sk_416_2": [
+              "sk_416_2_b3",
+              "sk_416_2_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "tower_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 2,
+          "stats": {
+            "STR": 29,
+            "AGI": 17,
+            "CON": 63,
+            "PER": 20,
+            "MAG": 17,
+            "CHA": 36
+          },
+          "personalities": [
+            "最佳第六人"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_412_1",
+            "sk_408_2",
+            "sk_406_2"
+          ],
+          "skillBranches": {
+            "sk_412_1": [
+              "sk_412_1_b2",
+              "sk_412_1_b3"
+            ],
+            "sk_408_2": [
+              "sk_408_2_b1",
+              "sk_408_2_b3"
+            ],
+            "sk_406_2": [
+              "sk_406_2_b4",
+              "sk_406_2_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "heavy_crossbow",
+          "armorClass": "leather",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 27,
+            "AGI": 38,
+            "CON": 22,
+            "PER": 58,
+            "MAG": 16,
+            "CHA": 19
+          },
+          "personalities": [
+            "見義勇為"
+          ],
+          "keystones": [
+            "ks_per"
+          ],
+          "skillIds": [
+            "sk_407_1",
+            "sk_413_3",
+            "sk_402_1"
+          ],
+          "skillBranches": {
+            "sk_407_1": [
+              "sk_407_1_b1",
+              "sk_407_1_b4"
+            ],
+            "sk_413_3": [
+              "sk_413_3_b3",
+              "sk_413_3_b2"
+            ],
+            "sk_402_1": [
+              "sk_402_1_b2"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 4,
+        "total": 4,
+        "avgRemHp": 0.7190409127745865,
+        "avgDmg": 2540
+      }
+    },
+    {
+      "id": "npc_ghost_f2_low_01",
+      "floor": 2,
+      "tierBand": "low",
+      "roleType": "pve",
+      "archetype": "【爬塔・低檔】鐵盾開荒新兵團",
+      "doctrine": "cooperate",
+      "gearTier": 1,
+      "gearMode": "prev_max",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 1
+      },
+      "avgNakedSum": 167,
+      "squadPolicy": "protect_core",
+      "squadTempo": "steady",
+      "intro_hint": "五名裝備略顯斑駁的新銳冒險者正在火堆旁檢修盾牌，看來剛踏入第 2 層不久，陣型中規中矩。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "holy_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 27,
+            "AGI": 16,
+            "CON": 55,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 33
+          },
+          "personalities": [
+            "神出鬼沒",
+            "冷靜佈局"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_401_1",
+            "sk_412_1",
+            "sk_402_2"
+          ],
+          "skillBranches": {
+            "sk_401_1": [
+              "sk_401_1_b2",
+              "sk_401_1_b3"
+            ],
+            "sk_412_1": [
+              "sk_412_1_b3",
+              "sk_412_1_b2"
+            ],
+            "sk_402_2": [
+              "sk_402_2_b3",
+              "sk_402_2_b4"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "scimitar",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 55,
+            "AGI": 31,
+            "CON": 36,
+            "PER": 18,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "莽撞"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_411_1",
+            "sk_419_2",
+            "sk_401_2"
+          ],
+          "skillBranches": {
+            "sk_411_1": [
+              "sk_411_1_b1",
+              "sk_411_1_b3"
+            ],
+            "sk_419_2": [
+              "sk_419_2_b1",
+              "sk_419_2_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "長柄",
+          "weaponType": "polearm",
+          "subtypeId": "skirmish_halberd",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 46,
+            "AGI": 20,
+            "CON": 44,
+            "PER": 24,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "冷靜佈局"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_402_3",
+            "sk_419_1",
+            "sk_401_2"
+          ],
+          "skillBranches": {
+            "sk_402_3": [
+              "sk_402_3_b4",
+              "sk_402_3_b3"
+            ],
+            "sk_419_1": [
+              "sk_419_1_b1",
+              "sk_419_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 14,
+            "AGI": 19,
+            "CON": 33,
+            "PER": 19,
+            "MAG": 29,
+            "CHA": 53
+          },
+          "personalities": [
+            "銅牆鐵壁"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_409_2",
+            "sk_409_1",
+            "sk_414_2",
+            "sk_406_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "arcane_bow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 25,
+            "AGI": 36,
+            "CON": 20,
+            "PER": 54,
+            "MAG": 15,
+            "CHA": 18
+          },
+          "personalities": [
+            "碰撞大師"
+          ],
+          "keystones": [
+            "ks_per"
+          ],
+          "skillIds": [
+            "sk_401_2",
+            "sk_404_2",
+            "sk_410_1",
+            "sk_414_1"
+          ],
+          "skillBranches": {
+            "sk_401_2": [
+              "sk_401_2_b3",
+              "sk_401_2_b2"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 4,
+        "total": 4,
+        "avgRemHp": 0.5286685484496022,
+        "avgDmg": 2641
+      }
+    },
+    {
+      "id": "npc_ghost_f2_low_02",
+      "floor": 2,
+      "tierBand": "low",
+      "roleType": "pve",
+      "archetype": "【爬塔・低檔】林間巡邏戰槍隊",
+      "doctrine": "cooperate",
+      "gearTier": 1,
+      "gearMode": "prev_max",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 1
+      },
+      "avgNakedSum": 169,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "steady",
+      "intro_hint": "兩柄長槍交錯架在營火旁，後方牧師正替前排包紮，是標準的第 2 層穩紮穩打探索編制。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "長柄",
+          "weaponType": "polearm",
+          "subtypeId": "commander_greatsword",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 49,
+            "AGI": 21,
+            "CON": 46,
+            "PER": 26,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "刀尖舔血"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_401_1",
+            "sk_417_1",
+            "sk_420_2"
+          ],
+          "skillBranches": {
+            "sk_401_1": [
+              "sk_401_1_b3",
+              "sk_401_1_b2"
+            ],
+            "sk_417_1": [
+              "sk_417_1_b3",
+              "sk_417_1_b2"
+            ],
+            "sk_420_2": [
+              "sk_420_2_b3",
+              "sk_420_2_b4"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "長柄",
+          "weaponType": "polearm",
+          "subtypeId": "skirmish_halberd",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 49,
+            "AGI": 20,
+            "CON": 46,
+            "PER": 25,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "伺機而動"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_401_2",
+            "sk_417_2",
+            "sk_419_1"
+          ],
+          "skillBranches": {
+            "sk_401_2": [
+              "sk_401_2_b2",
+              "sk_401_2_b3"
+            ],
+            "sk_417_2": [
+              "sk_417_2_b3",
+              "sk_417_2_b4"
+            ],
+            "sk_419_1": [
+              "sk_419_1_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "blade_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 27,
+            "AGI": 16,
+            "CON": 59,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 34
+          },
+          "personalities": [
+            "大開大合",
+            "大基本功"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_420_2",
+            "sk_402_3",
+            "sk_406_1"
+          ],
+          "skillBranches": {
+            "sk_420_2": [
+              "sk_420_2_b3",
+              "sk_420_2_b4"
+            ],
+            "sk_402_3": [
+              "sk_402_3_b3",
+              "sk_402_3_b4"
+            ],
+            "sk_406_1": [
+              "sk_406_1_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "holy_scepter",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 14,
+            "AGI": 19,
+            "CON": 33,
+            "PER": 19,
+            "MAG": 28,
+            "CHA": 53
+          },
+          "personalities": [
+            "最佳第六人"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_402_2",
+            "sk_415_1",
+            "sk_405_1"
+          ],
+          "skillBranches": {
+            "sk_408_2": [
+              "sk_408_2_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "砲法",
+          "weaponType": "staff",
+          "subtypeId": "holy_scepter",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 15,
+            "AGI": 22,
+            "CON": 22,
+            "PER": 29,
+            "MAG": 54,
+            "CHA": 24
+          },
+          "personalities": [
+            "精明幹練"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_408_3",
+            "sk_415_1",
+            "sk_412_1"
+          ],
+          "skillBranches": {
+            "sk_408_3": [
+              "sk_408_3_b2",
+              "sk_408_3_b3"
+            ],
+            "sk_415_1": [
+              "sk_415_1_b2"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 4,
+        "total": 4,
+        "avgRemHp": 0.6986307286128155,
+        "avgDmg": 2804
+      }
+    },
+    {
+      "id": "npc_ghost_f2_low_03",
+      "floor": 2,
+      "tierBand": "low",
+      "roleType": "pve",
+      "archetype": "【爬塔・低檔】火石法導見習組",
+      "doctrine": "cooperate",
+      "gearTier": 1,
+      "gearMode": "prev_max",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 1
+      },
+      "avgNakedSum": 169,
+      "squadPolicy": "aoe_pressure",
+      "squadTempo": "steady",
+      "intro_hint": "營地邊緣飄著淡薄的奧術餘燼，法坦守在最外側警戒，是一支還在磨合中的法系爬塔團。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "battlemage_staff",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 17,
+            "AGI": 17,
+            "CON": 46,
+            "PER": 19,
+            "MAG": 46,
+            "CHA": 22
+          },
+          "personalities": [
+            "以小博大"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_415_1",
+            "sk_415_2",
+            "sk_405_1"
+          ],
+          "skillBranches": {
+            "sk_415_1": [
+              "sk_415_1_b2",
+              "sk_415_1_b3"
+            ],
+            "sk_415_2": [
+              "sk_415_2_b3",
+              "sk_415_2_b2"
+            ],
+            "sk_405_1": [
+              "sk_405_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "砲法",
+          "weaponType": "staff",
+          "subtypeId": "battlemage_staff",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 15,
+            "AGI": 22,
+            "CON": 22,
+            "PER": 30,
+            "MAG": 54,
+            "CHA": 25
+          },
+          "personalities": [
+            "一招鮮",
+            "元素親和"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_402_2",
+            "sk_408_3",
+            "sk_405_1"
+          ],
+          "skillBranches": {
+            "sk_402_2": [
+              "sk_402_2_b2",
+              "sk_402_2_b3"
+            ],
+            "sk_408_3": [
+              "sk_408_3_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "knight_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 27,
+            "AGI": 16,
+            "CON": 57,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 34
+          },
+          "personalities": [
+            "巋然不動",
+            "帝王引擎"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_402_2",
+            "sk_402_4",
+            "sk_415_1",
+            "sk_409_1"
+          ],
+          "skillBranches": {
+            "sk_402_2": [
+              "sk_402_2_b4"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 14,
+            "AGI": 19,
+            "CON": 34,
+            "PER": 19,
+            "MAG": 29,
+            "CHA": 54
+          },
+          "personalities": [
+            "性情急躁",
+            "伺機而動"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_414_2",
+            "sk_406_1",
+            "sk_415_1",
+            "sk_408_2"
+          ],
+          "skillBranches": {
+            "sk_414_2": [
+              "sk_414_2_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "arcane_bow",
+          "armorClass": "leather",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 26,
+            "AGI": 36,
+            "CON": 21,
+            "PER": 55,
+            "MAG": 16,
+            "CHA": 18
+          },
+          "personalities": [
+            "乘勝追擊"
+          ],
+          "keystones": [
+            "ks_per"
+          ],
+          "skillIds": [
+            "sk_416_1",
+            "sk_404_2",
+            "sk_413_1",
+            "sk_421_2"
+          ],
+          "skillBranches": {
+            "sk_416_1": [
+              "sk_416_1_b1"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 4,
+        "total": 4,
+        "avgRemHp": 0.8151627378496981,
+        "avgDmg": 2742
+      }
+    },
+    {
+      "id": "npc_ghost_f2_low_04",
+      "floor": 2,
+      "tierBand": "low",
+      "roleType": "pve",
+      "archetype": "【爬塔・低檔】疾行斥候採集班",
+      "doctrine": "scout",
+      "gearTier": 1,
+      "gearMode": "prev_max",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 1
+      },
+      "avgNakedSum": 169,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "blitz",
+      "intro_hint": "幾名輕甲斥候正在清點行囊裡的界門材料，神色警覺，隨時準備應對突發遭遇。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "scout_bow",
+          "armorClass": "leather",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 25,
+            "AGI": 35,
+            "CON": 20,
+            "PER": 52,
+            "MAG": 15,
+            "CHA": 18
+          },
+          "personalities": [
+            "嗜血好戰"
+          ],
+          "keystones": [
+            "ks_per"
+          ],
+          "skillIds": [
+            "sk_420_3",
+            "sk_409_1",
+            "sk_414_1",
+            "sk_407_1"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "phantom_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 25,
+            "AGI": 53,
+            "CON": 22,
+            "PER": 42,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "性情急躁"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_403_4",
+            "sk_412_1",
+            "sk_417_1"
+          ],
+          "skillBranches": {
+            "sk_403_4": [
+              "sk_403_4_b1",
+              "sk_403_4_b2"
+            ],
+            "sk_412_1": [
+              "sk_412_1_b3",
+              "sk_412_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 53,
+            "AGI": 31,
+            "CON": 36,
+            "PER": 18,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "刀尖舔血"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_420_2",
+            "sk_408_1",
+            "sk_419_1"
+          ],
+          "skillBranches": {
+            "sk_420_2": [
+              "sk_420_2_b3",
+              "sk_420_2_b4"
+            ],
+            "sk_408_1": [
+              "sk_408_1_b3",
+              "sk_408_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "holy_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 27,
+            "AGI": 16,
+            "CON": 59,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 34
+          },
+          "personalities": [
+            "恃強凌弱",
+            "算無遺策"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_406_1",
+            "sk_408_1",
+            "sk_417_3"
+          ],
+          "skillBranches": {
+            "sk_406_1": [
+              "sk_406_1_b3",
+              "sk_406_1_b2"
+            ],
+            "sk_408_1": [
+              "sk_408_1_b1",
+              "sk_408_1_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "holy_scepter",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 14,
+            "AGI": 19,
+            "CON": 34,
+            "PER": 19,
+            "MAG": 29,
+            "CHA": 54
+          },
+          "personalities": [
+            "孤注一擲",
+            "碰撞大師"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_405_2",
+            "sk_409_1",
+            "sk_409_2"
+          ],
+          "skillBranches": {
+            "sk_405_2": [
+              "sk_405_2_b1",
+              "sk_405_2_b2"
+            ],
+            "sk_409_1": [
+              "sk_409_1_b2"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 4,
+        "total": 4,
+        "avgRemHp": 0.7333193870331013,
+        "avgDmg": 2619
+      }
+    },
+    {
+      "id": "npc_ghost_f2_low_05",
+      "floor": 2,
+      "tierBand": "low",
+      "roleType": "pve",
+      "archetype": "【爬塔・低檔】赤刃傭兵先遣隊",
+      "doctrine": "scout",
+      "gearTier": 1,
+      "gearMode": "prev_max",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 1
+      },
+      "avgNakedSum": 169,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "blitz",
+      "intro_hint": "兩名戰刃傭兵靠著樹幹擦拭刀口，身旁重坦與聖補默契十足，專靠前排推進清怪。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "scimitar",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 54,
+            "AGI": 31,
+            "CON": 36,
+            "PER": 18,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "銅牆鐵壁",
+            "嗜血成性"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_418_2",
+            "sk_401_3",
+            "sk_420_3"
+          ],
+          "skillBranches": {
+            "sk_418_2": [
+              "sk_418_2_b2",
+              "sk_418_2_b3"
+            ],
+            "sk_401_3": [
+              "sk_401_3_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 54,
+            "AGI": 31,
+            "CON": 36,
+            "PER": 18,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "嗜血好戰",
+            "步履沉重"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_417_2",
+            "sk_412_1",
+            "sk_408_2"
+          ],
+          "skillBranches": {
+            "sk_417_2": [
+              "sk_417_2_b3",
+              "sk_417_2_b4"
+            ],
+            "sk_412_1": [
+              "sk_412_1_b3",
+              "sk_412_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "長柄",
+          "weaponType": "polearm",
+          "subtypeId": "heavy_axe",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 49,
+            "AGI": 21,
+            "CON": 46,
+            "PER": 26,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "哀兵必勝",
+            "喜新厭舊"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_417_3",
+            "sk_402_3"
+          ],
+          "skillBranches": {
+            "sk_408_2": [
+              "sk_408_2_b2",
+              "sk_408_2_b3"
+            ],
+            "sk_417_3": [
+              "sk_417_3_b3",
+              "sk_417_3_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "tower_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 27,
+            "AGI": 16,
+            "CON": 56,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 34
+          },
+          "personalities": [
+            "百折不撓"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_402_4",
+            "sk_417_2",
+            "sk_415_1"
+          ],
+          "skillBranches": {
+            "sk_402_4": [
+              "sk_402_4_b2",
+              "sk_402_4_b3"
+            ],
+            "sk_417_2": [
+              "sk_417_2_b4",
+              "sk_417_2_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 14,
+            "AGI": 19,
+            "CON": 33,
+            "PER": 19,
+            "MAG": 28,
+            "CHA": 50
+          },
+          "personalities": [
+            "百折不撓"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_406_2",
+            "sk_406_1",
+            "sk_415_1"
+          ],
+          "skillBranches": {
+            "sk_406_2": [
+              "sk_406_2_b3",
+              "sk_406_2_b2"
+            ],
+            "sk_406_1": [
+              "sk_406_1_b2",
+              "sk_406_1_b3"
+            ],
+            "sk_415_1": [
+              "sk_415_1_b1"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 4,
+        "total": 4,
+        "avgRemHp": 0.6113615888074335,
+        "avgDmg": 2572
+      }
+    },
+    {
+      "id": "npc_ghost_f2_low_06",
+      "floor": 2,
+      "tierBand": "low",
+      "roleType": "pve",
+      "archetype": "【爬塔・低檔】符文劍士遠征班",
+      "doctrine": "cooperate",
+      "gearTier": 1,
+      "gearMode": "prev_max",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 1
+      },
+      "avgNakedSum": 167,
+      "squadPolicy": "balanced",
+      "squadTempo": "steady",
+      "intro_hint": "魔劍與法杖在火光下泛著微弱魔力，這支混編小隊顯然正準備挑戰第 2 層的菁英關卡。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "魔劍",
+          "weaponType": "greatsword",
+          "subtypeId": "runeblade",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 47,
+            "AGI": 27,
+            "CON": 24,
+            "PER": 14,
+            "MAG": 43,
+            "CHA": 14
+          },
+          "personalities": [
+            "百折不撓"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_419_2",
+            "sk_402_1",
+            "sk_417_2"
+          ],
+          "skillBranches": {
+            "sk_419_2": [
+              "sk_419_2_b2",
+              "sk_419_2_b3"
+            ],
+            "sk_402_1": [
+              "sk_402_1_b3",
+              "sk_402_1_b2"
+            ],
+            "sk_417_2": [
+              "sk_417_2_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "runeblade",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 51,
+            "AGI": 30,
+            "CON": 35,
+            "PER": 17,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "最佳第六人",
+            "哀兵必勝"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_420_3",
+            "sk_416_2",
+            "sk_416_1"
+          ],
+          "skillBranches": {
+            "sk_420_3": [
+              "sk_420_3_b1",
+              "sk_420_3_b3"
+            ],
+            "sk_416_2": [
+              "sk_416_2_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "knight_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 27,
+            "AGI": 16,
+            "CON": 55,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 33
+          },
+          "personalities": [
+            "陣線核心"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_1",
+            "sk_415_1",
+            "sk_416_2"
+          ],
+          "skillBranches": {
+            "sk_408_1": [
+              "sk_408_1_b1",
+              "sk_408_1_b3"
+            ],
+            "sk_415_1": [
+              "sk_415_1_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "holy_scepter",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 14,
+            "AGI": 19,
+            "CON": 33,
+            "PER": 19,
+            "MAG": 29,
+            "CHA": 53
+          },
+          "personalities": [
+            "大基本功",
+            "先聲奪人"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_409_2",
+            "sk_406_1"
+          ],
+          "skillBranches": {
+            "sk_408_2": [
+              "sk_408_2_b3",
+              "sk_408_2_b2"
+            ],
+            "sk_409_2": [
+              "sk_409_2_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "砲法",
+          "weaponType": "staff",
+          "subtypeId": "battlemage_staff",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 15,
+            "AGI": 23,
+            "CON": 23,
+            "PER": 30,
+            "MAG": 54,
+            "CHA": 25
+          },
+          "personalities": [
+            "臨危不亂"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_413_1",
+            "sk_415_1",
+            "sk_402_1"
+          ],
+          "skillBranches": {
+            "sk_413_1": [
+              "sk_413_1_b1",
+              "sk_413_1_b2"
+            ],
+            "sk_415_1": [
+              "sk_415_1_b3",
+              "sk_415_1_b2"
+            ],
+            "sk_402_1": [
+              "sk_402_1_b3"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 4,
+        "total": 4,
+        "avgRemHp": 0.7493269604481443,
+        "avgDmg": 2440
+      }
+    },
+    {
+      "id": "npc_ghost_f2_low_07",
+      "floor": 2,
+      "tierBand": "low",
+      "roleType": "pve",
+      "archetype": "【爬塔・低檔】長弓哨兵守望組",
+      "doctrine": "scout",
+      "gearTier": 1,
+      "gearMode": "prev_max",
+      "slotTiers": {
+        "weapon": 1,
+        "armor": 1,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 1
+      },
+      "avgNakedSum": 166,
+      "squadPolicy": "protect_core",
+      "squadTempo": "steady",
+      "intro_hint": "兩張戰弓上著弦放在手邊，前排盾槍半蹲在火堆內側，防備任何從暗處逼近的身影。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "sniper_bow",
+          "armorClass": "leather",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 26,
+            "AGI": 36,
+            "CON": 20,
+            "PER": 54,
+            "MAG": 15,
+            "CHA": 18
+          },
+          "personalities": [
+            "只顧眼前"
+          ],
+          "keystones": [
+            "ks_per"
+          ],
+          "skillIds": [
+            "sk_408_1",
+            "sk_414_2",
+            "sk_418_1",
+            "sk_407_2"
+          ],
+          "skillBranches": {}
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "hunter_bow",
+          "armorClass": "leather",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 25,
+            "AGI": 35,
+            "CON": 20,
+            "PER": 54,
+            "MAG": 15,
+            "CHA": 18
+          },
+          "personalities": [
+            "不屈之魂"
+          ],
+          "keystones": [
+            "ks_per"
+          ],
+          "skillIds": [
+            "sk_418_1",
+            "sk_413_1",
+            "sk_401_2"
+          ],
+          "skillBranches": {
+            "sk_418_1": [
+              "sk_418_1_b2",
+              "sk_418_1_b3"
+            ],
+            "sk_413_1": [
+              "sk_413_1_b2",
+              "sk_413_1_b3"
+            ],
+            "sk_401_2": [
+              "sk_401_2_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "blade_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 26,
+            "AGI": 16,
+            "CON": 54,
+            "PER": 18,
+            "MAG": 16,
+            "CHA": 33
+          },
+          "personalities": [
+            "天選之人",
+            "巋然不動"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_420_3",
+            "sk_402_1",
+            "sk_402_3",
+            "sk_417_2"
+          ],
+          "skillBranches": {
+            "sk_420_3": [
+              "sk_420_3_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "長柄",
+          "weaponType": "polearm",
+          "subtypeId": "commander_greatsword",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 1,
+          "stats": {
+            "STR": 49,
+            "AGI": 20,
+            "CON": 46,
+            "PER": 25,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "謹慎游擊",
+            "以小博大"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_402_3",
+            "sk_418_3",
+            "sk_420_3"
+          ],
+          "skillBranches": {
+            "sk_402_3": [
+              "sk_402_3_b3",
+              "sk_402_3_b4"
+            ],
+            "sk_418_3": [
+              "sk_418_3_b2",
+              "sk_418_3_b3"
+            ],
+            "sk_420_3": [
+              "sk_420_3_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 1,
+          "stats": {
+            "STR": 14,
+            "AGI": 19,
+            "CON": 33,
+            "PER": 19,
+            "MAG": 28,
+            "CHA": 50
+          },
+          "personalities": [
+            "死盯不放"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_406_2",
+            "sk_416_1",
+            "sk_414_2",
+            "sk_406_1"
+          ],
+          "skillBranches": {
+            "sk_406_2": [
+              "sk_406_2_b4",
+              "sk_406_2_b3"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 4,
+        "total": 4,
+        "avgRemHp": 0.6213205977844707,
+        "avgDmg": 2658
+      }
+    },
+    {
+      "id": "npc_ghost_f2_mid_08",
+      "floor": 2,
+      "tierBand": "mid",
+      "roleType": "pve",
+      "archetype": "【爬塔・中檔】鋼鐵壁壘遠征團",
+      "doctrine": "cooperate",
+      "gearTier": 2,
+      "gearMode": "mixed",
+      "slotTiers": {
+        "weapon": 2,
+        "armor": 2,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 2
+      },
+      "avgNakedSum": 176,
+      "squadPolicy": "protect_core",
+      "squadTempo": "steady",
+      "intro_hint": "厚重甲冑與精鍛長槍在火光下閃著冷光，顯然已在第 2 層歷經多次實戰、裝備半數換新。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "holy_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 2,
+          "stats": {
+            "STR": 28,
+            "AGI": 17,
+            "CON": 60,
+            "PER": 20,
+            "MAG": 17,
+            "CHA": 36
+          },
+          "personalities": [
+            "天縱奇才"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_402_2",
+            "sk_412_1",
+            "sk_420_3",
+            "sk_408_1"
+          ],
+          "skillBranches": {
+            "sk_402_2": [
+              "sk_402_2_b4",
+              "sk_402_2_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "holy_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 2,
+          "stats": {
+            "STR": 28,
+            "AGI": 17,
+            "CON": 60,
+            "PER": 20,
+            "MAG": 17,
+            "CHA": 36
+          },
+          "personalities": [
+            "步履沉重"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_1",
+            "sk_416_1",
+            "sk_417_2"
+          ],
+          "skillBranches": {
+            "sk_408_1": [
+              "sk_408_1_b1",
+              "sk_408_1_b3"
+            ],
+            "sk_416_1": [
+              "sk_416_1_b3",
+              "sk_416_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "長柄",
+          "weaponType": "polearm",
+          "subtypeId": "skirmish_halberd",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 2,
+          "stats": {
+            "STR": 50,
+            "AGI": 21,
+            "CON": 47,
+            "PER": 26,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "喜新厭舊"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_408_1",
+            "sk_402_2",
+            "sk_419_1"
+          ],
+          "skillBranches": {
+            "sk_408_1": [
+              "sk_408_1_b3",
+              "sk_408_1_b2"
+            ],
+            "sk_402_2": [
+              "sk_402_2_b1",
+              "sk_402_2_b3"
+            ],
+            "sk_419_1": [
+              "sk_419_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "holy_scepter",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 15,
+            "AGI": 20,
+            "CON": 35,
+            "PER": 20,
+            "MAG": 30,
+            "CHA": 53
+          },
+          "personalities": [
+            "神出鬼沒"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_411_1",
+            "sk_406_1",
+            "sk_402_1"
+          ],
+          "skillBranches": {
+            "sk_411_1": [
+              "sk_411_1_b3",
+              "sk_411_1_b2"
+            ],
+            "sk_406_1": [
+              "sk_406_1_b2",
+              "sk_406_1_b3"
+            ],
+            "sk_402_1": [
+              "sk_402_1_b3",
+              "sk_402_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "砲法",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 15,
+            "AGI": 23,
+            "CON": 23,
+            "PER": 31,
+            "MAG": 56,
+            "CHA": 25
+          },
+          "personalities": [
+            "哀兵必勝"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_402_1",
+            "sk_405_3",
+            "sk_405_1"
+          ],
+          "skillBranches": {
+            "sk_402_1": [
+              "sk_402_1_b1",
+              "sk_402_1_b2"
+            ],
+            "sk_405_3": [
+              "sk_405_3_b3",
+              "sk_405_3_b2"
+            ],
+            "sk_405_1": [
+              "sk_405_1_b1"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 4,
+        "total": 4,
+        "avgRemHp": 0.802921892036567,
+        "avgDmg": 2627
+      }
+    },
+    {
+      "id": "npc_ghost_f2_mid_09",
+      "floor": 2,
+      "tierBand": "mid",
+      "roleType": "pve",
+      "archetype": "【爬塔・中檔】狂戰破陣突擊團",
+      "doctrine": "scout",
+      "gearTier": 2,
+      "gearMode": "mixed",
+      "slotTiers": {
+        "weapon": 2,
+        "armor": 2,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 2
+      },
+      "avgNakedSum": 175,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "blitz",
+      "intro_hint": "三名近戰主力身上帶著剛換裝的新兵刃，戰意高昂，是專擅快節奏碾壓魔物群的突擊編制。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "runeblade",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 55,
+            "AGI": 32,
+            "CON": 37,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "謹慎游擊",
+            "大開大合"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_417_3",
+            "sk_408_2",
+            "sk_401_3"
+          ],
+          "skillBranches": {
+            "sk_417_3": [
+              "sk_417_3_b1",
+              "sk_417_3_b3"
+            ],
+            "sk_408_2": [
+              "sk_408_2_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "scimitar",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 55,
+            "AGI": 32,
+            "CON": 37,
+            "PER": 18,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "精明幹練"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_401_1",
+            "sk_401_3",
+            "sk_418_2",
+            "sk_401_4"
+          ],
+          "skillBranches": {
+            "sk_401_1": [
+              "sk_401_1_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "魔劍",
+          "weaponType": "greatsword",
+          "subtypeId": "scimitar",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 47,
+            "AGI": 27,
+            "CON": 25,
+            "PER": 15,
+            "MAG": 45,
+            "CHA": 15
+          },
+          "personalities": [
+            "越戰越勇"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_417_2",
+            "sk_419_1",
+            "sk_419_3"
+          ],
+          "skillBranches": {
+            "sk_417_2": [
+              "sk_417_2_b4",
+              "sk_417_2_b3"
+            ],
+            "sk_419_1": [
+              "sk_419_1_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "tower_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 2,
+          "stats": {
+            "STR": 28,
+            "AGI": 17,
+            "CON": 57,
+            "PER": 19,
+            "MAG": 17,
+            "CHA": 35
+          },
+          "personalities": [
+            "喜新厭舊",
+            "戰地急救"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_402_4",
+            "sk_408_1",
+            "sk_408_3"
+          ],
+          "skillBranches": {
+            "sk_402_4": [
+              "sk_402_4_b1",
+              "sk_402_4_b3"
+            ],
+            "sk_408_1": [
+              "sk_408_1_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 15,
+            "AGI": 20,
+            "CON": 35,
+            "PER": 20,
+            "MAG": 30,
+            "CHA": 57
+          },
+          "personalities": [
+            "神出鬼沒"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_412_1",
+            "sk_409_1",
+            "sk_402_1"
+          ],
+          "skillBranches": {
+            "sk_412_1": [
+              "sk_412_1_b3",
+              "sk_412_1_b2"
+            ],
+            "sk_409_1": [
+              "sk_409_1_b3",
+              "sk_409_1_b2"
+            ],
+            "sk_402_1": [
+              "sk_402_1_b2",
+              "sk_402_1_b3"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 4,
+        "total": 4,
+        "avgRemHp": 0.4951551815199018,
+        "avgDmg": 2646
+      }
+    },
+    {
+      "id": "npc_ghost_f2_mid_10",
+      "floor": 2,
+      "tierBand": "mid",
+      "roleType": "pve",
+      "archetype": "【爬塔・中檔】星界法陣清剿團",
+      "doctrine": "cooperate",
+      "gearTier": 2,
+      "gearMode": "mixed",
+      "slotTiers": {
+        "weapon": 2,
+        "armor": 2,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 2
+      },
+      "avgNakedSum": 175,
+      "squadPolicy": "aoe_pressure",
+      "squadTempo": "steady",
+      "intro_hint": "雙砲法配合晶岩法坦與重坦坐鎮，魔導書頁無風自動，是第 2 層中段最具火力壓制力的遠征隊。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 18,
+            "AGI": 18,
+            "CON": 48,
+            "PER": 20,
+            "MAG": 47,
+            "CHA": 23
+          },
+          "personalities": [
+            "元素親和"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_413_1",
+            "sk_420_3",
+            "sk_416_2",
+            "sk_417_2"
+          ],
+          "skillBranches": {
+            "sk_413_1": [
+              "sk_413_1_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "砲法",
+          "weaponType": "staff",
+          "subtypeId": "battlemage_staff",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 16,
+            "AGI": 23,
+            "CON": 23,
+            "PER": 31,
+            "MAG": 58,
+            "CHA": 26
+          },
+          "personalities": [
+            "戰地急救"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_413_1",
+            "sk_408_1"
+          ],
+          "skillBranches": {
+            "sk_408_2": [
+              "sk_408_2_b1",
+              "sk_408_2_b3"
+            ],
+            "sk_413_1": [
+              "sk_413_1_b3",
+              "sk_413_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "砲法",
+          "weaponType": "staff",
+          "subtypeId": "battlemage_staff",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 15,
+            "AGI": 23,
+            "CON": 23,
+            "PER": 31,
+            "MAG": 56,
+            "CHA": 26
+          },
+          "personalities": [
+            "帝王引擎",
+            "只顧眼前"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_415_2",
+            "sk_414_2",
+            "sk_420_3"
+          ],
+          "skillBranches": {
+            "sk_415_2": [
+              "sk_415_2_b1",
+              "sk_415_2_b3"
+            ],
+            "sk_414_2": [
+              "sk_414_2_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "tower_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 2,
+          "stats": {
+            "STR": 28,
+            "AGI": 17,
+            "CON": 58,
+            "PER": 20,
+            "MAG": 17,
+            "CHA": 35
+          },
+          "personalities": [
+            "銅牆鐵壁"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_408_2",
+            "sk_402_3",
+            "sk_409_2"
+          ],
+          "skillBranches": {
+            "sk_408_2": [
+              "sk_408_2_b1",
+              "sk_408_2_b2"
+            ],
+            "sk_402_3": [
+              "sk_402_3_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "holy_scepter",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 15,
+            "AGI": 20,
+            "CON": 35,
+            "PER": 20,
+            "MAG": 30,
+            "CHA": 53
+          },
+          "personalities": [
+            "帝王引擎"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_406_3",
+            "sk_415_2",
+            "sk_405_2"
+          ],
+          "skillBranches": {
+            "sk_406_3": [
+              "sk_406_3_b2",
+              "sk_406_3_b3"
+            ],
+            "sk_415_2": [
+              "sk_415_2_b1",
+              "sk_415_2_b2"
+            ],
+            "sk_405_2": [
+              "sk_405_2_b2"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 4,
+        "total": 4,
+        "avgRemHp": 0.4762776712689507,
+        "avgDmg": 2677
+      }
+    },
+    {
+      "id": "npc_ghost_f2_mid_11",
+      "floor": 2,
+      "tierBand": "mid",
+      "roleType": "pve",
+      "archetype": "【爬塔・中檔】密林暗影獵殺組",
+      "doctrine": "scout",
+      "gearTier": 2,
+      "gearMode": "mixed",
+      "slotTiers": {
+        "weapon": 2,
+        "armor": 2,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 2
+      },
+      "avgNakedSum": 175,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "blitz",
+      "intro_hint": "兩名雙匕刺客隱在營火陰影處磨拭短刃，搭配戰刃與聖補收尾，對殘血目標極具威脅。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "thunder_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 26,
+            "AGI": 54,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "游刃有餘"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_414_2",
+            "sk_416_2",
+            "sk_401_2"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "刺客",
+          "weaponType": "dagger",
+          "subtypeId": "shadow_dagger",
+          "armorClass": "leather",
+          "behaviorMode": "flank",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 25,
+            "AGI": 54,
+            "CON": 23,
+            "PER": 43,
+            "MAG": 15,
+            "CHA": 15
+          },
+          "personalities": [
+            "神出鬼沒"
+          ],
+          "keystones": [
+            "ks_agi"
+          ],
+          "skillIds": [
+            "sk_410_1",
+            "sk_401_2",
+            "sk_403_2"
+          ],
+          "skillBranches": {
+            "sk_410_1": [
+              "sk_410_1_b2"
+            ],
+            "sk_401_2": [
+              "sk_401_2_b1",
+              "sk_401_2_b3"
+            ],
+            "sk_403_2": [
+              "sk_403_2_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "runeblade",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 57,
+            "AGI": 32,
+            "CON": 38,
+            "PER": 19,
+            "MAG": 16,
+            "CHA": 16
+          },
+          "personalities": [
+            "一招鮮"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_418_3",
+            "sk_419_1",
+            "sk_420_3",
+            "sk_412_1"
+          ],
+          "skillBranches": {
+            "sk_418_3": [
+              "sk_418_3_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "tower_shield",
+          "armorClass": "plate",
+          "behaviorMode": "hold_line",
+          "survivalDiscipline": "tactical",
+          "idleAction": "guard",
+          "gearTier": 2,
+          "stats": {
+            "STR": 28,
+            "AGI": 17,
+            "CON": 58,
+            "PER": 19,
+            "MAG": 17,
+            "CHA": 35
+          },
+          "personalities": [
+            "精明幹練",
+            "最佳第六人"
+          ],
+          "keystones": [
+            "ks_con"
+          ],
+          "skillIds": [
+            "sk_401_1",
+            "sk_406_1",
+            "sk_402_3"
+          ],
+          "skillBranches": {
+            "sk_401_1": [
+              "sk_401_1_b1",
+              "sk_401_1_b2"
+            ],
+            "sk_406_1": [
+              "sk_406_1_b2",
+              "sk_406_1_b3"
+            ],
+            "sk_402_3": [
+              "sk_402_3_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "battlemage_staff",
+          "armorClass": "robe",
+          "behaviorMode": "support",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 15,
+            "AGI": 20,
+            "CON": 35,
+            "PER": 20,
+            "MAG": 30,
+            "CHA": 54
+          },
+          "personalities": [
+            "短兵相接",
+            "喜新厭舊"
+          ],
+          "keystones": [
+            "ks_cha"
+          ],
+          "skillIds": [
+            "sk_414_2",
+            "sk_406_3",
+            "sk_402_2"
+          ],
+          "skillBranches": {
+            "sk_414_2": [
+              "sk_414_2_b1",
+              "sk_414_2_b3"
+            ],
+            "sk_406_3": [
+              "sk_406_3_b1",
+              "sk_406_3_b3"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 4,
+        "total": 4,
+        "avgRemHp": 0.5502898731410338,
+        "avgDmg": 2684
+      }
+    },
+    {
+      "id": "npc_ghost_f2_mid_12",
+      "floor": 2,
+      "tierBand": "mid",
+      "roleType": "pve",
+      "archetype": "【爬塔・中檔】鷹眼穿甲狩獵團",
+      "doctrine": "cooperate",
+      "gearTier": 2,
+      "gearMode": "mixed",
+      "slotTiers": {
+        "weapon": 2,
+        "armor": 2,
+        "helmet": 1,
+        "boots": 1,
+        "accessory": 2
+      },
+      "avgNakedSum": 174,
+      "squadPolicy": "focus_dps",
+      "squadTempo": "steady",
+      "intro_hint": "雙射手架在高處觀察四周，法坦與重坦護住側翼，裝備精良且配合純熟。",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "scout_bow",
+          "armorClass": "leather",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
           "stats": {
             "STR": 26,
             "AGI": 37,
             "CON": 21,
-            "PER": 44,
-            "MAG": 14,
-            "CHA": 16
-          },
-          "skillIds": [
-            "sk_410_3",
-            "sk_410_2",
-            "sk_404_5"
-          ],
-          "skillNames": [
-            "疾風後跳射",
-            "散射箭雨",
-            "弱點穿甲狙擊"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "roleHint": "神射手",
-          "weaponType": "bow",
-          "armorClass": "leather",
-          "behaviorMode": "snipe",
-          "survivalDiscipline": "tactical",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 28,
-            "AGI": 33,
-            "CON": 21,
-            "PER": 46,
-            "MAG": 14,
-            "CHA": 16
-          },
-          "skillIds": [
-            "sk_404_5",
-            "sk_407_2",
-            "sk_410_2"
-          ],
-          "skillNames": [
-            "弱點穿甲狙擊",
-            "穿甲破陣箭",
-            "散射箭雨"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "roleHint": "元素法",
-          "weaponType": "staff",
-          "armorClass": "robe",
-          "behaviorMode": "snipe",
-          "survivalDiscipline": "cautious",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 17,
-            "AGI": 24,
-            "CON": 24,
-            "PER": 26,
-            "MAG": 42,
-            "CHA": 26
-          },
-          "skillIds": [
-            "sk_405_1",
-            "sk_413_1",
-            "sk_405_3"
-          ],
-          "skillNames": [
-            "裂隙奧彈",
-            "冰霜禁錮",
-            "奧術增幅陣"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "roleHint": "聖光補",
-          "weaponType": "staff",
-          "armorClass": "robe",
-          "behaviorMode": "support",
-          "survivalDiscipline": "cautious",
-          "idleAction": "standby",
-          "stats": {
-            "STR": 17,
-            "AGI": 22,
-            "CON": 24,
-            "PER": 22,
-            "MAG": 31,
-            "CHA": 43
-          },
-          "skillIds": [
-            "sk_406_1",
-            "sk_406_2",
-            "sk_409_2"
-          ],
-          "skillNames": [
-            "聖光治癒",
-            "守護聖盾",
-            "庇護法陣"
-          ]
-        }
-      ],
-      "gearTier": 1,
-      "tierBand": 1
-    },
-    {
-      "id": "npc_ghost_arcane_coven",
-      "archetype": "奧術法陣共鳴隊",
-      "doctrine": "cooperate",
-      "squadPolicy": "focus_dps",
-      "squadTempo": "push",
-      "intro_hint": "營火周圍隱隱浮現淡藍色的魔導微光，兩名元素法師與聖光祭司正低聲核對法陣距離，顯然是一支以法陣增幅與控場見長的魔導小隊。",
-      "members": [
-        {
-          "name": "陌生冒險家",
-          "roleHint": "重盾坦",
-          "weaponType": "shield_sword",
-          "armorClass": "plate",
-          "behaviorMode": "hold_line",
-          "survivalDiscipline": "cautious",
-          "idleAction": "auto_guard",
-          "stats": {
-            "STR": 29,
-            "AGI": 19,
-            "CON": 43,
-            "PER": 19,
-            "MAG": 19,
-            "CHA": 29
-          },
-          "skillIds": [
-            "sk_401_1",
-            "sk_402_4",
-            "sk_406_2"
-          ],
-          "skillNames": [
-            "裂甲重斬",
-            "雄心重盾",
-            "守護聖盾"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "roleHint": "重劍戰",
-          "weaponType": "greatsword",
-          "armorClass": "plate",
-          "behaviorMode": "vanguard",
-          "survivalDiscipline": "tactical",
-          "idleAction": "auto_guard",
-          "stats": {
-            "STR": 41,
-            "AGI": 24,
-            "CON": 34,
-            "PER": 22,
-            "MAG": 17,
-            "CHA": 22
-          },
-          "skillIds": [
-            "sk_401_3",
-            "sk_401_1",
-            "sk_402_2"
-          ],
-          "skillNames": [
-            "新月斬",
-            "裂甲重斬",
-            "重踏"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "roleHint": "元素法",
-          "weaponType": "staff",
-          "armorClass": "robe",
-          "behaviorMode": "snipe",
-          "survivalDiscipline": "tactical",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 14,
-            "AGI": 24,
-            "CON": 24,
-            "PER": 24,
-            "MAG": 45,
-            "CHA": 28
-          },
-          "skillIds": [
-            "sk_413_1",
-            "sk_405_3",
-            "sk_405_2"
-          ],
-          "skillNames": [
-            "冰霜禁錮",
-            "奧術增幅陣",
-            "冥想"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "roleHint": "冰霧法",
-          "weaponType": "staff",
-          "armorClass": "robe",
-          "behaviorMode": "kite",
-          "survivalDiscipline": "tactical",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 14,
-            "AGI": 26,
-            "CON": 24,
-            "PER": 24,
-            "MAG": 42,
-            "CHA": 28
-          },
-          "skillIds": [
-            "sk_415_1",
-            "sk_413_1",
-            "sk_414_1"
-          ],
-          "skillNames": [
-            "鏡花水月",
-            "冰霜禁錮",
-            "束縛陷阱"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "roleHint": "聖光補",
-          "weaponType": "staff",
-          "armorClass": "robe",
-          "behaviorMode": "support",
-          "survivalDiscipline": "cautious",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 17,
-            "AGI": 22,
-            "CON": 24,
-            "PER": 19,
-            "MAG": 34,
-            "CHA": 43
-          },
-          "skillIds": [
-            "sk_405_1",
-            "sk_406_2",
-            "sk_409_1"
-          ],
-          "skillNames": [
-            "裂隙奧彈",
-            "守護聖盾",
-            "淨化術"
-          ]
-        }
-      ],
-      "gearTier": 1,
-      "tierBand": 1
-    },
-    {
-      "id": "npc_ghost_f2_shieldbreaker",
-      "tierBand": 2,
-      "avgNakedSum": 175,
-      "gearTier": 2,
-      "archetype": "破盾重刃衝鋒陣",
-      "name": "破盾重刃衝鋒陣",
-      "doctrine": "ambush",
-      "squadPolicy": "max_damage",
-      "squadTempo": "fortify",
-      "intro_hint": "兩柄泛著魔導光澤的 T2 雙手重刃斜扛肩頭，前排晶岩法坦隨時準備掩護突進——這支深入密林第 2 層的老兵小隊專精拆盾與正面碾壓。",
-      "rlWinRateF2": 100,
-      "rlAvgAliveF2": 5,
-      "members": [
-        {
-          "name": "陌生冒險家",
-          "weaponType": "shield_sword",
-          "armorClass": "plate",
-          "behaviorMode": "hold_line",
-          "survivalDiscipline": "cautious",
-          "idleAction": "auto_guard",
-          "stats": {
-            "STR": 24,
-            "AGI": 18,
-            "CON": 46,
-            "PER": 18,
-            "MAG": 38,
-            "CHA": 32
-          },
-          "skillIds": [
-            "sk_406_2",
-            "sk_401_1",
-            "sk_409_2"
-          ],
-          "keystones": [
-            "ks_con"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "weaponType": "greatsword",
-          "armorClass": "plate",
-          "behaviorMode": "vanguard",
-          "survivalDiscipline": "reckless",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 52,
-            "AGI": 26,
-            "CON": 38,
-            "PER": 22,
+            "PER": 56,
             "MAG": 16,
-            "CHA": 20
+            "CHA": 18
           },
-          "skillIds": [
-            "sk_401_4",
-            "sk_401_1",
-            "sk_401_3"
-          ],
-          "keystones": [
-            "ks_str"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "weaponType": "greatsword",
-          "armorClass": "plate",
-          "behaviorMode": "vanguard",
-          "survivalDiscipline": "tactical",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 50,
-            "AGI": 28,
-            "CON": 34,
-            "PER": 24,
-            "MAG": 18,
-            "CHA": 22
-          },
-          "skillIds": [
-            "sk_417_1",
-            "sk_401_3",
-            "sk_420_3"
-          ],
-          "keystones": [
-            "ks_str"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "weaponType": "bow",
-          "armorClass": "leather",
-          "behaviorMode": "snipe",
-          "survivalDiscipline": "tactical",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 26,
-            "AGI": 34,
-            "CON": 22,
-            "PER": 52,
-            "MAG": 16,
-            "CHA": 24
-          },
-          "skillIds": [
-            "sk_404_5",
-            "sk_410_2",
-            "sk_407_2"
+          "personalities": [
+            "見義勇為"
           ],
           "keystones": [
             "ks_per"
-          ]
+          ],
+          "skillIds": [
+            "sk_410_2",
+            "sk_410_1",
+            "sk_416_1"
+          ],
+          "skillBranches": {
+            "sk_410_2": [
+              "sk_410_2_b1",
+              "sk_410_2_b3"
+            ],
+            "sk_410_1": [
+              "sk_410_1_b4"
+            ]
+          }
         },
         {
           "name": "陌生冒險家",
-          "weaponType": "staff",
-          "armorClass": "robe",
-          "behaviorMode": "support",
-          "survivalDiscipline": "cautious",
-          "idleAction": "standby",
-          "stats": {
-            "STR": 14,
-            "AGI": 22,
-            "CON": 28,
-            "PER": 22,
-            "MAG": 36,
-            "CHA": 54
-          },
-          "skillIds": [
-            "sk_406_1",
-            "sk_409_2",
-            "sk_409_1"
-          ],
-          "keystones": [
-            "ks_cha"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "npc_ghost_f2_arcane_battery",
-      "tierBand": 2,
-      "avgNakedSum": 176,
-      "gearTier": 2,
-      "archetype": "魔鎧雙法轟炸陣",
-      "name": "魔鎧雙法轟炸陣",
-      "doctrine": "scout",
-      "squadPolicy": "max_damage",
-      "squadTempo": "steady",
-      "intro_hint": "法陣微光在營火四周隱約流轉，重盾法坦護著兩名高魔導師靜待敵軍踏入射程——一旦讓他們鋪開增幅陣與重詠唱，整片戰場都會化作焦土。",
-      "rlWinRateF2": 100,
-      "rlAvgAliveF2": 4.92,
-      "members": [
-        {
-          "name": "陌生冒險家",
-          "weaponType": "shield_sword",
-          "armorClass": "plate",
-          "behaviorMode": "hold_line",
-          "survivalDiscipline": "cautious",
-          "idleAction": "auto_guard",
+          "role": "射手",
+          "weaponType": "bow",
+          "subtypeId": "arcane_bow",
+          "armorClass": "leather",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
           "stats": {
             "STR": 26,
+            "AGI": 37,
+            "CON": 21,
+            "PER": 55,
+            "MAG": 16,
+            "CHA": 18
+          },
+          "personalities": [
+            "陣線核心"
+          ],
+          "keystones": [
+            "ks_per"
+          ],
+          "skillIds": [
+            "sk_404_3",
+            "sk_411_1",
+            "sk_404_1"
+          ],
+          "skillBranches": {
+            "sk_404_3": [
+              "sk_404_3_b3",
+              "sk_404_3_b2"
+            ],
+            "sk_411_1": [
+              "sk_411_1_b1",
+              "sk_411_1_b3"
+            ],
+            "sk_404_1": [
+              "sk_404_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "battlemage_staff",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 18,
             "AGI": 18,
             "CON": 48,
             "PER": 20,
-            "MAG": 24,
-            "CHA": 40
+            "MAG": 47,
+            "CHA": 23
           },
-          "skillIds": [
-            "sk_409_2",
-            "sk_401_1",
-            "sk_402_1"
+          "personalities": [
+            "短兵相接",
+            "一招鮮"
           ],
           "keystones": [
-            "ks_con"
-          ]
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_417_2",
+            "sk_408_3",
+            "sk_415_2"
+          ],
+          "skillBranches": {
+            "sk_417_2": [
+              "sk_417_2_b3",
+              "sk_417_2_b4"
+            ],
+            "sk_408_3": [
+              "sk_408_3_b2",
+              "sk_408_3_b3"
+            ]
+          }
         },
         {
           "name": "陌生冒險家",
-          "weaponType": "polearm",
+          "role": "重坦",
+          "weaponType": "shield_sword",
+          "subtypeId": "holy_shield",
           "armorClass": "plate",
           "behaviorMode": "hold_line",
           "survivalDiscipline": "tactical",
-          "idleAction": "auto_guard",
+          "idleAction": "guard",
+          "gearTier": 2,
           "stats": {
-            "STR": 40,
-            "AGI": 26,
-            "CON": 42,
-            "PER": 22,
-            "MAG": 22,
-            "CHA": 24
+            "STR": 28,
+            "AGI": 17,
+            "CON": 58,
+            "PER": 19,
+            "MAG": 17,
+            "CHA": 35
           },
-          "skillIds": [
-            "sk_401_1",
-            "sk_401_3",
-            "sk_401_2"
+          "personalities": [
+            "以小博大"
           ],
           "keystones": [
             "ks_con"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "weaponType": "staff",
-          "armorClass": "robe",
-          "behaviorMode": "snipe",
-          "survivalDiscipline": "cautious",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 14,
-            "AGI": 26,
-            "CON": 24,
-            "PER": 26,
-            "MAG": 54,
-            "CHA": 32
-          },
-          "skillIds": [
-            "sk_413_1",
-            "sk_405_1",
-            "sk_413_3"
           ],
-          "keystones": [
-            "ks_mag"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "weaponType": "staff",
-          "armorClass": "robe",
-          "behaviorMode": "kite",
-          "survivalDiscipline": "tactical",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 14,
-            "AGI": 24,
-            "CON": 26,
-            "PER": 24,
-            "MAG": 56,
-            "CHA": 32
-          },
           "skillIds": [
-            "sk_405_3",
-            "sk_419_4",
-            "sk_405_5"
-          ],
-          "keystones": [
-            "ks_mag"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "weaponType": "staff",
-          "armorClass": "robe",
-          "behaviorMode": "support",
-          "survivalDiscipline": "cautious",
-          "idleAction": "standby",
-          "stats": {
-            "STR": 14,
-            "AGI": 22,
-            "CON": 28,
-            "PER": 22,
-            "MAG": 34,
-            "CHA": 56
-          },
-          "skillIds": [
+            "sk_417_3",
             "sk_409_1",
-            "sk_406_3",
             "sk_406_1"
           ],
-          "keystones": [
-            "ks_cha"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "npc_ghost_f2_blood_reapers",
-      "tierBand": 2,
-      "avgNakedSum": 175,
-      "gearTier": 2,
-      "archetype": "嗜血雙刺收割組",
-      "name": "嗜血雙刺收割組",
-      "doctrine": "ambush",
-      "squadPolicy": "max_damage",
-      "squadTempo": "push",
-      "intro_hint": "兩名高速刺客早已借著密林灌木隱匿行蹤，搭配前排長槍與重刃強行撕開防線，專斬對方後排補師與詠唱法師。",
-      "rlWinRateF2": 100,
-      "rlAvgAliveF2": 5,
-      "members": [
-        {
-          "name": "陌生冒險家",
-          "weaponType": "greatsword",
-          "armorClass": "plate",
-          "behaviorMode": "vanguard",
-          "survivalDiscipline": "tactical",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 48,
-            "AGI": 26,
-            "CON": 40,
-            "PER": 22,
-            "MAG": 16,
-            "CHA": 24
-          },
-          "skillIds": [
-            "sk_417_1",
-            "sk_418_3",
-            "sk_402_2"
-          ],
-          "keystones": [
-            "ks_str"
-          ]
+          "skillBranches": {
+            "sk_417_3": [
+              "sk_417_3_b2",
+              "sk_417_3_b3"
+            ],
+            "sk_409_1": [
+              "sk_409_1_b1",
+              "sk_409_1_b2"
+            ]
+          }
         },
         {
           "name": "陌生冒險家",
-          "weaponType": "polearm",
-          "armorClass": "leather",
-          "behaviorMode": "hold_line",
-          "survivalDiscipline": "tactical",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 42,
-            "AGI": 34,
-            "CON": 34,
-            "PER": 30,
-            "MAG": 14,
-            "CHA": 20
-          },
-          "skillIds": [
-            "sk_401_3",
-            "sk_418_1",
-            "sk_416_1"
-          ],
-          "keystones": [
-            "ks_str"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "weaponType": "dagger",
-          "armorClass": "leather",
-          "behaviorMode": "flank",
-          "survivalDiscipline": "reckless",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 28,
-            "AGI": 54,
-            "CON": 24,
-            "PER": 36,
-            "MAG": 14,
-            "CHA": 18
-          },
-          "skillIds": [
-            "sk_403_1",
-            "sk_403_2",
-            "sk_403_4"
-          ],
-          "keystones": [
-            "ks_agi"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "weaponType": "dagger",
-          "armorClass": "leather",
-          "behaviorMode": "flank",
-          "survivalDiscipline": "tactical",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 30,
-            "AGI": 52,
-            "CON": 24,
-            "PER": 38,
-            "MAG": 14,
-            "CHA": 18
-          },
-          "skillIds": [
-            "sk_403_5",
-            "sk_403_4",
-            "sk_403_1"
-          ],
-          "keystones": [
-            "ks_agi"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
+          "role": "聖補",
           "weaponType": "staff",
+          "subtypeId": "holy_scepter",
           "armorClass": "robe",
           "behaviorMode": "support",
-          "survivalDiscipline": "cautious",
+          "survivalDiscipline": "tactical",
           "idleAction": "basic_attack",
+          "gearTier": 2,
           "stats": {
-            "STR": 14,
-            "AGI": 28,
-            "CON": 26,
-            "PER": 24,
-            "MAG": 34,
-            "CHA": 50
+            "STR": 15,
+            "AGI": 20,
+            "CON": 35,
+            "PER": 20,
+            "MAG": 30,
+            "CHA": 54
           },
-          "skillIds": [
-            "sk_406_1",
-            "sk_405_1",
-            "sk_406_2"
+          "personalities": [
+            "神出鬼沒"
           ],
           "keystones": [
             "ks_cha"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "npc_ghost_f2_highground_hawks",
-      "tierBand": 2,
-      "avgNakedSum": 176,
-      "gearTier": 2,
-      "archetype": "鷹眼雙狙壓制隊",
-      "name": "鷹眼雙狙壓制隊",
-      "doctrine": "scout",
-      "squadPolicy": "focus_fighter",
-      "squadTempo": "fortify",
-      "intro_hint": "兩張精鍛長弓早早佔據制高點，搭配重盾與水霧掩護，無論敵方是遠程法師還是重裝突進都會在半途被穿甲箭雨點名。",
-      "rlWinRateF2": 100,
-      "rlAvgAliveF2": 4.83,
-      "members": [
-        {
-          "name": "陌生冒險家",
-          "weaponType": "shield_sword",
-          "armorClass": "plate",
-          "behaviorMode": "hold_line",
-          "survivalDiscipline": "cautious",
-          "idleAction": "auto_guard",
-          "stats": {
-            "STR": 28,
-            "AGI": 18,
-            "CON": 50,
-            "PER": 20,
-            "MAG": 22,
-            "CHA": 38
-          },
-          "skillIds": [
-            "sk_401_1",
-            "sk_402_4",
-            "sk_402_1"
           ],
-          "keystones": [
-            "ks_con"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "weaponType": "polearm",
-          "armorClass": "plate",
-          "behaviorMode": "hold_line",
-          "survivalDiscipline": "tactical",
-          "idleAction": "auto_guard",
-          "stats": {
-            "STR": 44,
-            "AGI": 28,
-            "CON": 38,
-            "PER": 26,
-            "MAG": 16,
-            "CHA": 22
-          },
-          "skillIds": [
-            "sk_402_2",
-            "sk_401_1",
-            "sk_418_1"
-          ],
-          "keystones": [
-            "ks_con"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "weaponType": "bow",
-          "armorClass": "leather",
-          "behaviorMode": "snipe",
-          "survivalDiscipline": "cautious",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 28,
-            "AGI": 36,
-            "CON": 22,
-            "PER": 54,
-            "MAG": 16,
-            "CHA": 20
-          },
-          "skillIds": [
-            "sk_410_3",
-            "sk_407_1",
-            "sk_407_2"
-          ],
-          "keystones": [
-            "ks_per"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "weaponType": "bow",
-          "armorClass": "leather",
-          "behaviorMode": "kite",
-          "survivalDiscipline": "tactical",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 26,
-            "AGI": 40,
-            "CON": 22,
-            "PER": 50,
-            "MAG": 16,
-            "CHA": 22
-          },
-          "skillIds": [
-            "sk_410_3",
-            "sk_407_2",
-            "sk_404_5"
-          ],
-          "keystones": [
-            "ks_per"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "weaponType": "staff",
-          "armorClass": "robe",
-          "behaviorMode": "support",
-          "survivalDiscipline": "cautious",
-          "idleAction": "standby",
-          "stats": {
-            "STR": 14,
-            "AGI": 24,
-            "CON": 28,
-            "PER": 22,
-            "MAG": 36,
-            "CHA": 52
-          },
           "skillIds": [
             "sk_406_1",
-            "sk_406_2",
-            "sk_409_2"
-          ],
-          "keystones": [
-            "ks_cha"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "npc_ghost_f2_iron_command",
-      "tierBand": 2,
-      "avgNakedSum": 176,
-      "gearTier": 2,
-      "archetype": "鐵血統帥雙坦陣",
-      "name": "鐵血統帥雙坦陣",
-      "doctrine": "cooperate",
-      "squadPolicy": "focus_fighter",
-      "squadTempo": "steady",
-      "intro_hint": "雙重盾與統帥旗幟結成密不透風的圓陣，前排穩健反制消耗、後排持續奶盾與奧術支援——是第 2 層最難啃下的持久戰鐵板隊。",
-      "rlWinRateF2": 100,
-      "rlAvgAliveF2": 5,
-      "members": [
-        {
-          "name": "陌生冒險家",
-          "weaponType": "shield_sword",
-          "armorClass": "plate",
-          "behaviorMode": "hold_line",
-          "survivalDiscipline": "cautious",
-          "idleAction": "auto_guard",
-          "stats": {
-            "STR": 28,
-            "AGI": 18,
-            "CON": 52,
-            "PER": 20,
-            "MAG": 22,
-            "CHA": 36
-          },
-          "skillIds": [
-            "sk_402_4",
-            "sk_406_2",
-            "sk_408_1"
-          ],
-          "keystones": [
-            "ks_con"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "weaponType": "greatsword",
-          "armorClass": "plate",
-          "behaviorMode": "vanguard",
-          "survivalDiscipline": "tactical",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 48,
-            "AGI": 24,
-            "CON": 42,
-            "PER": 22,
-            "MAG": 16,
-            "CHA": 24
-          },
-          "skillIds": [
-            "sk_420_3",
-            "sk_418_3",
-            "sk_420_1"
-          ],
-          "keystones": [
-            "ks_str"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "weaponType": "shield_sword",
-          "armorClass": "plate",
-          "behaviorMode": "vanguard",
-          "survivalDiscipline": "tactical",
-          "idleAction": "auto_guard",
-          "stats": {
-            "STR": 34,
-            "AGI": 22,
-            "CON": 40,
-            "PER": 20,
-            "MAG": 38,
-            "CHA": 22
-          },
-          "skillIds": [
-            "sk_419_1",
-            "sk_408_1",
-            "sk_402_1"
-          ],
-          "keystones": [
-            "ks_con"
-          ]
-        },
-        {
-          "name": "陌生冒險家",
-          "weaponType": "staff",
-          "armorClass": "robe",
-          "behaviorMode": "snipe",
-          "survivalDiscipline": "cautious",
-          "idleAction": "basic_attack",
-          "stats": {
-            "STR": 14,
-            "AGI": 24,
-            "CON": 26,
-            "PER": 26,
-            "MAG": 52,
-            "CHA": 34
-          },
-          "skillIds": [
-            "sk_413_3",
-            "sk_413_1",
+            "sk_412_2",
             "sk_405_1"
           ],
+          "skillBranches": {
+            "sk_406_1": [
+              "sk_406_1_b1",
+              "sk_406_1_b2"
+            ],
+            "sk_412_2": [
+              "sk_412_2_b1",
+              "sk_412_2_b3"
+            ],
+            "sk_405_1": [
+              "sk_405_1_b3"
+            ]
+          }
+        }
+      ],
+      "pve_verified": {
+        "winRate": 1,
+        "wins": 4,
+        "total": 4,
+        "avgRemHp": 0.7879427565032848,
+        "avgDmg": 2668
+      }
+    },
+    {
+      "id": "npc_ghost_f2_high_15_pvp",
+      "floor": 2,
+      "tierBand": "high",
+      "roleType": "pvp_hunter",
+      "archetype": "【PvP獵手・高檔】第2層營火劫掠王牌",
+      "doctrine": "ambush",
+      "gearTier": 2,
+      "gearMode": "cur_max",
+      "slotTiers": {
+        "weapon": 2,
+        "armor": 2,
+        "helmet": 2,
+        "boots": 2,
+        "accessory": 2
+      },
+      "avgNakedSum": 181,
+      "squadPolicy": "balanced",
+      "squadTempo": "turtle",
+      "intro_hint": "五道身著第 2 層極限精鍛裝甲的危險身影封住了營火退路，兵器出鞘半寸——這支隊伍顯然不是來爬塔的，而是專獵遠征隊的職業劫掠者！",
+      "members": [
+        {
+          "name": "陌生冒險家",
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "elemental_staff",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 18,
+            "AGI": 18,
+            "CON": 49,
+            "PER": 21,
+            "MAG": 50,
+            "CHA": 23
+          },
+          "personalities": [
+            "大開大合"
+          ],
           "keystones": [
             "ks_mag"
-          ]
+          ],
+          "skillIds": [
+            "sk_411_2",
+            "sk_408_1",
+            "sk_402_3"
+          ],
+          "skillBranches": {
+            "sk_411_2": [
+              "sk_411_2_b2",
+              "sk_411_2_b3"
+            ],
+            "sk_408_1": [
+              "sk_408_1_b2",
+              "sk_408_1_b3"
+            ],
+            "sk_402_3": [
+              "sk_402_3_b3"
+            ]
+          }
         },
         {
           "name": "陌生冒險家",
+          "role": "砲法",
           "weaponType": "staff",
+          "subtypeId": "holy_scepter",
+          "armorClass": "robe",
+          "behaviorMode": "snipe",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 16,
+            "AGI": 24,
+            "CON": 24,
+            "PER": 32,
+            "MAG": 59,
+            "CHA": 27
+          },
+          "personalities": [
+            "百折不撓",
+            "喜新厭舊"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_415_2",
+            "sk_408_1",
+            "sk_402_2",
+            "sk_405_1"
+          ],
+          "skillBranches": {
+            "sk_415_2": [
+              "sk_415_2_b2",
+              "sk_415_2_b3"
+            ],
+            "sk_408_1": [
+              "sk_408_1_b3",
+              "sk_408_1_b2"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "聖補",
+          "weaponType": "staff",
+          "subtypeId": "grimoire",
           "armorClass": "robe",
           "behaviorMode": "support",
-          "survivalDiscipline": "cautious",
-          "idleAction": "standby",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
           "stats": {
-            "STR": 14,
-            "AGI": 22,
-            "CON": 30,
-            "PER": 20,
-            "MAG": 34,
+            "STR": 15,
+            "AGI": 21,
+            "CON": 36,
+            "PER": 21,
+            "MAG": 31,
             "CHA": 56
           },
-          "skillIds": [
-            "sk_406_5",
-            "sk_409_2",
-            "sk_406_1"
+          "personalities": [
+            "伺機而動"
           ],
           "keystones": [
             "ks_cha"
-          ]
+          ],
+          "skillIds": [
+            "sk_406_1",
+            "sk_413_1",
+            "sk_415_1",
+            "sk_411_1"
+          ],
+          "skillBranches": {
+            "sk_406_1": [
+              "sk_406_1_b1",
+              "sk_406_1_b3"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "戰刃",
+          "weaponType": "greatsword",
+          "subtypeId": "berserker_axes",
+          "armorClass": "plate",
+          "behaviorMode": "vanguard",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 57,
+            "AGI": 33,
+            "CON": 39,
+            "PER": 19,
+            "MAG": 17,
+            "CHA": 17
+          },
+          "personalities": [
+            "百折不撓"
+          ],
+          "keystones": [
+            "ks_str"
+          ],
+          "skillIds": [
+            "sk_402_2",
+            "sk_401_3",
+            "sk_408_1"
+          ],
+          "skillBranches": {
+            "sk_402_2": [
+              "sk_402_2_b3",
+              "sk_402_2_b4"
+            ],
+            "sk_401_3": [
+              "sk_401_3_b1",
+              "sk_401_3_b2"
+            ],
+            "sk_408_1": [
+              "sk_408_1_b1"
+            ]
+          }
+        },
+        {
+          "name": "陌生冒險家",
+          "role": "法坦",
+          "weaponType": "staff",
+          "subtypeId": "battlemage_staff",
+          "armorClass": "plate",
+          "behaviorMode": "disrupt",
+          "survivalDiscipline": "tactical",
+          "idleAction": "basic_attack",
+          "gearTier": 2,
+          "stats": {
+            "STR": 18,
+            "AGI": 18,
+            "CON": 50,
+            "PER": 21,
+            "MAG": 50,
+            "CHA": 23
+          },
+          "personalities": [
+            "元素親和"
+          ],
+          "keystones": [
+            "ks_mag"
+          ],
+          "skillIds": [
+            "sk_409_1",
+            "sk_408_2",
+            "sk_416_2",
+            "sk_406_1"
+          ],
+          "skillBranches": {
+            "sk_409_1": [
+              "sk_409_1_b3",
+              "sk_409_1_b2"
+            ],
+            "sk_408_2": [
+              "sk_408_2_b3"
+            ]
+          }
         }
-      ]
+      ],
+      "vs_tower14": {
+        "id": "hunter_f2_g3_4",
+        "score": 1,
+        "wins": 14,
+        "n": 14,
+        "avgDmg": 5248
+      }
     }
   ]
 }

@@ -1,0 +1,25 @@
+{
+  "map_id": "f2_elite_gojo_sanctum",
+  "name": "六眼咒紋高台（五條狗主場）",
+  "area": 1,
+  "floor": 2,
+  "kind": "elite",
+  "theme": "forest_intrusion",
+  "cols": 15,
+  "rows": 13,
+  "overrides": [
+    {"col": 10, "row": 5, "terrain": "hill", "height": 1},
+    {"col": 10, "row": 6, "terrain": "hill", "height": 1},
+    {"col": 10, "row": 7, "terrain": "hill", "height": 1},
+    {"col": 11, "row": 5, "terrain": "hill", "height": 1},
+    {"col": 11, "row": 6, "terrain": "hill", "height": 1},
+    {"col": 11, "row": 7, "terrain": "hill", "height": 1},
+    {"col": 12, "row": 6, "terrain": "hill", "height": 1},
+    {"col": 8, "row": 4, "terrain": "wall"},
+    {"col": 8, "row": 8, "terrain": "wall"},
+    {"col": 6, "row": 5, "terrain": "fragile", "height": 1, "durability": 3},
+    {"col": 6, "row": 7, "terrain": "fragile", "height": 1, "durability": 3},
+    {"col": 7, "row": 2, "terrain": "basin", "height": -1},
+    {"col": 7, "row": 10, "terrain": "basin", "height": -1}
+  ]
+}
