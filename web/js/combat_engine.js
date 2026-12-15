@@ -3726,6 +3726,10 @@ export class BattleSession {
       }
       const formExt = this.hasAffix(actor, 'aff_formation_extend') ? 1 : 0;
       if (skill.armor_break_turns) target.armorBreak = Math.max(target.armorBreak, skill.armor_break_turns + formExt);
+      if (skill.grievous_turns) {
+        target.grievous = Math.max(target.grievous || 0, skill.grievous_turns);
+        this.addPopup(target, '重傷 -50%療!', '#cf1322');
+      }
       if (skill.mag_def_break_turns) {
         target.magDefBreak = Math.max(target.magDefBreak || 0, skill.mag_def_break_turns + formExt);
         this.addPopup(target, '蝕抗 -25%魔防!', '#b37feb');

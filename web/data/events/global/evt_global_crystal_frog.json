@@ -20,9 +20,9 @@
         },
         {
           "type": "set_flag",
-          "flag": "crystal_frog_king_pending",
+          "flag": "crystal_frog_king_boss_reinforce",
           "value": true,
-          "within_floors": 3
+          "on_kill_only": true
         }
       ]
     },

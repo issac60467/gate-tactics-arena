@@ -226,6 +226,7 @@ let guildVault = {
   fruits: 0,
   bossClears: 0,
   maxUnlockedFloor: 1,
+  clearedFloors: [],
   tavernStageProgress: 0,
   inventory: [],
   dispatch: null,
@@ -269,6 +270,7 @@ let runBag = {
   nextBattleBleedTurns: 0,
   nextBattlePoisonStacks: 0,
   nextCampfireSafe: false,
+  frogKingRevenge: false,
 };
 
 // Active Battle State
@@ -644,6 +646,9 @@ function loadGameProgress() {
       fruits: data.vault?.fruits || 0,
       bossClears: data.vault?.bossClears || 0,
       maxUnlockedFloor: Math.max(data.vault?.maxUnlockedFloor || 1, (data.vault?.bossClears || 0) >= 1 ? 2 : 1),
+      clearedFloors: Array.isArray(data.vault?.clearedFloors)
+        ? [...new Set(data.vault.clearedFloors)]
+        : ((data.vault?.bossClears || 0) >= 1 ? [1] : []),
       tavernStageProgress: data.vault?.tavernStageProgress || 0,
       inventory: Array.isArray(data.vault?.inventory) ? data.vault.inventory.map(sanitizeEquipment) : [],
       dispatch: data.vault?.dispatch || null,
@@ -849,6 +854,23 @@ function renderTown() {
   const maxFl = Math.max(guildVault.maxUnlockedFloor || 1, (guildVault.bossClears || 0) >= 1 ? 2 : 1);
   guildVault.maxUnlockedFloor = maxFl;
   if (selectedStartFloor > maxFl) selectedStartFloor = maxFl;
+  // Dynamic Guild Hall Dispatch Button status: 準備出發 vs. 自動收集材料中 X 材料/HR
+  const dispBtn = document.getElementById('btnOpenDispatch');
+  if (dispBtn) {
+    const disp = guildVault.dispatch;
+    if (disp && disp.active) {
+      const p = computeDispatchProgress(disp);
+      if (p.resting) {
+        dispBtn.textContent = `🩹 派遣修整中（剩 ${p.restMinLeft}m）`;
+      } else if (p.done) {
+        dispBtn.textContent = `✅ 掛機完成可領取 (+${p.earnedMat})`;
+      } else {
+        dispBtn.textContent = `⚡ 自動收集材料中 ${p.hourlyRate} 材料/HR`;
+      }
+    } else {
+      dispBtn.textContent = '🚀 幽靈派遣・準備出發';
+    }
+  }
   const resTag = reserveSquad.length > 0 ? `（含 🪑 ${reserveSquad.length} 名後備，進場戰前可 7 選 5 輪換）` : '（可於公會名冊額外編入最多 2 名後備）';
   enterBtn.querySelector('.town-card-desc').innerHTML = playerSquad.length === 5
     ? `點選選擇關卡與小節（目前推進：第 1 關・第 ${maxFl} 節）<br/>全隊滿血滿魔出征 16 階爬塔${resTag}`
@@ -1313,29 +1335,6 @@ document.getElementById('btnTownRoster').addEventListener('click', openRosterMod
   });
 document.getElementById('rosterSortKey')?.addEventListener('change', () => renderRosterModal());
 document.getElementById('rosterSortDir')?.addEventListener('change', () => renderRosterModal());
-document.getElementById('btnRegisterGhostSquad')?.addEventListener('click', async () => {
-  if (playerSquad.length !== 5) {
-    document.getElementById('townBanner').textContent = '⚠️ 必須編滿 5 名現行主力才能登錄幽靈小隊！';
-    return;
-  }
-  const btn = document.getElementById('btnRegisterGhostSquad');
-  btn.disabled = true;
-  btn.textContent = '⏳ 登錄中...';
-  const ok = await uploadCloudGhostSquad(playerSquad, squadTacticsConfig, 'global');
-  btn.disabled = false;
-  btn.textContent = '👻 登錄 5 人幽靈小隊';
-  if (ok) {
-    const avgSum = Math.round(playerSquad.reduce((s, h) => s + getHeroGrowthSum(h), 0) / 5);
-    const avgTier = Math.round(playerSquad.reduce((s, h) => s + ((h.equipment?.weapon?.tier || 0) + (h.equipment?.armor?.tier || 0)) / 2, 0) / 5);
-    document.getElementById('townBanner').textContent = `👻 已成功登錄目前 5 人主力為幽靈小隊（均裸體 ${avgSum}・均裝 T${avgTier}，原汁原味不縮放，將供相近強度玩家遭遇）！`;
-    fetchCloudGhostSquads(50).then(cloudList => {
-      const npcOnly = npcGhostSquads.filter(g => !g.isCloud);
-      npcGhostSquads = [...cloudList, ...npcOnly];
-    }).catch(() => {});
-  } else {
-    document.getElementById('townBanner').textContent = '⚠️ 雲端連線失敗，暫時無法登錄幽靈小隊，請稍後再試。';
-  }
-});
 document.getElementById('btnTownGambit').addEventListener('click', openGambitEditor);
 document.getElementById('btnTownForge').addEventListener('click', openForgeModal);
 document.getElementById('btnTownTavern').addEventListener('click', () => openTavern(true));
@@ -2025,6 +2024,7 @@ function startNewFloorRun(floorNum = 1, keepBag = false) {
       nextBattlePoisonStacks: 0,
       nextBattleAllyVulnerable: 0,
       nextBattleFullScout: false,
+      frogKingRevenge: false,
       nextBattleConstructionBomb: false,
       nextCampfireSafe: false,
     };
@@ -3805,6 +3805,50 @@ async function startNodeBattle(node) {
     });
   }
   const enemies = isSandboxBattle ? node.sandboxEnemies : (customEnemies || enc.enemies.map(([mid, col, row], i) => makeEnemyFromDb(mid, col, row, i)));
+  // 擊殺結晶蛙伏筆：本層第 16 階頭目戰由【晶背巨蛙王】前來復仇助陣！
+  node._hadFrogKing = false;
+  if (node.type === 'boss' && runBag.frogKingRevenge) {
+    node._hadFrogKing = true;
+    const occEnemyKeys = new Set(enemies.map(e => `${e.col},${e.row}`));
+    const candSpots = [[11, 4], [11, 8], [10, 6], [12, 6], [10, 2], [10, 10], [12, 3], [12, 9]];
+    let fkCol = 11, fkRow = 4;
+    for (const [c, r] of candSpots) {
+      const tile = currentMap.tiles.get(coordKey(offsetToCube(c, r)));
+      if (tile && tile.terrain !== 'wall' && !occEnemyKeys.has(`${c},${r}`)) { fkCol = c; fkRow = r; break; }
+    }
+    const isF2 = currentFloor >= 2;
+    const fkStats = isF2
+      ? { STR: 40, AGI: 32, CON: 54, PER: 28, MAG: 32, CHA: 24 }
+      : { STR: 34, AGI: 28, CON: 46, PER: 24, MAG: 26, CHA: 20 };
+    const fkDerived = computeCombatStats(fkStats);
+    const fkMaxHp = Math.round(fkDerived.max_hp * (isF2 ? 1.35 : 1.25));
+    fkDerived.max_hp = fkMaxHp;
+    enemies.push({
+      id: 'e_crystal_frog_king',
+      name: '晶背巨蛙王',
+      faction: 'enemy',
+      col: fkCol,
+      row: fkRow,
+      coord: offsetToCube(fkCol, fkRow),
+      facing: 3,
+      hp: fkMaxHp,
+      maxHp: fkMaxHp,
+      curMp: fkDerived.max_mp,
+      maxMp: fkDerived.max_mp,
+      boss: true,
+      sprite: 'assets/monsters/enemies/forest_intruders/gift_frog.png',
+      baseStats: fkStats,
+      effectiveStats: { ...fkStats },
+      derived: fkDerived,
+      personalities: [{ name: '復仇共鳴', desc: '因結晶蛙遭擊殺而趕赴頭目戰助陣，擊敗可獲額外材料與靈果' }],
+      behaviorMode: 'vanguard',
+      skills: [
+        { id: 'sk_418_1', name: '蛙舌牽引', kind: 'attack_skill', ap: 2, mp: 0, cd: 2, range: 3, mult: 1.05 },
+        { id: 'fk_crush', name: '晶背重壓', kind: 'attack_skill', ap: 2, mp: 0, cd: 2, range: 1, mult: 1.15, aoe_radius: 1, aoe_center_self: true, stagger: 100, knockback: 1 },
+      ],
+    });
+    stageTitleEl.textContent = `👑 第 ${currentFloor} 層・第 ${node.col + 1} 階｜${node.label} ＋ 🐸 晶背巨蛙王復仇助陣！`;
+  }
   for (const u of [...allies, ...enemies]) preloadSprite(u.sprite);
 
   const opts = {
@@ -4373,11 +4417,19 @@ function onBattleFinished() {
   const growthSummary = [];
   if (battle.winner === 'ally' && !activeNode?.isLocalGhostTest && !isArena && !isReplay) {
     recordTavernStageProgress(1);
-    const baseGain = activeNode.type === 'boss' ? 35 : activeNode.type === 'double_pack' ? 32 : activeNode.type === 'crystal_frog' ? 25 : activeNode.type === 'ghost' ? 22 : activeNode.type === 'elite' ? 16 : 8;
+    if (activeNode.type === 'crystal_frog') {
+      runBag.frogKingRevenge = true;
+    }
+    const frogKingBonusMat = (activeNode.type === 'boss' && activeNode._hadFrogKing) ? 30 : 0;
+    const baseGain = (activeNode.type === 'boss' ? 35 : activeNode.type === 'double_pack' ? 32 : activeNode.type === 'crystal_frog' ? 25 : activeNode.type === 'ghost' ? 22 : activeNode.type === 'elite' ? 16 : 8) + frogKingBonusMat;
     const hasLogistics = [...playerSquad, ...reserveSquad].some(h => hasHeroPersonality(h, '後勤專家'));
     const logisticsMult = hasLogistics ? 1.12 : 1;
     matGain = Math.round(baseGain * (1 + (runBag.materialBonusPct || 0) / 100) * logisticsMult);
     runBag.materials += matGain;
+    if (activeNode.type === 'boss' && activeNode._hadFrogKing) {
+      runBag.fruits = (runBag.fruits || 0) + 1;
+      runBag.frogKingRevenge = false;
+    }
     document.getElementById('battleMatBadge').textContent = `📦 材料：${runBag.materials}`;
 
     growthGain = activeNode.type === 'boss' ? 4 : (activeNode.type === 'elite' || activeNode.type === 'ghost' || activeNode.type === 'f2_duke_patrol') ? 2 : 1;
@@ -4452,18 +4504,24 @@ function showPostBattleModal(report, matGain, growthSummary = []) {
     : isDraw
       ? '⏳ 達 20 戰場輪次・平局結束'
       : isWin
-        ? (isBoss ? '👑 第 1 層層主討伐成功！' : '🏆 戰鬥勝利！')
+        ? (isBoss ? `👑 第 ${currentFloor} 層層主討伐成功！` : '🏆 戰鬥勝利！')
         : '🏃 戰敗緊急撤離';
 
   const growthLine = growthSummary.length > 0 ? ` 實戰成長：${growthSummary.join('、')}。` : '';
+  const frogKillWarn = (isWin && activeNode?.type === 'crystal_frog')
+    ? ' ⚠️ 結晶蛙臨死前發出共鳴悲鳴——本層第 16 階頭目戰將有【晶背巨蛙王】前來復仇助陣（擊敗可額外獲得材料 +30 與 1 顆界門靈果）！'
+    : '';
+  const frogBossBonusNote = (isWin && isBoss && activeNode?._hadFrogKing)
+    ? ' 🐸 一併擊退復仇助陣的【晶背巨蛙王】，額外奪得界門材料 +30 與界門靈果 × 1！'
+    : '';
   document.getElementById('resSubtitle').textContent = isEscaped
     ? '結晶蛙趁著包圍網露出的空隙鑽入裂隙深處，沒能攔下牠的結晶戰利品。'
     : isDraw
       ? `雙方鏖戰滿 20 戰場輪次未分勝負！本趟爬塔強制結束，你們可將先前已累積的 ${runBag.materials} 份界門材料全數帶回公會倉庫。`
       : isWin
         ? (isBoss
-            ? `你成功擊倒了【誓木狂犬】，獲得界門材料 × ${matGain}！目前背包共累積 ${runBag.materials} 份界門材料。${growthLine}`
-            : `經歷 ${report.turns} 次行動擊退目標，獲得界門材料 × ${matGain}。${growthLine}`)
+            ? `你成功擊倒了【${activeNode?.label || '層主'}】，獲得界門材料 × ${matGain}！${frogBossBonusNote}目前背包共累積 ${runBag.materials} 份界門材料。${growthLine}`
+            : `經歷 ${report.turns} 次行動擊退目標，獲得界門材料 × ${matGain}。${frogKillWarn}${growthLine}`)
         : `你們在危急關頭匆忙逃離了界門裂隙……混亂中護住了 30%（${salvagedMat} 份）界門材料帶回公會，已累積的實戰成長全數保留，其餘未撤離戰利品則遺落於裂隙之中。`;
 
   const maxVal = Math.max(
@@ -4762,6 +4820,8 @@ function showPostBattleModal(report, matGain, growthSummary = []) {
       openTown('🧪 本機幽靈測試戰結束，已恢復全隊狀態並返回公會大廳。');
     });
   } else if (isWin && isBoss) {
+    if (!Array.isArray(guildVault.clearedFloors)) guildVault.clearedFloors = [];
+    if (!guildVault.clearedFloors.includes(currentFloor)) guildVault.clearedFloors.push(currentFloor);
     if (currentFloor === 1) {
       guildVault.maxUnlockedFloor = Math.max(guildVault.maxUnlockedFloor || 1, 2);
       saveGameProgress();
@@ -5452,8 +5512,10 @@ function draw(now = performance.now()) {
       ctx.save();
       ctx.translate(x + chargeShakeX, y + 8 + vs.hopY);
       if (vs.tilt) ctx.rotate(vs.tilt);
-      // Sprites naturally face right -> scale(+1) faces right, scale(-1) faces left (#1)
-      ctx.scale(vs.faceRight ? 1 : -1, scaleY);
+      // Most sprites naturally face right; forest_intruders/*.png naturally face left
+      const isNativeLeft = typeof spriteUrl === 'string' && spriteUrl.includes('/forest_intruders/');
+      const scaleX = isNativeLeft ? (vs.faceRight ? -1 : 1) : (vs.faceRight ? 1 : -1);
+      ctx.scale(scaleX, scaleY);
       if (u.stealth > 0) ctx.globalAlpha = 0.55;
       if (vs.hitFlash > 0) ctx.filter = 'brightness(2.2)';
       ctx.drawImage(img, -size / 2, -size + 12, size, size);
@@ -5519,7 +5581,8 @@ function draw(now = performance.now()) {
     ctx.save();
     ctx.translate(g.x, g.y + 8);
     ctx.rotate((g.faceRight ? -0.45 : 0.45) * (1 - p));
-    ctx.scale(g.faceRight ? 1 : -1, 1);
+    const gNativeLeft = typeof g.sprite === 'string' && g.sprite.includes('/forest_intruders/');
+    ctx.scale(gNativeLeft ? (g.faceRight ? -1 : 1) : (g.faceRight ? 1 : -1), 1);
     ctx.globalAlpha = p * 0.92;
     if (p > 0.65) ctx.filter = 'brightness(2.5)';
     ctx.drawImage(img, -size / 2, -size + 12, size, size);
@@ -6613,10 +6676,120 @@ document.getElementById('btnSandboxSaveExit')?.addEventListener('click', async (
 const DISPATCH_DURATION_MS = 8 * 3600 * 1000;
 const DISPATCH_REST_MS = 30 * 60 * 1000;
 const DISPATCH_MAX_WIN_REWARDS = 5;
+const DISPATCH_SIM_RUNS = 100;
+const dispatchBossMapCache = new Map();
 let dispatchSelectedIds = [];
 
 function getDispatchHourlyRate(floor) {
-  return floor >= 2 ? 20 : 12;
+  return floor >= 2 ? 28 : 14;
+}
+
+function getClearedFloorsForDispatch() {
+  const set = new Set(Array.isArray(guildVault.clearedFloors) ? guildVault.clearedFloors : []);
+  if ((guildVault.bossClears || 0) >= 1 || (guildVault.maxUnlockedFloor || 1) >= 2) set.add(1);
+  if ((guildVault.maxUnlockedFloor || 1) >= 3) set.add(2);
+  return [...set].filter(f => f >= 1 && f <= 2).sort((a, b) => a - b);
+}
+
+async function getCachedBossHexMap(mapId) {
+  if (dispatchBossMapCache.has(mapId)) return dispatchBossMapCache.get(mapId);
+  const folder = mapId.startsWith('f2_') ? 'area1_floor2' : 'area1_floor1';
+  const res = await fetch(`data/maps/${folder}/${mapId}.json`);
+  const data = await res.json();
+  const hMap = buildHexMap(data);
+  dispatchBossMapCache.set(mapId, hMap);
+  return hMap;
+}
+
+async function simulateDispatchBossWinRate(chosenHeroes, floor, onProgress) {
+  const bossEncs = floor >= 2 ? F2_BOSS_ENCOUNTERS : [BOSS_ENCOUNTER];
+  const runsPerBoss = Math.floor(DISPATCH_SIM_RUNS / bossEncs.length);
+  const totalRuns = runsPerBoss * bossEncs.length;
+  const allySpawns = [[3, 4], [3, 8], [2, 2], [2, 6], [2, 10]];
+
+  const loadedMaps = [];
+  for (const enc of bossEncs) {
+    loadedMaps.push(await getCachedBossHexMap(enc.mapId));
+  }
+
+  let totalWins = 0;
+  let completed = 0;
+  const breakdown = [];
+
+  for (let bi = 0; bi < bossEncs.length; bi++) {
+    const enc = bossEncs[bi];
+    const hMap = loadedMaps[bi];
+    let bossWins = 0;
+
+    for (let r = 0; r < runsPerBoss; r++) {
+      const allies = chosenHeroes.map((h, i) => {
+        const c = allySpawns[i];
+        const wt = h.equipment?.weapon?.weaponType || h.appearance?.weaponType || 'greatsword';
+        const ac = h.equipment?.armor?.armorClass || h.appearance?.armorType || 'leather';
+        const sBrs = h.skillBranches || {};
+        const skills = (h.skills || []).map(sk => {
+          const applied = applySkillBranches(sk, sBrs[sk.id] || []);
+          const copy = { ...applied };
+          if (wt === 'polearm' && copy.category === '武器戰技' && copy.range === 1) copy.range = 2;
+          return copy;
+        });
+        const maxHp = h.derived?.max_hp || h.maxHp || 300;
+        const maxMp = h.derived?.max_mp || h.maxMp || 100;
+        return {
+          id: h.id || `disp_a_${i}`,
+          name: h.name,
+          faction: 'ally',
+          weaponType: wt,
+          armorClass: ac,
+          col: c[0],
+          row: c[1],
+          coord: offsetToCube(c[0], c[1]),
+          facing: 0,
+          baseStats: { ...(h.baseStats || {}) },
+          effectiveStats: { ...(h.effectiveStats || h.baseStats || {}) },
+          derived: { ...(h.derived || {}) },
+          equipment: h.equipment || {},
+          hp: Math.max(1, Math.round(maxHp * 0.85)),
+          maxHp,
+          curMp: Math.round(maxMp * 0.85),
+          maxMp,
+          skills,
+          skillBranches: sBrs,
+          keystones: [...(h.keystones || [])],
+          personalities: [...(h.personalities || [])],
+          behaviorMode: h.behaviorMode || 'vanguard',
+          gambits: Array.isArray(h.gambits) ? h.gambits.map(g => ({ ...g })) : [],
+        };
+      });
+      const enemies = enc.enemies.map(([mid, col, row], idx) => makeEnemyFromDb(mid, col, row, idx));
+      const seed = 20001 + bi * 500 + r;
+      const sim = new BattleSession(hMap, [...allies, ...enemies], {
+        seed,
+        floor,
+        nodeType: 'boss',
+        allySquadPolicy: squadTacticsConfig.policy,
+        allySquadTempo: squadTacticsConfig.tempo,
+        enemySquadPolicy: enc.ePolicy || 'focus_dps',
+        enemySquadTempo: enc.eTempo || 'steady',
+      });
+      while (!sim.winner && sim.turnCount < 180) sim.stepTurn();
+      if (sim.winner === 'ally') {
+        bossWins++;
+        totalWins++;
+      }
+      completed++;
+      if (completed % 5 === 0 || completed === totalRuns) {
+        if (onProgress) onProgress(completed, totalRuns);
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+    }
+    breakdown.push({ label: enc.label || (floor === 1 ? '誓木狂犬' : '層主'), wins: bossWins, runs: runsPerBoss, pct: Math.round((bossWins / runsPerBoss) * 100) });
+  }
+
+  const winRatePct = Math.round((totalWins / totalRuns) * 100);
+  const maxHourly = getDispatchHourlyRate(floor);
+  const ratePerHr = winRatePct > 0 ? Math.max(1, Math.round(maxHourly * (winRatePct / 100))) : 0;
+  return { totalWins, totalRuns, winRatePct, maxHourly, ratePerHr, breakdown };
 }
 
 function updateMailboxBadge() {
@@ -6632,7 +6805,7 @@ function updateMailboxBadge() {
 }
 
 function computeDispatchProgress(disp) {
-  if (!disp || !disp.active) return { elapsedHrs: 0, earnedMat: 0, done: false, resting: false, restMinLeft: 0 };
+  if (!disp || !disp.active) return { elapsedHrs: 0, earnedMat: 0, hourlyRate: 0, done: false, resting: false, restMinLeft: 0 };
   const now = Date.now();
   const resting = !!(disp.restUntil && disp.restUntil > now);
   const restMinLeft = resting ? Math.ceil((disp.restUntil - now) / 60000) : 0;
@@ -6640,17 +6813,24 @@ function computeDispatchProgress(disp) {
   const activeMs = Math.max(0, Math.min(DISPATCH_DURATION_MS, (now - disp.startedAt) - pausedMs));
   const elapsedHrs = Math.min(8, Math.floor(activeMs / 3600000));
   const claimableHrs = Math.max(0, elapsedHrs - (disp.claimedHours || 0));
-  const earnedMat = claimableHrs * getDispatchHourlyRate(disp.floor || 1);
-  return { elapsedHrs, activeMs, claimableHrs, earnedMat, done: activeMs >= DISPATCH_DURATION_MS, resting, restMinLeft };
+  const hourlyRate = Number.isFinite(disp.ratePerHr) ? disp.ratePerHr : getDispatchHourlyRate(disp.floor || 1);
+  const earnedMat = claimableHrs * hourlyRate;
+  return { elapsedHrs, activeMs, claimableHrs, hourlyRate, earnedMat, done: activeMs >= DISPATCH_DURATION_MS, resting, restMinLeft };
 }
 
 function openDispatchModal(defaultTab = 'dispatch') {
   if (!guildVault.mailReports) guildVault.mailReports = [];
   const floorSel = document.getElementById('dispatchFloorSelect');
   if (floorSel) {
-    const maxF = Math.max(1, guildVault.maxUnlockedFloor || 1);
-    floorSel.innerHTML = Array.from({ length: maxF }, (_, i) => `<option value="${i + 1}">第 ${i + 1} 層（每小時 ${getDispatchHourlyRate(i + 1)} 材料，8H 上限 ${getDispatchHourlyRate(i + 1) * 8}）</option>`).join('');
-    floorSel.value = String(maxF);
+    const cleared = getClearedFloorsForDispatch();
+    if (cleared.length === 0) {
+      floorSel.innerHTML = `<option value="0">🔒 尚未通關任何樓層（請先討伐第 1 層頭目）</option>`;
+      floorSel.disabled = true;
+    } else {
+      floorSel.disabled = false;
+      floorSel.innerHTML = cleared.map(f => `<option value="${f}">第 ${f} 層（滿勝率上限 ${getDispatchHourlyRate(f)} 材料/HR，依 85% 血量百場頭目實測浮動）</option>`).join('');
+      floorSel.value = String(cleared[cleared.length - 1]);
+    }
   }
   const simBtn = document.getElementById('btnSimLocalReport');
   if (simBtn) simBtn.style.display = isLocalDevHost() ? 'inline-block' : 'none';
@@ -6685,12 +6865,16 @@ function renderDispatchPanel() {
       ? `<span style="color:#b83232;font-weight:bold;">🩹 修整中（剩餘 ${prog.restMinLeft} 分鐘｜暫停掛機產出與匹配）</span>`
       : prog.done
         ? `<span style="color:#2b6e2e;font-weight:bold;">✅ 8 小時駐守完成，可領取全額材料並召回！</span>`
-        : `<span style="color:#2d5a8a;font-weight:bold;">🛡️ 駐守執勤中（進度 ${pct}%｜已滿 ${prog.elapsedHrs}/8 小時）</span>`;
+        : `<span style="color:#2b6e2e;font-weight:bold;">⚡ 自動收集材料中：${prog.hourlyRate} 材料/HR（進度 ${pct}%｜已滿 ${prog.elapsedHrs}/8 小時）</span>`;
+    const simNote = Number.isFinite(disp.winRatePct)
+      ? `<div style="font-size:11.5px;color:#4a3a22;margin-bottom:6px;">🎯 85% 血魔百場頭目實測勝率：<b>${disp.winRatePct}%</b>${Array.isArray(disp.simBreakdown) && disp.simBreakdown.length ? `（${disp.simBreakdown.map(b => `${b.label} ${b.pct}%`).join(' ／ ')}）` : ''} ➔ 時薪 <b>${prog.hourlyRate} 材料/HR</b>（同時登錄為第 ${disp.floor} 層雲端幽靈隊）</div>`
+      : '';
     box.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
         <div><b>第 ${disp.floor} 層派遣小隊</b>（方針：${docZh}）｜${statusTag}</div>
         <div style="font-size:12px;">勝場計獎：${disp.winsClaimed || 0} / ${DISPATCH_MAX_WIN_REWARDS} 場</div>
       </div>
+      ${simNote}
       <div style="font-size:12px;color:#5a452e;margin-bottom:8px;">鎖定隊員（5 人）：${names}</div>
       <div style="background:#e5d8bc;height:10px;border-radius:5px;overflow:hidden;margin-bottom:8px;">
         <div style="width:${pct}%;height:100%;background:${prog.resting ? '#c95656' : '#3a8c4a'};"></div>
@@ -6765,19 +6949,46 @@ function renderDispatchPanel() {
 }
 
 async function startGhostDispatch() {
+  const cleared = getClearedFloorsForDispatch();
+  const floor = Number(document.getElementById('dispatchFloorSelect')?.value || 0);
+  if (cleared.length === 0 || !cleared.includes(floor)) {
+    alert('請先通關該樓層頭目，才能派遣隊伍前往掛機收集材料！');
+    return;
+  }
   if (dispatchSelectedIds.length !== 5) {
     alert('請選滿 5 名成員才能派出駐守！');
     return;
   }
   const chosen = dispatchSelectedIds.map(id => guildRoster.find(h => h.id === id)).filter(Boolean);
   if (chosen.length !== 5) return;
-  const floor = Number(document.getElementById('dispatchFloorSelect')?.value || 1);
   const doctrine = document.getElementById('dispatchDoctrineSelect')?.value || 'scout';
   const dispatchId = `disp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
   const btn = document.getElementById('btnStartDispatch');
   btn.disabled = true;
-  btn.textContent = '⏳ 派遣登錄中...';
+  btn.textContent = '⚔️ 85% 血魔實戰測評頭目中... 0/100';
+  let simRes;
+  try {
+    simRes = await simulateDispatchBossWinRate(chosen, floor, (done, total) => {
+      btn.textContent = `⚔️ 85% 血魔實戰測評頭目中... ${done}/${total}`;
+    });
+  } catch (err) {
+    console.error('[dispatch sim error]', err);
+    btn.disabled = false;
+    btn.textContent = '🚀 準備出發（百場實測並派遣 8H）';
+    alert('模擬頭目戰時發生錯誤，請稍後再試。');
+    return;
+  }
+
+  if (simRes.winRatePct <= 0 || simRes.ratePerHr <= 0) {
+    btn.disabled = false;
+    btn.textContent = '🚀 準備出發（百場實測並派遣 8H）';
+    const detail = simRes.breakdown.map(b => `${b.label} ${b.wins}/${b.runs} 勝`).join('、');
+    alert(`❌ 85% 血魔百場實戰測評結果：0% 勝率（${detail}）。\n此隊伍尚無法穩定擊敗第 ${floor} 層頭目，無法啟動自動收集材料，請先強化裝備或調整戰術後再出發！`);
+    return;
+  }
+
+  btn.textContent = `⏳ 勝率 ${simRes.winRatePct}% (${simRes.ratePerHr} 材料/HR)｜登錄幽靈隊中...`;
   const ok = await uploadCloudGhostSquad(chosen, squadTacticsConfig, `f${floor}`, {
     floor,
     doctrine,
@@ -6785,7 +6996,7 @@ async function startGhostDispatch() {
     guildName: guildVault.guildName || '邊境冒險者公會',
   });
   btn.disabled = false;
-  btn.textContent = '🚀 派出 5 人駐守 8 小時';
+  btn.textContent = '🚀 準備出發（百場實測並派遣 8H）';
 
   for (const h of chosen) h.dispatched = true;
   // Remove dispatched heroes from active/reserve expedition squads cleanly
@@ -6802,6 +7013,9 @@ async function startGhostDispatch() {
     floor,
     doctrine,
     heroIds: [...dispatchSelectedIds],
+    winRatePct: simRes.winRatePct,
+    ratePerHr: simRes.ratePerHr,
+    simBreakdown: simRes.breakdown,
     blueprint: buildReplayBlueprint(chosen, squadTacticsConfig, floor),
     startedAt: Date.now(),
     claimedHours: 0,
@@ -6813,9 +7027,10 @@ async function startGhostDispatch() {
   saveGameProgress();
   renderTown();
   renderDispatchPanel();
+  const detail = simRes.breakdown.map(b => `${b.label} ${b.pct}%`).join(' ／ ');
   document.getElementById('townBanner').textContent = ok
-    ? `👻 已派出 5 人駐守第 ${floor} 層 8 小時並同步雲端！遭遇他隊將自動寄送 0-Token 重播戰報至信箱。`
-    : `👻 已於本機派出 5 人駐守第 ${floor} 層 8 小時（雲端暫離線，仍照常累計掛機材料）。`;
+    ? `⚡ 自動收集材料中：第 ${floor} 層 ${simRes.ratePerHr} 材料/HR（85% 血魔百場實測勝率 ${simRes.winRatePct}%：${detail}），並已登錄為該層雲端幽靈隊！`
+    : `⚡ 自動收集材料中：第 ${floor} 層 ${simRes.ratePerHr} 材料/HR（85% 血魔百場實測勝率 ${simRes.winRatePct}%：${detail}；雲端暫離線）。`;
 }
 
 async function syncCloudMailbox() {

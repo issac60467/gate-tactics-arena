@@ -397,9 +397,9 @@
       ],
       "behavior_mode": "vanguard",
       "stats": {
-        "STR": 60,
-        "AGI": 44,
-        "CON": 68,
+        "STR": 55,
+        "AGI": 41,
+        "CON": 61,
         "PER": 24,
         "MAG": 22,
         "CHA": 24
@@ -444,7 +444,7 @@
           "vulnerable_turns": 2
         }
       ],
-      "hp_mult": 1.45
+      "hp_mult": 1.05
     }
   ]
 }
