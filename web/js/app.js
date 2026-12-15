@@ -208,6 +208,7 @@ const ORIGIN_Y = 74;
 const MAX_GUILD_ROSTER = 30;
 const TAVERN_REFRESH_STAGES = 40;
 const SAVE_KEY = 'gate_tactics_arena_save_v1';
+const ACTIVE_RUN_KEY = 'gate_tactics_arena_active_run_v1';
 const OPENING_TAVERN_KEY = 'gate_tactics_opening_tavern_v1';
 let introPage = 0;
 let tavernCandidates = [];
@@ -683,7 +684,74 @@ function recordTavernStageProgress(steps = 1) {
   saveGameProgress();
 }
 
+function saveActiveTowerRun() {
+  try {
+    if (!Array.isArray(towerGraph) || towerGraph.length === 0) return;
+    const hpMp = {};
+    for (const h of [...playerSquad, ...reserveSquad]) {
+      hpMp[h.id] = { hp: h.hp, curMp: h.curMp };
+    }
+    localStorage.setItem(ACTIVE_RUN_KEY, JSON.stringify({
+      v: 1,
+      currentFloor,
+      currentFloorBoss,
+      towerGraph,
+      currentNodeId,
+      visitedNodeIds: [...visitedNodeIds],
+      usedEventIds: [...usedEventIds],
+      runBag,
+      squadIds: playerSquad.map(h => h.id),
+      reserveIds: reserveSquad.map(h => h.id),
+      hpMp,
+    }));
+  } catch { /* ignore storage errors */ }
+}
+
+function clearActiveTowerRun() {
+  try { localStorage.removeItem(ACTIVE_RUN_KEY); } catch { /* ignore */ }
+}
+
+function tryRestoreActiveTowerRun() {
+  try {
+    const raw = localStorage.getItem(ACTIVE_RUN_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (!d || !Array.isArray(d.towerGraph) || d.towerGraph.length === 0) return false;
+    currentFloor = d.currentFloor || 1;
+    currentFloorBoss = d.currentFloorBoss || null;
+    towerGraph = d.towerGraph;
+    currentNodeId = d.currentNodeId || null;
+    visitedNodeIds = new Set(Array.isArray(d.visitedNodeIds) ? d.visitedNodeIds : []);
+    usedEventIds = new Set(Array.isArray(d.usedEventIds) ? d.usedEventIds : []);
+    if (d.runBag && typeof d.runBag === 'object') runBag = { ...runBag, ...d.runBag };
+    const byId = new Map(guildRoster.map(h => [h.id, h]));
+    if (Array.isArray(d.squadIds) && d.squadIds.length === 5) {
+      const restoredMain = d.squadIds.map(id => byId.get(id)).filter(Boolean);
+      if (restoredMain.length === 5) playerSquad = restoredMain;
+    }
+    if (Array.isArray(d.reserveIds)) {
+      const mainSet = new Set(playerSquad.map(h => h.id));
+      reserveSquad = d.reserveIds.map(id => byId.get(id)).filter(h => h && !mainSet.has(h.id)).slice(0, 2);
+    }
+    if (d.hpMp && typeof d.hpMp === 'object') {
+      for (const h of [...playerSquad, ...reserveSquad]) {
+        const rec = d.hpMp[h.id];
+        if (rec) {
+          h.hp = Math.max(1, Math.min(h.derived.max_hp, Number(rec.hp) || h.derived.max_hp));
+          h.curMp = Math.max(0, Math.min(h.derived.max_mp, Number(rec.curMp) ?? h.derived.max_mp));
+        }
+      }
+    }
+    showScene('map');
+    renderTowerMap();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function openTown(bannerText = '公會運作中——整補小隊、調配戰術，準備好就再次踏入界門裂隙！') {
+  clearActiveTowerRun();
   stopBattleLoop();
   for (const h of guildRoster) {
     h.hp = h.derived.max_hp;
@@ -1227,6 +1295,7 @@ document.getElementById('btnConfirmEnterGate')?.addEventListener('click', () => 
 document.getElementById('btnResetSave').addEventListener('click', () => {
   if (window.confirm('確定要清除目前公會存檔，從富二代逃家序章重新開始嗎？')) {
     localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(ACTIVE_RUN_KEY);
     localStorage.removeItem(OPENING_TAVERN_KEY);
     window.location.reload();
   }
@@ -1995,6 +2064,7 @@ function getNodeById(id) {
 }
 
 function renderTowerMap() {
+  saveActiveTowerRun();
   const avail = getAvailableNodeIds();
   const curNode = currentNodeId ? getNodeById(currentNodeId) : null;
   const stepNum = curNode ? curNode.col + 1 : 0;
@@ -5934,7 +6004,9 @@ async function boot() {
   }).catch(() => {});
 
   if (loadGameProgress()) {
-    openTown('歡迎回到邊境公會！已自動載入你上次的公會名冊與倉庫進度。');
+    if (!tryRestoreActiveTowerRun()) {
+      openTown('歡迎回到邊境公會！已自動載入你上次的公會名冊與倉庫進度。');
+    }
   } else {
     renderIntro();
     showScene('intro');
