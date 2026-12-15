@@ -59,6 +59,7 @@
           <div id="townBanner" class="town-banner">公會運作中——整補小隊、調配戰術，準備好就再次踏入界門裂隙！</div>
         </div>
         <div class="town-vault">
+          <span id="vaultRepBadge" class="status-pill" style="cursor:help;">🏅 聲望 Lv.1</span>
           <span id="vaultMatBadge" class="status-pill">📦 公會倉庫：0 界門材料</span>
           <span id="vaultFruitBadge" class="status-pill">🍎 庫存靈果：0</span>
           <span id="vaultClearBadge" class="status-pill">👑 層主討伐：0 次</span>
@@ -69,9 +70,9 @@
 
       <div class="town-actions-grid">
         <button id="btnTownEnterGate" class="town-card primary">
-          <div class="town-card-icon">⚔️</div>
-          <div class="town-card-title">再次進入界門裂隙</div>
-          <div class="town-card-desc">第 1 區《幽暗森林》・第 1 層《密林外圍》<br/>全隊滿血滿魔出征 13 階爬塔</div>
+          <div class="town-card-icon">🚪</div>
+          <div class="town-card-title">踏入界門</div>
+          <div class="town-card-desc">選擇已開放之界門關卡與小節，全隊滿血滿魔出征 16 階爬塔</div>
         </button>
 
         <button id="btnTownRoster" class="town-card">
@@ -656,6 +657,38 @@
         <div id="mailboxTabPanel" style="display:none; flex-direction:column; gap:8px;">
           <div style="font-size:12px; color:#5a452e;">點選任一遭遇戰報即可啟動 <b>0-Token 本地確定性重播</b>（完全還原 Seed、入場血魔% 與營火先手），播畢直接顯示公會競技場同款數據面板。</div>
           <div id="mailboxList" style="display:flex; flex-direction:column; gap:8px; max-height:380px; overflow-y:auto;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gate Chapter & Bird's-Eye Overworld Map Selector Modal -->
+  <div id="gateSelectModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:960px; width:95vw; max-height:92vh; overflow-y:auto; background:#191410; border:2px solid #9c7b48; color:#f4e9d3;">
+      <div class="modal-header" style="background:rgba(20,16,12,0.92); border-bottom:1px solid #6b5230; color:#f7e4b8;">
+        <span id="gateModalTitle">🚪 踏入界門・選擇界門關卡</span>
+        <div style="display:flex; gap:6px;">
+          <button id="btnGateBackChapters" class="pixel-btn sm" style="display:none;">← 返回界門總覽</button>
+          <button id="btnCloseGateSelect" class="pixel-btn sm">✕ 關閉</button>
+        </div>
+      </div>
+
+      <!-- View 1: Portal Hub + 7 Area Cards -->
+      <div id="gateChaptersView" style="padding:16px; min-height:420px; background:linear-gradient(rgba(16,12,10,0.52), rgba(14,10,8,0.78)), url('assets/bg/bg_gate_portal_hub.webp') center/cover no-repeat;">
+        <div style="font-size:13px; color:#f2dfba; margin-bottom:12px; text-shadow:0 1px 3px #000;">選擇要踏入的界門大區（點選已開放關卡進入鳥瞰大地圖挑選節次）：</div>
+        <div id="gateChapterGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px;"></div>
+      </div>
+
+      <!-- View 2: Area Bird's-Eye Map + Interactive Section Pins -->
+      <div id="gateOverworldView" style="display:none; padding:12px 16px; background:#1b1510;">
+        <div id="gateOverworldCanvasWrap" style="position:relative; width:100%; aspect-ratio:16/9; border-radius:8px; overflow:hidden; border:2px solid #8a6c3e; box-shadow:0 6px 20px rgba(0,0,0,0.55); background:#14100c;">
+          <img id="gateOverworldImg" src="" alt="關卡大地圖" style="width:100%; height:100%; object-fit:cover; display:block;" />
+          <svg id="gateOverworldSvg" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none;"></svg>
+          <div id="gateOverworldPins" style="position:absolute; inset:0;"></div>
+        </div>
+        <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; background:rgba(38,29,20,0.92); border:1px solid #755b34; border-radius:7px; padding:10px 14px;">
+          <div id="gateSelectedInfo" style="flex:1; min-width:260px;"></div>
+          <button id="btnConfirmEnterGate" class="pixel-btn gold" style="padding:8px 18px; font-size:14px;">⚔️ 出征此節（16 階爬塔）</button>
         </div>
       </div>
     </div>

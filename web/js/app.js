@@ -156,7 +156,7 @@ const ELITE_ENCOUNTER = {
 const BOSS_ENCOUNTER = {
   mapId: 'f1_boss_oathwood_den',
   terrainTag: '狂犬巢',
-  enemies: [['boss_oathwood_mad_dog', 11, 6], ['enemy_oathwood_pup', 10, 3], ['enemy_oathwood_pup', 10, 9], ['mon_axolotl', 12, 6]],
+  enemies: [['boss_oathwood_mad_dog', 11, 6], ['v1_knight_boar', 10, 4], ['enemy_oathwood_pup', 10, 8], ['v1_mage_cat', 12, 3], ['mon_axolotl', 12, 8]],
 };
 
 // ================= ENCOUNTER POOLS (AREA 1 FLOOR 2《密林入侵帶》) =================
@@ -695,7 +695,68 @@ function openTown(bannerText = '公會運作中——整補小隊、調配戰術
   renderTown();
 }
 
+/** 0-Token Hero Build Health Check: detects missing keystones, dormant skills, spare loadout weight, and unspent EV. */
+function getHeroBuildWarnings(h) {
+  if (!h) return [];
+  const warns = [];
+  const wt = h.equipment?.weapon?.weaponType || h.appearance?.weaponType || 'greatsword';
+  const naked = {};
+  let nakedSum = 0;
+  for (const k of STAT_KEYS) {
+    naked[k] = (h.baseStats?.[k] || 0) + (h.evStats?.[k] || 0);
+    nakedSum += naked[k];
+  }
+  // 1. Dormant weapon-incompatible skills
+  const badSkills = (h.skills || []).filter(s => !isSkillUsableWithWeapon(s, wt));
+  if (badSkills.length > 0) {
+    warns.push({ sev: 'err', short: `休眠技×${badSkills.length}`, msg: `⚠️ 武器不相容休眠技能：${badSkills.map(s => s.name).join('、')}（請至「技能/天賦」替換）` });
+  }
+  // 2. Unfilled unlocked core keystone slots
+  const maxSlots = getUnlockedKeystoneSlots(h);
+  const curKs = Array.isArray(h.keystones) ? h.keystones : [];
+  if (curKs.length < maxSlots) {
+    const elig = CORE_KEYSTONES.filter(ks => !curKs.includes(ks.id) && checkKeystoneRequirement(h, ks).met);
+    if (elig.length > 0) {
+      warns.push({ sev: 'warn', short: '未裝天賦', msg: `✨ 已解鎖核心天賦槽且有 ${elig.length} 顆可裝備天賦尚未裝備` });
+    }
+  }
+  // 3. Spare skill loadout weight (for extra skill or branch)
+  const capW = Math.min(30, Math.floor(nakedSum / 10));
+  let usedW = 0;
+  let hasUpgradeableBranch = false;
+  for (const s of (h.skills || [])) {
+    usedW += Number(s.weight) || 0;
+    const picked = (h.skillBranches && h.skillBranches[s.id]) || [];
+    for (const bid of picked) {
+      const b = (s.branches || []).find(x => x.id === bid);
+      if (b) usedW += Number(b.cost) || (b.kind === '質變' ? 2 : 1);
+    }
+    if ((s.branches || []).length > 0 && picked.length < 2) hasUpgradeableBranch = true;
+  }
+  const remW = capW - usedW;
+  if (remW >= 2 && (hasUpgradeableBranch || (h.skills || []).length < 5)) {
+    warns.push({ sev: 'info', short: `餘${remW}點`, msg: `📘 出戰配重尚餘 ${remW} 點（${usedW}/${capW}），可補技能或點分支強化` });
+  }
+  // 4. Unspent free EV points
+  if ((h.evUnspent || 0) > 0) {
+    warns.push({ sev: 'info', short: `配點+${h.evUnspent}`, msg: `⬆️ 尚有 ${h.evUnspent} 點自由素質可分配` });
+  }
+  return warns;
+}
+
 function renderTown() {
+  const repLv = getGuildRepLevel();
+  const repCfg = GUILD_REP_CURVES[Math.max(0, Math.min(GUILD_REP_CURVES.length - 1, repLv - 1))];
+  const repBadge = document.getElementById('vaultRepBadge');
+  if (repBadge && repCfg) {
+    const nextHint = repLv === 1
+      ? '下一級（Lv.2）：擊敗第 1 層層主【誓木狂犬】解鎖 T2 鍛造與更高酒館 A 級率'
+      : repLv === 2
+        ? '下一級（Lv.3）：通關第 1 大區後解鎖 S 級招募與 T3 鍛造'
+        : `目前聲望已達 Lv.${repLv}（酒館 A 級 ${repCfg.a}% / S 級 ${repCfg.s}%）`;
+    repBadge.textContent = `🏅 ${repCfg.title}`;
+    repBadge.title = `公會聲望：${repCfg.title}\n酒館招募機率：A 級 ${repCfg.a}% ｜ S 級 ${repCfg.s}%\n鍛造開放上限：T${repLv}\n${nextHint}`;
+  }
   document.getElementById('vaultMatBadge').textContent = `📦 公會倉庫：${guildVault.materials} 界門材料`;
   document.getElementById('vaultFruitBadge').textContent = `🍎 庫存靈果：${guildVault.fruits}`;
   document.getElementById('vaultClearBadge').textContent = `👑 層主討伐：${guildVault.bossClears} 次`;
@@ -715,22 +776,10 @@ function renderTown() {
   const maxFl = Math.max(guildVault.maxUnlockedFloor || 1, (guildVault.bossClears || 0) >= 1 ? 2 : 1);
   guildVault.maxUnlockedFloor = maxFl;
   if (selectedStartFloor > maxFl) selectedStartFloor = maxFl;
-  const flTitle = selectedStartFloor === 2 ? '第 1 區《幽暗森林》・第 2 層《密林入侵帶》' : '第 1 區《幽暗森林》・第 1 層《密林外圍》';
-  const resTag = reserveSquad.length > 0 ? `（含 🪑 ${reserveSquad.length} 名後備，戰前可 7 選 5 輪換）` : '（可於公會名冊額外編入最多 2 名後備）';
-  const switchHint = maxFl >= 2
-    ? `<div style="margin-top:6px;"><span id="btnSwitchStartFloor" style="display:inline-block;padding:2px 8px;background:#3a4f38;color:#ffd666;border:1px solid #b89852;border-radius:4px;font-size:11px;cursor:pointer;">🔁 切換出發樓層（目前：第 ${selectedStartFloor} 層 / 已解鎖 1–${maxFl} 層）</span></div>`
-    : '';
+  const resTag = reserveSquad.length > 0 ? `（含 🪑 ${reserveSquad.length} 名後備，進場戰前可 7 選 5 輪換）` : '（可於公會名冊額外編入最多 2 名後備）';
   enterBtn.querySelector('.town-card-desc').innerHTML = playerSquad.length === 5
-    ? `${flTitle}<br/>全隊滿血滿魔出征 16 階爬塔${resTag}${switchHint}`
+    ? `點選選擇關卡與小節（目前推進：第 1 關・第 ${maxFl} 節）<br/>全隊滿血滿魔出征 16 階爬塔${resTag}`
     : `出戰小隊未滿 5 人（目前 ${playerSquad.length} / 5），請先於「公會成員與編隊」挑選成員`;
-  const swEl = document.getElementById('btnSwitchStartFloor');
-  if (swEl) {
-    swEl.addEventListener('click', e => {
-      e.stopPropagation();
-      selectedStartFloor = selectedStartFloor >= maxFl ? 1 : selectedStartFloor + 1;
-      renderTown();
-    });
-  }
 
   const localBar = document.getElementById('localGhostTestBar');
   if (localBar && (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
@@ -755,6 +804,10 @@ function renderTown() {
     const sks = h.skills
       .map(s => `<span class="skill-tag" data-skill-tip="${formatSkillTooltip(s).replace(/"/g, '&quot;')}">${s.name}</span>`)
       .join('');
+    const warns = getHeroBuildWarnings(h);
+    const warnHtml = warns.length > 0
+      ? `<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:3px;">${warns.map(w => `<span title="${w.msg.replace(/"/g, '&quot;')}" style="font-size:10px;padding:1px 5px;border-radius:3px;cursor:help;background:${w.sev === 'err' ? '#8c2323' : w.sev === 'warn' ? '#8a5a10' : '#2d4f6e'};color:#fff;">${w.short}</span>`).join('')}</div>`
+      : '';
     return `
       <div class="town-hero-mini">
         <div class="town-hero-mini-top">
@@ -766,6 +819,7 @@ function renderTown() {
         </div>
         <div style="font-size:11px; color:#cfe0cc;">戰術：${BEHAVIOR_LABELS[h.behaviorMode] || h.behaviorMode}</div>
         <div class="tag-row">${sks}</div>
+        ${warnHtml}
       </div>
     `;
   }).join('');
@@ -864,6 +918,10 @@ function renderRosterModal() {
     const skTags = h.skills
       .map(s => `<span class="skill-tag" data-skill-tip="${formatSkillTooltip(s).replace(/"/g, '&quot;')}">${s.name}</span>`)
       .join('');
+    const hWarns = isDispatched ? [] : getHeroBuildWarnings(h);
+    const warnLine = hWarns.length > 0
+      ? `<div style="margin-top:4px;font-size:11px;color:#8c2a14;background:#fff0d4;border:1px solid #d9a05b;border-radius:4px;padding:3px 6px;">${hWarns.map(w => w.msg).join('<br/>')}</div>`
+      : '';
 
     return `
       <div class="roster-card ${inSquad ? 'in-squad' : ''}">
@@ -884,6 +942,7 @@ function renderRosterModal() {
         <div class="roster-stat-line">${statLine}</div>
         <div class="tag-row">${persTags}</div>
         <div class="tag-row">${skTags}</div>
+        ${warnLine}
         <div class="roster-actions">
           <button class="pixel-btn sm ${inSquad ? '' : 'gold'} btn-roster-toggle" data-hid="${h.id}" ${isDispatched || (!inSquad && playerSquad.length >= 5) ? 'disabled' : ''} title="${isDispatched ? '派遣駐守中，請至幽靈派遣視窗提前召回' : ''}">
             ${isDispatched ? '👻 派遣中' : (inSquad ? '移出主力' : '編入主力')}
@@ -1025,11 +1084,145 @@ export function buildAnonymizedGhostBlueprint(squad) {
   };
 }
 
-document.getElementById('btnTownEnterGate').addEventListener('click', () => {
-  if (playerSquad.length === 5) {
-    saveGameProgress();
-    startNewFloorRun(selectedStartFloor, false);
+const GATE_CHAPTERS = [
+  {
+    area: 1,
+    name: '第 1 關《幽暗森林》',
+    desc: '邊境異界裂隙初現之地，野獸與異變魔物盤踞林間。共 4 節，每節 16 階。',
+    cardImg: 'assets/bg/card_area1_forest.webp',
+    overviewMapImg: 'assets/bg/map_area1_forest_overview.webp',
+    open: true,
+    sections: [
+      { floor: 1, code: '1-1', name: '密林外圍', cap: 175, gear: 'T1', boss: '誓木狂犬', x: 16, y: 52, desc: '新手開荒起點，5 張多樣地形圖＋剪刀手主場。', playable: true },
+      { floor: 2, code: '1-2', name: '密林入侵帶', cap: 182, gear: 'T2', boss: '豬公爵／巨浪巨熊', x: 38, y: 46, desc: '解鎖生物專屬異變、工地／暗巷／雙橋地形與五條狗／橘虎龍雙菁英主場。', playable: true },
+      { floor: 3, code: '1-3', name: '深林秘境', cap: 189, gear: 'T2', boss: '待開放', x: 61, y: 48, desc: '迷霧古樹與石柱遺跡，後續版本開放。', playable: false },
+      { floor: 4, code: '1-4', name: '森域核心・大區王', cap: 196, gear: 'T2', boss: '待開放', x: 85, y: 50, desc: '巨型枯木王座與裂隙深淵，後續版本開放。', playable: false },
+    ],
+  },
+  { area: 2, name: '第 2 關《赤岩礦坑》', desc: '後續版本開放（解鎖 T3 鍛造與第 2 大區生態）。', open: false, sections: [] },
+  { area: 3, name: '第 3 關《沉沒古城》', desc: '後續版本開放（解鎖 T4 鍛造）。', open: false, sections: [] },
+  { area: 4, name: '第 4 關《永凍冰原》', desc: '後續版本開放（解鎖 T5 鍛造）。', open: false, sections: [] },
+  { area: 5, name: '第 5 關《焦土荒漠》', desc: '後續版本開放（解鎖 T6 鍛造）。', open: false, sections: [] },
+  { area: 6, name: '第 6 關《虛空尖塔》', desc: '後續版本開放（解鎖 T7 鍛造）。', open: false, sections: [] },
+  { area: 7, name: '第 7 關《界門深淵》', desc: '終局大區，後續版本開放。', open: false, sections: [] },
+];
+let gateSelectedArea = 1;
+let gateViewMode = 'chapters'; // 'chapters' | 'map'
+
+function openGateSelectModal() {
+  if (playerSquad.length !== 5) return;
+  const maxFl = Math.max(guildVault.maxUnlockedFloor || 1, (guildVault.bossClears || 0) >= 1 ? 2 : 1);
+  guildVault.maxUnlockedFloor = maxFl;
+  if (selectedStartFloor > maxFl) selectedStartFloor = maxFl;
+  gateViewMode = 'chapters';
+  renderGateSelectModal();
+  document.getElementById('gateSelectModal')?.classList.add('open');
+}
+
+function renderGateSelectModal() {
+  const maxFl = guildVault.maxUnlockedFloor || 1;
+  const chView = document.getElementById('gateChaptersView');
+  const mapView = document.getElementById('gateOverworldView');
+  const backBtn = document.getElementById('btnGateBackChapters');
+  const titleEl = document.getElementById('gateModalTitle');
+
+  if (gateViewMode === 'chapters') {
+    chView.style.display = 'block';
+    mapView.style.display = 'none';
+    backBtn.style.display = 'none';
+    titleEl.textContent = '🚪 踏入界門・選擇界門關卡';
+
+    const grid = document.getElementById('gateChapterGrid');
+    grid.innerHTML = GATE_CHAPTERS.map(ch => {
+      const bgStyle = ch.cardImg
+        ? `background:linear-gradient(180deg, rgba(16,12,10,0.12) 0%, rgba(16,12,10,0.88) 72%), url('${ch.cardImg}') center/cover no-repeat;`
+        : 'background:linear-gradient(180deg, rgba(35,30,26,0.88), rgba(20,17,15,0.95));';
+      const badge = ch.open
+        ? `<span style="background:#2e6b34;color:#fff;font-size:11px;padding:2px 7px;border-radius:4px;">✅ 已推進至 ${ch.area}-${maxFl}</span>`
+        : '<span style="background:#555;color:#ddd;font-size:11px;padding:2px 7px;border-radius:4px;">🔒 待開放</span>';
+      return `
+        <div class="gate-chapter-card" data-area="${ch.area}" style="${bgStyle} min-height:142px; border-radius:8px; border:2px solid ${ch.open ? '#cfa04c' : '#4a4035'}; padding:10px 12px; display:flex; flex-direction:column; justify-content:space-between; cursor:${ch.open ? 'pointer' : 'not-allowed'}; opacity:${ch.open ? 1 : 0.58}; box-shadow:0 4px 12px rgba(0,0,0,0.45);">
+          <div style="display:flex; justify-content:flex-end;">${badge}</div>
+          <div>
+            <div style="font-weight:bold; font-size:15px; color:#fff2cf; text-shadow:0 1px 3px #000;">${ch.open ? '🌲 ' : '🔒 '}${ch.name}</div>
+            <div style="font-size:11.5px; color:#e0d0b0; margin-top:3px; line-height:1.4; text-shadow:0 1px 2px #000;">${ch.desc}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    grid.querySelectorAll('.gate-chapter-card').forEach(el => {
+      el.addEventListener('click', () => {
+        const area = Number(el.dataset.area);
+        const ch = GATE_CHAPTERS.find(c => c.area === area);
+        if (!ch || !ch.open) return;
+        gateSelectedArea = area;
+        gateViewMode = 'map';
+        renderGateSelectModal();
+      });
+    });
+    return;
   }
+
+  // View 2: Overworld Bird's-Eye Map with Interactive Section Pins
+  const ch = GATE_CHAPTERS.find(c => c.area === gateSelectedArea) || GATE_CHAPTERS[0];
+  chView.style.display = 'none';
+  mapView.style.display = 'block';
+  backBtn.style.display = 'inline-block';
+  titleEl.textContent = `🗺️ ${ch.name}・鳥瞰大地圖（點選節次出征）`;
+  document.getElementById('gateOverworldImg').src = ch.overviewMapImg || '';
+
+  // Draw subtle dashed path connecting 1-1 -> 1-2 -> 1-3 -> 1-4
+  const secs = ch.sections || [];
+  const pts = secs.map(s => `${s.x},${s.y}`).join(' ');
+  document.getElementById('gateOverworldSvg').innerHTML = pts
+    ? `<polyline points="${pts}" fill="none" stroke="rgba(255,232,168,0.75)" stroke-width="0.65" stroke-dasharray="1.6 1.2" />`
+    : '';
+
+  const pinsEl = document.getElementById('gateOverworldPins');
+  pinsEl.innerHTML = secs.map(sec => {
+    const unlocked = sec.playable && sec.floor <= maxFl;
+    const isSel = unlocked && selectedStartFloor === sec.floor;
+    const bg = !sec.playable ? 'rgba(42,38,35,0.88)' : (isSel ? '#c98e1e' : (unlocked ? 'rgba(30,74,38,0.92)' : 'rgba(72,46,24,0.9)'));
+    const border = isSel ? '#fff4b8' : (unlocked ? '#a8e09f' : '#8a7a68');
+    return `
+      <button class="gate-map-pin" data-floor="${sec.floor}" style="position:absolute; left:${sec.x}%; top:${sec.y}%; transform:translate(-50%,-50%); background:${bg}; color:#fff; border:2.5px solid ${border}; border-radius:20px; padding:5px 11px; font-size:12px; font-weight:bold; cursor:${unlocked ? 'pointer' : 'not-allowed'}; box-shadow:${isSel ? '0 0 0 4px rgba(255,214,102,0.45), 0 4px 12px rgba(0,0,0,0.7)' : '0 3px 10px rgba(0,0,0,0.65)'}; white-space:nowrap; transition:transform 0.12s;">
+        ${unlocked ? (isSel ? '⚔️ ' : '📍 ') : '🔒 '}${sec.code} ${sec.name}
+      </button>
+    `;
+  }).join('');
+
+  pinsEl.querySelectorAll('.gate-map-pin').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const fl = Number(btn.dataset.floor);
+      const sec = secs.find(s => s.floor === fl);
+      if (!sec || !sec.playable || fl > maxFl) return;
+      selectedStartFloor = fl;
+      renderGateSelectModal();
+    });
+  });
+
+  const curSec = secs.find(s => s.floor === selectedStartFloor) || secs[0];
+  document.getElementById('gateSelectedInfo').innerHTML = `
+    <div style="font-weight:bold; font-size:14px; color:#ffd980;">${curSec.code} ${curSec.name}（裸體上限 ${curSec.cap}｜鍛造 ${curSec.gear}｜層主：${curSec.boss}）</div>
+    <div style="font-size:12px; color:#dfd0b4; margin-top:3px;">${curSec.desc}（出戰編制：5 主力 ＋ ${reserveSquad.length} 後備）</div>
+  `;
+}
+
+document.getElementById('btnTownEnterGate').addEventListener('click', () => {
+  if (playerSquad.length === 5) openGateSelectModal();
+});
+document.getElementById('btnGateBackChapters')?.addEventListener('click', () => {
+  gateViewMode = 'chapters';
+  renderGateSelectModal();
+});
+document.getElementById('btnCloseGateSelect')?.addEventListener('click', () => {
+  document.getElementById('gateSelectModal')?.classList.remove('open');
+});
+document.getElementById('btnConfirmEnterGate')?.addEventListener('click', () => {
+  if (playerSquad.length !== 5) return;
+  document.getElementById('gateSelectModal')?.classList.remove('open');
+  saveGameProgress();
+  startNewFloorRun(selectedStartFloor, false);
 });
 document.getElementById('btnResetSave').addEventListener('click', () => {
   if (window.confirm('確定要清除目前公會存檔，從富二代逃家序章重新開始嗎？')) {
@@ -1357,6 +1550,10 @@ function renderBuildModal() {
   const surfacedKs = getSurfacedKeystones(h);
   const wt = h.equipment?.weapon?.weaponType || h.appearance?.weaponType || 'greatsword';
   const availSkills = getAvailableWeaponSkills(naked, wt);
+  const availIds = new Set(availSkills.map(s => s.id));
+  // Ensure equipped dormant skills (e.g. after weapon swap) stay visible at top so player can unequip them!
+  const dormantEquipped = (h.skills || []).filter(s => !availIds.has(s.id));
+  const allModalSkills = [...dormantEquipped, ...availSkills];
   const maxWeight = getMaxSkillWeight(h);
   const calcBranchCost = (sk) => {
     const chosen = (h.skillBranches && h.skillBranches[sk.id]) || [];
@@ -1395,7 +1592,7 @@ function renderBuildModal() {
   if (!h.skillBranches) h.skillBranches = {};
   const renderSkillItemsHtml = () => {
     const q = (buildSkillQuery || '').trim().toLowerCase();
-    const filtered = availSkills.filter(sk => {
+    const filtered = allModalSkills.filter(sk => {
       const active = equippedSkillIds.has(sk.id);
       if (buildSkillCat === 'equipped' && !active) return false;
       if (buildSkillCat === 'attack_skill' && sk.kind !== 'attack_skill') return false;
@@ -1443,15 +1640,21 @@ function renderBuildModal() {
             }).join('')}
           </div>`
         : '';
-      const eqBadge = active ? '<span style="background:#2e6b34;color:#fff;font-size:10px;padding:1px 5px;border-radius:3px;margin-right:4px;">✓已裝配</span>' : '';
+      const isDormant = active && !isSkillUsableWithWeapon(sk, wt);
+      const wpRuleTag = sk.weaponRuleLabel
+        ? `<span style="background:${isDormant ? '#a82323' : '#e7dcc6'};color:${isDormant ? '#fff' : '#5c3a16'};border:1px solid ${isDormant ? '#751515' : '#bfa67e'};font-size:10px;padding:1px 5px;border-radius:3px;margin-right:4px;font-weight:bold;">${sk.weaponRuleLabel}</span>`
+        : '<span style="background:#e7dcc6;color:#5c3a16;border:1px solid #bfa67e;font-size:10px;padding:1px 5px;border-radius:3px;margin-right:4px;">不限武器</span>';
+      const eqBadge = isDormant
+        ? '<span style="background:#a82323;color:#fff;font-size:10px;padding:1px 5px;border-radius:3px;margin-right:4px;">⚠️武器不符・休眠</span>'
+        : (active ? '<span style="background:#2e6b34;color:#fff;font-size:10px;padding:1px 5px;border-radius:3px;margin-right:4px;">✓已裝配</span>' : '');
       return `
-        <div class="equip-slot-row" style="${active ? 'border-color:#4f8c4a;background:#e4ebd9;' : ''}">
+        <div class="equip-slot-row" style="${isDormant ? 'border-color:#c93838;background:#fce8e8;' : (active ? 'border-color:#4f8c4a;background:#e4ebd9;' : '')}">
           <div style="flex:1;" data-skill-tip="${tip}">
-            ${eqBadge}<b>【${sk.name}】</b> <span style="font-size:11px;color:#6b5539;">[${sk.route || '通用'}] 配重 ${w} ｜ ${sk.ap} AP${sk.mp ? ` / ${sk.mp} MP` : ''}${sk.cd ? ` / CD ${sk.cd}` : ''} ｜ ${sk.range ? `射程 ${sk.range}` : '自身'}</span>
+            ${eqBadge}${wpRuleTag}<b>【${sk.name}】</b> <span style="font-size:11px;color:#6b5539;">[${sk.route || '通用'}] 配重 ${w} ｜ ${sk.ap} AP${sk.mp ? ` / ${sk.mp} MP` : ''}${sk.cd ? ` / CD ${sk.cd}` : ''} ｜ ${sk.range ? `射程 ${sk.range}` : '自身'}</span>
             <div style="font-size:11px;color:#4a3a26;margin-top:2px;">${sk.shortDesc || sk.desc}</div>
           </div>
           <button class="pixel-btn sm ${active ? '' : 'gold'} btn-sk-toggle" data-skid="${sk.id}" ${overWeight ? 'disabled' : ''}>
-            ${active ? '已裝配（卸下）' : '裝配招式'}
+            ${isDormant ? '卸下休眠技' : (active ? '已裝配（卸下）' : '裝配招式')}
           </button>
           ${branchHtml}
         </div>

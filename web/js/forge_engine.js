@@ -243,6 +243,18 @@ function addDerived(map, key, val) {
   map[key] = d?.isPct ? Number((prev + val).toFixed(1)) : Math.round(prev + val);
 }
 
+/** Roll random affix tier within [max(1, tier - 2), tier] (white innate stats stay locked at full tier). */
+export function rollAffixTier(equipTier = 1) {
+  const t = Math.max(1, Math.round(Number(equipTier) || 1));
+  if (t <= 1) return 1;
+  const r = Math.random();
+  if (t === 2) return r < 0.65 ? 2 : 1;
+  // T >= 3 (scales seamlessly to T7/T9+): T (55%) / T-1 (30%) / T-2 (15%)
+  if (r < 0.55) return t;
+  if (r < 0.85) return t - 1;
+  return Math.max(1, t - 2);
+}
+
 export function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armorClass = 'leather', subtypeId = null }) {
   const tCfg = FORGE_TIERS.find(t => t.tier === tier) || FORGE_TIERS[0];
   const isArmorSlot = slot === 'armor' || slot === 'helmet' || slot === 'boots';
@@ -259,8 +271,10 @@ export function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armo
     subtype = (subtypeId && ACCESSORY_SUBTYPES.find(s => s.id === subtypeId)) || pick(ACCESSORY_SUBTYPES);
   }
 
-  // 1. Base Stat (single 100% or dual 50%/50% conserving budget)
-  const baseStatVal = randInt(tCfg.baseRange[0], tCfg.baseRange[1]);
+  // 1. Base Stat (rolls affix tier within [max(1, tier - 2), tier])
+  const baseStatTier = rollAffixTier(tier);
+  const baseTierCfg = FORGE_TIERS.find(t => t.tier === baseStatTier) || tCfg;
+  const baseStatVal = randInt(baseTierCfg.baseRange[0], baseTierCfg.baseRange[1]);
   let baseStat = null;
   let secondaryBaseStat = null;
   if (subtype.stats.length === 2) {
@@ -302,6 +316,7 @@ export function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armo
   }
   const rem = [...weightedCandidates];
   const rareStatKeys = [];
+  const derivedTiers = {};
   for (let i = 0; i < randCount && rem.length > 0; i++) {
     const totalW = rem.reduce((s, x) => s + x.weight, 0);
     let r = Math.random() * totalW;
@@ -312,7 +327,9 @@ export function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armo
     }
     const chosen = rem.splice(idx, 1)[0];
     if (chosen.isRare) rareStatKeys.push(chosen.key);
-    addDerived(derivedBonuses, chosen.key, rollDerivedValue(chosen.key, tier));
+    const affixTier = rollAffixTier(tier);
+    derivedTiers[chosen.key] = affixTier;
+    addDerived(derivedBonuses, chosen.key, rollDerivedValue(chosen.key, affixTier));
   }
 
   // 4. Optional Special Affix (0 or 1, 20-affix canonical pool)
@@ -343,8 +360,10 @@ export function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armo
     weaponType: slot === 'weapon' ? weaponType : null,
     armorClass: isArmorSlot ? armorClass : null,
     baseStat,
+    baseStatTier,
     secondaryBaseStat,
     derivedBonuses,
+    derivedTiers,
     rareStatKeys,
     agiPenalty: 0,
     specialAffix,
@@ -457,12 +476,15 @@ export function formatEquipSummary(eq, nakedStats = null) {
   const parts = [];
   const reqSum = getEquipReqNakedSum(eq);
   if (reqSum > 0) parts.push(`需裸體≥${reqSum}`);
-  if (eq.baseStat && eq.baseStat.val > 0) parts.push(`${eq.baseStat.key} +${eq.baseStat.val}`);
-  if (eq.secondaryBaseStat && eq.secondaryBaseStat.val > 0) parts.push(`${eq.secondaryBaseStat.key} +${eq.secondaryBaseStat.val}`);
+  const showTierTag = (eq.tier || 0) >= 2;
+  const bTag = (showTierTag && eq.baseStatTier) ? `[T${eq.baseStatTier}] ` : '';
+  if (eq.baseStat && eq.baseStat.val > 0) parts.push(`${bTag}${eq.baseStat.key} +${eq.baseStat.val}`);
+  if (eq.secondaryBaseStat && eq.secondaryBaseStat.val > 0) parts.push(`${bTag}${eq.secondaryBaseStat.key} +${eq.secondaryBaseStat.val}`);
   for (const [k, v] of Object.entries(eq.derivedBonuses || {})) {
     const d = DERIVED_BY_KEY[k];
     const lbl = d?.label || k;
-    parts.push(`${lbl} +${v}`);
+    const dTag = (showTierTag && eq.derivedTiers?.[k]) ? `[T${eq.derivedTiers[k]}] ` : '';
+    parts.push(`${dTag}${lbl} +${v}`);
   }
   if (eq.specialAffix) {
     const a = eq.specialAffix;
