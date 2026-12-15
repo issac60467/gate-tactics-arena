@@ -31,26 +31,34 @@
           "cost": 2,
           "name": "重刃蓄劈",
           "desc": "消耗改為 2 AP / CD 2 並附帶輕蓄力（500 軌距起跑）；蓄力完成改為造成 2.1× 物攻＋強制 【破勢】＋雙倍破盾傷害。",
-          "mod": {}
+          "mod": {
+            "apOverride": 2,
+            "cdOverride": 2,
+            "multBonus": 1.05,
+            "stance_break": true,
+            "shieldBreakMult": 2,
+            "charge_ctb": 500
+          }
         },
         {
           "id": "sk_401_1_b2",
           "kind": "強化",
           "cost": 1,
           "name": "破甲強化",
-          "desc": "破甲強化",
+          "desc": "使本技能施加之【破甲】降物防幅度額外 +10%（由 -25% 強化至 -35% 物防，持續 2 輪）。",
           "mod": {
-            "armor_break_turns": 2
+            "armor_break_turns": 2,
+            "armorBreakPct": 35
           }
         },
         {
           "id": "sk_401_1_b3",
           "kind": "強化",
           "cost": 1,
-          "name": "命中破甲目標推進自身 CTB -",
-          "desc": "命中破甲目標推進自身 CTB -50 軌距（暫定）",
+          "name": "破甲追擊",
+          "desc": "命中已處於【破甲】狀態之目標時，自身立即推進 -50 CTB 軌距。",
           "mod": {
-            "armor_break_turns": 2
+            "armorBreakSelfPullCtb": 50
           }
         }
       ],
@@ -82,9 +90,13 @@
           "id": "sk_401_2_b1",
           "kind": "質變",
           "cost": 2,
-          "name": "貼山連靠",
+          "name": "閃擊",
           "desc": "取消「靈動態勢」閃避增益；改為將目標【擊退】2 格後，自身立刻免費沿原方向【主動位移】緊貼追擊至目標身前，補出 1 次 0.85× 近戰肘擊＋【失衡】。",
-          "mod": {}
+          "mod": {
+            "followUpDash": true,
+            "followUpMult": 0.85,
+            "followUpStagger": 100
+          }
         },
         {
           "id": "sk_401_2_b2",
@@ -100,9 +112,11 @@
           "id": "sk_401_2_b3",
           "kind": "強化",
           "cost": 1,
-          "name": "側偏推擠",
-          "desc": "【擊退】方向可往左或往右偏轉 60°，方便精準推敵撞牆或進陷阱。",
-          "mod": {}
+          "name": "惡意衝撞",
+          "desc": "觸發撞牆或撞人碰撞時，對受撞目標額外附加 1 輪【破甲】。",
+          "mod": {
+            "collisionArmorBreak": 1
+          }
         }
       ],
       "knockback": 1,
@@ -132,8 +146,8 @@
       "mp": 0,
       "cd": 3,
       "range": 2,
-      "mult": 1.6,
-      "desc": "蓄勁起手：鎖定當前六向面向，強制結束本輪並進入輕蓄力（500 軌距起跑；累計推進 charge_traveled >= 900 照常觸發「蓄勢掙脫」清空控制）。 新月橫掃：蓄力完成瞬間，對前方 2 排扇形（7 格）內所有敵人斬出大範圍物理重擊（倍率暫定 …",
+      "mult": 1.35,
+      "desc": "蓄勁起手：鎖定當前六向面向並進入輕蓄力（500 軌距起跑）；蓄力完成瞬間，朝面向斬出寬度 3 格、深 2 格的月牙劍氣（1.35× 物攻）。",
       "branches": [
         {
           "id": "sk_401_3_b1",
@@ -146,12 +160,26 @@
           }
         },
         {
+          "id": "sk_401_3_b5",
+          "kind": "質變",
+          "cost": 2,
+          "name": "分裂月牙",
+          "desc": "【新月斬】改為單體主斬，命中第一個目標後消失，並在該處分裂生成 2 道一半傷害（0.5×）的小新月斬（單體）自動追蹤最近的 2 名敵人。",
+          "mod": {
+            "crescentSplit": true,
+            "splitMultRatio": 0.5,
+            "splitCount": 2
+          }
+        },
+        {
           "id": "sk_401_3_b2",
           "kind": "強化",
           "cost": 1,
           "name": "快速準備",
           "desc": "蓄力起跑軌距 -100（500 ➔ 400）。",
-          "mod": {}
+          "mod": {
+            "charge_ctb": 400
+          }
         },
         {
           "id": "sk_401_3_b3",
@@ -159,7 +187,19 @@
           "cost": 1,
           "name": "破盾重擊",
           "desc": "對護盾造成額外 +50% 破盾傷害。",
-          "mod": {}
+          "mod": {
+            "shieldBreakMult": 1.5
+          }
+        },
+        {
+          "id": "sk_401_3_b4",
+          "kind": "強化",
+          "cost": 1,
+          "name": "劍氣延伸",
+          "desc": "【新月斬】月牙波有效距離 +1 格（2 ➔ 3 格）。",
+          "mod": {
+            "rangeBonus": 1
+          }
         }
       ],
       "aoe_radius": 1,
@@ -197,9 +237,10 @@
           "kind": "質變",
           "cost": 2,
           "name": "血戰邀約",
-          "desc": "移除【擊退】效果；橫掃傷害結算後，依序與範圍內所有存活目標各進行 1 次「強制互換普攻」（我方先揮 1 次普攻且不計入單輪連打遞減；若目標存活且未被控則立即回敬 1 次普攻，我方正常觸發格擋、減傷、《盾反架勢》、《後發先至》自拉 +10% ",
+          "desc": "移除【擊退】效果；橫掃傷害結算後，依序與範圍內所有存活目標各進行 1 次「強制互換普攻」（我方先揮 1 次普攻；若目標存活且未被控則立即回敬 1 次普攻）。",
           "mod": {
-            "knockbackBonus": 1
+            "knockbackOverride": 0,
+            "bloodDuel": true
           }
         },
         {
@@ -208,7 +249,9 @@
           "cost": 2,
           "name": "周身橫掃",
           "desc": "範圍擴大為周身 360°（半徑 1 環 6 格）。",
-          "mod": {}
+          "mod": {
+            "sweep360": true
+          }
         },
         {
           "id": "sk_401_4_b3",
@@ -216,15 +259,20 @@
           "cost": 1,
           "name": "以戰養戰",
           "desc": "本次橫掃每命中 1 名敵人回復 1 AP（單次最多回復 4 AP）。",
-          "mod": {}
+          "mod": {
+            "apOnHit": 1,
+            "apOnHitCap": 4
+          }
         },
         {
           "id": "sk_401_4_b4",
           "kind": "強化",
           "cost": 1,
-          "name": "震台專精",
-          "desc": "命中目標格時額外對脆弱平台／人造岩台造成 1 點耐久損傷。",
-          "mod": {}
+          "name": "摧枯拉朽",
+          "desc": "命中一次即直接破壞覆蓋範圍內之脆弱平台／人造岩台（回歸平地 H=0，上方單位失足受損並失衡）。",
+          "mod": {
+            "fragileInstantBreak": true
+          }
         }
       ],
       "knockback": 1,
@@ -261,8 +309,10 @@
           "kind": "質變",
           "cost": 2,
           "name": "困獸鐵籠",
-          "desc": "取消外環往外擊退；改為落地時將外環 12 格敵人全部往內圈 【拉拽】1 格聚攏於自身半徑 1 環內，隨後外環升起圍牆把敵人與自己全數關進死鬥鐵籠。",
-          "mod": {}
+          "desc": "外環 12 格升起之平台高度由 +1 提升至 +2（形成攀爬高差圍籠），並於落地瞬間對身邊 1 環內所有敵人施加【緩速】（速度 -25%、移動步數 -2，持續 2 輪）。",
+          "mod": {
+            "ironCage": true
+          }
         },
         {
           "id": "sk_401_5_b2",
@@ -278,9 +328,12 @@
           "id": "sk_401_5_b3",
           "kind": "強化",
           "cost": 1,
-          "name": "破陣特化",
-          "desc": "命中持有任一【態勢（stance）】之敵人時，本次傷害 +20%。",
-          "mod": {}
+          "name": "一往無前",
+          "desc": "跳躍有效距離 +2 格（4 ➔ 6 格），且跳躍過程中無視路徑上敵方《堅守》等阻攔效果。",
+          "mod": {
+            "rangeBonus": 2,
+            "ignoreIntercept": true
+          }
         }
       ],
       "knockback": 1,
@@ -313,7 +366,9 @@
           "cost": 2,
           "name": "蓄勢震波",
           "desc": "取消單體免費普攻反打；改為態勢結束瞬間（下次自身行動開始前），將期間累計承受原始傷害的 40% 化作衝擊波，一次轟擊半徑 1 環（7 格）內所有敵人並附加【失衡】。",
-          "mod": {}
+          "mod": {
+            "deflectShockwave": true
+          }
         },
         {
           "id": "sk_402_1_b2",
@@ -321,7 +376,9 @@
           "cost": 1,
           "name": "輕盈收招",
           "desc": "施放本技能後，本次行動後搖之 AP 懲罰減半（AP × 60）。",
-          "mod": {}
+          "mod": {
+            "lightRecovery": true
+          }
         },
         {
           "id": "sk_402_1_b3",
@@ -329,7 +386,9 @@
           "cost": 1,
           "name": "背水一戰",
           "desc": "自身當前血量 <= 50% 時，本技能之受擊減傷與反打傷害 +25%。",
-          "mod": {}
+          "mod": {
+            "desperateDeflect": true
+          }
         }
       ],
       "self_only": true,
@@ -361,8 +420,13 @@
           "kind": "質變",
           "cost": 2,
           "name": "震盪扇擊",
-          "desc": "範圍改為面向前方扇形 2 排（前方第 1 排 3 格 ＋ 前方第 2 排 4 格，共 7 格，吃 0 AP 六向面向），保留【失衡】並追加沿面向方向 【擊退】1 格（撞牆／撞人照常結算碰撞傷）。",
-          "mod": {}
+          "desc": "範圍改為面向前方扇形 2 排（吃 0 AP 六向面向），保留【失衡】並追加沿面向方向 【擊退】1 格（撞牆／撞人照常結算碰撞傷）。",
+          "mod": {
+            "rangeOverride": 2,
+            "aoeRadiusOverride": 0,
+            "stompFan": true,
+            "knockbackOverride": 1
+          }
         },
         {
           "id": "sk_402_2_b2",
@@ -384,7 +448,9 @@
           "cost": 1,
           "name": "碎裂震地",
           "desc": "於技能覆蓋之格子留下「碎裂地面」（獨立地面層修正 +2，平地敵我常規步行皆耗 2 格＝4 步數點，可與毒沼等原生環境共存；持續暫定 3 戰場輪次，綁定 cycle_num）。",
-          "mod": {}
+          "mod": {
+            "leaveCrackedGround": 3
+          }
         },
         {
           "id": "sk_402_2_b4",
@@ -420,7 +486,8 @@
       "ap": 2,
       "mp": 0,
       "cd": 3,
-      "range": 1,
+      "range": 4,
+      "dash_to_target": true,
       "mult": 1.1,
       "desc": "重裝開團主動技能位移突進（不吃步行步數池），直衝敵陣搶佔前排戰線。",
       "branches": [
@@ -429,24 +496,30 @@
           "kind": "質變",
           "cost": 2,
           "name": "衝鋒撞飛",
-          "desc": "撞擊終點附帶【擊退】。",
-          "mod": {}
+          "desc": "撞擊終點附帶【擊退】1 格。",
+          "mod": {
+            "knockbackBonus": 1
+          }
         },
         {
           "id": "sk_402_3_b2",
           "kind": "質變",
           "cost": 2,
           "name": "衝鋒庇護",
-          "desc": "落地時，對終點半徑 1 環（7 格）範圍內我方單位（含自身）賦予「CON + CHA 係數」護盾。",
-          "mod": {}
+          "desc": "落地時，對終點半徑 1 環（7 格）範圍內我方單位（含自身）賦予「(CON + CHA) × 2.5」護盾。",
+          "mod": {
+            "chargeShieldAoE": true
+          }
         },
         {
           "id": "sk_402_3_b3",
           "kind": "強化",
           "cost": 1,
           "name": "破陣開道",
-          "desc": "起點格與路徑格留下 3 戰場輪次我方加速地面（獨立地面層修正 -1、平地步行耗 1 點＝0.5 格，可與毒沼等原生環境地形共存）。",
-          "mod": {}
+          "desc": "起點格與路徑格留下 3 戰場輪次我方加速地面（獨立地面層，友軍踏入獲得加速減耗，可與原生環境地形共存）。",
+          "mod": {
+            "leaveHasteTrail": 3
+          }
         },
         {
           "id": "sk_402_3_b4",
@@ -455,7 +528,7 @@
           "name": "固有先機",
           "desc": "本場戰鬥自身首次行動輪次施放本技能 AP -1（最低 1 AP）。",
           "mod": {
-            "apDelta": -1
+            "firstTurnApDiscount": 1
           }
         }
       ],
@@ -490,7 +563,9 @@
           "cost": 2,
           "name": "鐵壁孤城",
           "desc": "身後扇形改寫為以自身為中心半徑 1 環（周圍全部 6 格）之 360° 護衛，開啟期間自身獲得 《不動如山》（免疫擊退與拉拽）；代價為持續期間自身無法主動移動。",
-          "mod": {}
+          "mod": {
+            "ironFortress": true
+          }
         },
         {
           "id": "sk_402_4_b2",
@@ -508,15 +583,20 @@
           "cost": 1,
           "name": "背水一戰",
           "desc": "自身當前血量 <= 50% 時，承受轉移傷害時額外獲得 +15% 減傷（乘算疊加）。",
-          "mod": {}
+          "mod": {
+            "desperateGuard": true
+          }
         },
         {
           "id": "sk_402_4_b4",
-          "kind": "強化",
-          "cost": 1,
+          "kind": "質變",
+          "cost": 2,
           "name": "盾牆進軍",
-          "desc": "開啟期間自身主動移動結束時，身後被保護之友軍同步獲得「輕身」（下輪步數池 +2 點）。",
-          "mod": {}
+          "desc": "改為指定射程 4 格內 1 名友軍，無視阻攔直接跳躍至該友軍面向敵方側之身前 1 格，落地後立刻面向敵方展開【雄心重盾】（護盾＋身後 2 排 7 格扇形護衛）。",
+          "mod": {
+            "shieldWallLeap": true,
+            "rangeOverride": 4
+          }
         }
       ],
       "heal_base_mult": 0.14,
@@ -552,7 +632,13 @@
           "name": "地動山搖",
           "desc": "單體倍率微降、取消【暈眩】；改為重壓自身半徑 1 環（7 格），對全體敵人造成 CON 係數物傷＋【破甲】＋【失衡】，並將範圍內非 ∞ 格高度壓降 -1（最低 -3，脆弱平台耐久 -1）。",
           "mod": {
-            "armor_break_turns": 2
+            "multAdd": -0.22,
+            "stunOverride": 0,
+            "aoeRadiusOverride": 1,
+            "aoeCenterSelf": true,
+            "armor_break_turns": 2,
+            "staggerBonus": 100,
+            "quakeDepress": true
           }
         },
         {
@@ -561,7 +647,9 @@
           "cost": 1,
           "name": "殘忍處決",
           "desc": "本技能無法觸發暴擊，換取基礎傷害固定 +18%。",
-          "mod": {}
+          "mod": {
+            "noCritDmgBonus": 0.18
+          }
         },
         {
           "id": "sk_402_5_b3",
@@ -569,15 +657,18 @@
           "cost": 1,
           "name": "破盾重擊",
           "desc": "對護盾造成額外 +50% 破盾傷害。",
-          "mod": {}
+          "mod": {
+            "shieldBreakMult": 1.5
+          }
         }
       ],
-      "armor_break_turns": 2,
-      "stagger": 100,
       "fullDesc": "純粹吃 CON 係數之高倍率重壓物理傷害，並附加 【暈眩】 1 輪（物理軌控制快照標記 use_con_apply，取 max(有效 STR, 有效 CON)）。",
       "shortDesc": "純粹吃CON係數之高倍率重壓物理傷害，並附加【暈眩】1輪。",
       "category": "體術戰技",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "use_con_atk": true,
+      "use_con_apply": true,
+      "stun_turns": 1
     },
     {
       "id": "sk_403_1",
@@ -606,25 +697,28 @@
           "name": "淬毒飛刃",
           "desc": "基礎物攻微降為 0.75×，改為射程 4 格之直射投射物，直接遠程投擲疊加【中毒】3 層。",
           "mod": {
-            "poison_stacks": 2
+            "multAdd": -0.2,
+            "rangeOverride": 4
           }
         },
         {
           "id": "sk_403_1_b2",
           "kind": "強化",
           "cost": 1,
-          "name": "毒層上限提高",
-          "desc": "毒層上限提高",
-          "mod": {}
+          "name": "蛇咬",
+          "desc": "命中已中毒之敵人時，依本次造成傷害回復 25% 血量。",
+          "mod": {
+            "poisonLifestealPct": 0.25
+          }
         },
         {
           "id": "sk_403_1_b3",
           "kind": "強化",
           "cost": 1,
-          "name": "命中中毒目標回復 1 AP（每輪",
-          "desc": "命中中毒目標回復 1 AP（每輪限 1 次）",
+          "name": "毒蝕回氣",
+          "desc": "命中已中毒之目標時回復 +1 AP（每輪限 1 次）。",
           "mod": {
-            "poison_stacks": 2
+            "poisonHitApRefund": 1
           }
         }
       ],
@@ -678,7 +772,9 @@
           "cost": 1,
           "name": "全圖射程",
           "desc": "掛印記之射程改為無限（全圖可鎖定）。",
-          "mod": {}
+          "mod": {
+            "rangeOverride": 99
+          }
         },
         {
           "id": "sk_403_2_b3",
@@ -686,7 +782,9 @@
           "cost": 1,
           "name": "側襲穿甲",
           "desc": "觸發印記強化之【攻擊技能】自敵方側後／正後命中時，額外無視目標 20% 物防。",
-          "mod": {}
+          "mod": {
+            "stalkFlankPen": 0.2
+          }
         }
       ],
       "fullDesc": "對目標掛上「追殺印記」後冷卻 1 回合；冷卻完成後可 0 AP 二段觸發 【傳送】 至目標正背後 1 格（不計為位移事件，受【定身】／【重錨鎖區】封鎖；正背後被佔用則落至最近相鄰空位），並使自身下 1 次 【攻擊技能】（attack_skill，不含【普…",
@@ -720,7 +818,7 @@
           "name": "毒霧彈",
           "desc": "取消失誤命中干擾；改為於指定區域展開持續 2 戰場輪次之「劇毒煙霧」，區內敵方單位每戰場輪次自動疊加 2 層【中毒】。",
           "mod": {
-            "poison_stacks": 2
+            "poisonMistZone": true
           }
         },
         {
@@ -729,7 +827,9 @@
           "cost": 1,
           "name": "射程延伸",
           "desc": "有效射程 +1 格。",
-          "mod": {}
+          "mod": {
+            "rangeBonus": 1
+          }
         },
         {
           "id": "sk_403_3_b3",
@@ -742,7 +842,6 @@
           }
         }
       ],
-      "poison_stacks": 3,
       "arc": true,
       "fullDesc": "以高拋弧線投擲煙霧彈於指定區域展開煙霧，區內所有「需命中判定」的技能須額外骰失誤檢定，施放者免疫。",
       "shortDesc": "以高拋弧線投擲煙霧彈於指定區域展開煙霧。",
@@ -774,15 +873,19 @@
           "cost": 2,
           "name": "暗影伏殺",
           "desc": "潛行持續時間縮短為 1 輪，但於此潛行狀態下主動發動之破隱首擊，額外獲得 +35% 暴擊傷害 並附加【失衡（+100 軌距）】。",
-          "mod": {}
+          "mod": {
+            "stealthAmbush": true
+          }
         },
         {
           "id": "sk_403_4_b2",
           "kind": "強化",
           "cost": 1,
-          "name": "潛行期間移動步數池 +2 點（+",
-          "desc": "潛行期間移動步數池 +2 點（+1 格）",
-          "mod": {}
+          "name": "鬼影疾步",
+          "desc": "潛行期間移動步數池 +2 點（+1 格）。",
+          "mod": {
+            "stealthMoveBonus": 2
+          }
         },
         {
           "id": "sk_403_4_b3",
@@ -790,7 +893,9 @@
           "cost": 1,
           "name": "輕盈收招",
           "desc": "施放本技能後，本次行動後搖之 AP 懲罰減半（AP × 60）。",
-          "mod": {}
+          "mod": {
+            "lightRecovery": true
+          }
         }
       ],
       "self_only": true,
@@ -828,7 +933,9 @@
           "cost": 2,
           "name": "耗點超線性增幅",
           "desc": "每多消耗 1 點 AP，傷害倍率增幅逐步擴大（投入第 1 點、第 2 點、第 3 點以上時，單點 AP 帶來的倍率跳升幅度逐點擴大，越灌越痛）。",
-          "mod": {}
+          "mod": {
+            "xSuperLinearAp": true
+          }
         },
         {
           "id": "sk_403_5_b2",
@@ -836,21 +943,26 @@
           "cost": 1,
           "name": "擊殺潛行",
           "desc": "若【見血封喉】成功擊殺目標，施放者立刻進入【潛行】狀態（持續回合與破隱條件對齊潛行規則）。",
-          "mod": {}
+          "mod": {
+            "killStealth": 2
+          }
         },
         {
           "id": "sk_403_5_b3",
           "kind": "強化",
           "cost": 1,
           "name": "影退",
-          "desc": "消耗 >= 4 AP 擊後主動後撤 2 格。",
-          "mod": {}
+          "desc": "從目標正後方（1.5× 背刺角）命中時，重置本輪移動機會並額外獲得 2 點移動步數（+1 格再動脫身）。",
+          "mod": {
+            "rearShadowStep": true
+          }
         }
       ],
       "fullDesc": "1.85× 物攻 ＋ 低血量斬殺（不綁定基礎 X 耗點放大）。",
       "shortDesc": "1.85×物攻＋低血量斬殺。",
       "category": "武器戰技",
-      "weaponRuleLabel": "限近戰武器"
+      "weaponRuleLabel": "限近戰武器",
+      "execute_low_hp": true
     },
     {
       "id": "sk_404_1",
@@ -879,7 +991,7 @@
           "name": "雙重連發",
           "desc": "取消「射程 +1 與站樁增傷」；態勢期間自身發動單體遠程【普攻】時，自動額外連射 1 箭（第 2 箭造成 55% 傷害，標記 is_followup = True 不無限連鎖，每輪次限觸發 1 次）。",
           "mod": {
-            "multBonus": 0.15
+            "aimDoubleShot": true
           }
         },
         {
@@ -888,7 +1000,9 @@
           "cost": 1,
           "name": "輕盈收招",
           "desc": "施放本技能後，本次行動後搖之 AP 懲罰減半（AP × 60）。",
-          "mod": {}
+          "mod": {
+            "lightRecovery": true
+          }
         },
         {
           "id": "sk_404_1_b3",
@@ -896,7 +1010,9 @@
           "cost": 1,
           "name": "高地專精",
           "desc": "處於高打低（ΔH > 0）時，態勢期間投射物傷害額外 +15%。",
-          "mod": {}
+          "mod": {
+            "aimHighGroundBonus": 0.15
+          }
         }
       ],
       "self_only": true,
@@ -931,7 +1047,9 @@
           "cost": 2,
           "name": "集火信標",
           "desc": "取消二段追蹤箭雨；改為首段掛上「信號標記」後至自身下次輪次開始前，全隊所有我方單位對該目標發動之非近戰【普攻】或【技能】皆享射程 +1、無視中途單位阻擋，且傷害額外 +15%。",
-          "mod": {}
+          "mod": {
+            "flareFocusBeacon": true
+          }
         },
         {
           "id": "sk_404_2_b2",
@@ -939,7 +1057,9 @@
           "cost": 1,
           "name": "照明信號",
           "desc": "首段與二段箭雨命中區域內之所有【潛行（stealth）】敵方單位，強制立即解除其潛行（首段破隱後即可直接對該敵人掛上「信號標記」）。",
-          "mod": {}
+          "mod": {
+            "flareRevealStealth": true
+          }
         },
         {
           "id": "sk_404_2_b3",
@@ -947,7 +1067,9 @@
           "cost": 1,
           "name": "射程延伸",
           "desc": "有效射程 +1 格。",
-          "mod": {}
+          "mod": {
+            "rangeBonus": 1
+          }
         }
       ],
       "arc": true,
@@ -975,7 +1097,7 @@
       "cd": 2,
       "range": 6,
       "mult": 0,
-      "desc": "對目標施加「獵人印記」（持續 2 輪）；被標記者無視潛行／煙霧／隱匿狀態、全隊必定可見，並附加 【易傷（vulnerable｜承傷 +15%）】。",
+      "desc": "對目標施加「獵人印記」（持續 2 輪）；被標記者無視潛行／煙霧／隱匿狀態、全隊必定可見，並附加 【易傷（vulnerable｜承傷 +20%）】。",
       "branches": [
         {
           "id": "sk_404_3_b1",
@@ -983,7 +1105,9 @@
           "cost": 2,
           "name": "連環狩獵",
           "desc": "被標記者於印記持續期間陣亡時，印記自動無消耗跳轉至其半徑 3 環內血量百分比最低之另 1 名存活敵人並刷新為 2 輪，同時施法者回復 1 AP（每戰場輪次限觸發 1 次）。",
-          "mod": {}
+          "mod": {
+            "chainHunt": true
+          }
         },
         {
           "id": "sk_404_3_b2",
@@ -991,7 +1115,9 @@
           "cost": 1,
           "name": "王牌獵手",
           "desc": "團隊對被標記者的下 1 次 【攻擊技能（attack_skill）】 必定命中（無視閃避；不含【普攻】，避免被普攻誤耗）。",
-          "mod": {}
+          "mod": {
+            "aceHunterSureHit": true
+          }
         },
         {
           "id": "sk_404_3_b3",
@@ -999,7 +1125,9 @@
           "cost": 1,
           "name": "射程延伸",
           "desc": "有效射程 +1 格。",
-          "mod": {}
+          "mod": {
+            "rangeBonus": 1
+          }
         }
       ],
       "fullDesc": "對目標施加「獵人印記」（持續 2 輪）；被標記者無視潛行／煙霧／隱匿狀態、全隊必定可見，並附加 【易傷（vulnerable｜承傷 +15%）】。",
@@ -1032,26 +1160,31 @@
           "cost": 2,
           "name": "蓄勢急襲",
           "desc": "下輪開始成功結算新鮮 AP 時（未被強制位移），額外獲得當輪首次【技能】（攻擊技能或進攻法術）必定暴擊，且當輪移動步數池 +2 點。",
-          "mod": {}
+          "mod": {
+            "storeApCritRush": true
+          }
         },
         {
           "id": "sk_404_4_b2",
           "kind": "強化",
           "cost": 1,
-          "name": "成功時額外 +1 AP",
-          "desc": "成功時額外 +1 AP",
-          "mod": {}
+          "name": "蓄勢盈滿",
+          "desc": "下輪成功結算新鮮 AP 時，額外多獲得 +1 AP。",
+          "mod": {
+            "storeApExtra": 1
+          }
         },
         {
           "id": "sk_404_4_b3",
           "kind": "強化",
           "cost": 1,
-          "name": "遭強制位移仍保底返還一半 AP",
-          "desc": "遭強制位移仍保底返還一半 AP",
-          "mod": {}
+          "name": "穩如泰山",
+          "desc": "蓄存期間遭強制位移打斷時，仍保底返還一半 AP。",
+          "mod": {
+            "storeApHalfKeep": true
+          }
         }
       ],
-      "guaranteed_crit_stealth_or_rear": true,
       "fullDesc": "支付身上所有 AP 並結束行動；下輪開始若未被強制位移，獲得等量新鮮 AP。",
       "shortDesc": "支付身上所有AP並結束行動。",
       "self_only": true,
@@ -1085,29 +1218,32 @@
           "name": "貫穿狙殺",
           "desc": "基礎倍率微調為 1.35×（仍吃 X 技能全耗 AP 放大），改為沿直射彈道貫穿路徑上所有敵方單位（遇 ∞ 實心牆停止），全數無視閃避並附加 2 輪 【破甲】。",
           "mod": {
-            "armor_break_turns": 2
+            "multAdd": -0.2,
+            "armor_break_turns": 2,
+            "snipePierceLine": true
           }
         },
         {
           "id": "sk_404_5_b2",
           "kind": "強化",
           "cost": 1,
-          "name": "囤 AP 放大暴傷",
-          "desc": "囤 AP 放大暴傷",
+          "name": "蓄能暴傷",
+          "desc": "每多投入 1 點額外 AP，本次狙擊暴擊傷害 +15%（上限 +60%）。",
           "mod": {
-            "multBonus": 0.1
+            "snipeExtraApCritDmg": 15
           }
         },
         {
           "id": "sk_404_5_b3",
           "kind": "強化",
           "cost": 1,
-          "name": "擊殺退還部分 AP",
-          "desc": "擊殺退還部分 AP",
-          "mod": {}
+          "name": "獵殺回氣",
+          "desc": "擊殺目標時退還本次消耗 AP 的一半（至少 1 AP）。",
+          "mod": {
+            "snipeKillRefundAp": true
+          }
         }
       ],
-      "armor_break_turns": 2,
       "direct": true,
       "fullDesc": "1.55× 物攻 ＋ 無視閃避（X 技能全耗 AP 放大倍率）。",
       "shortDesc": "1.55×物攻＋無視閃避。",
@@ -1127,10 +1263,10 @@
       "kind": "offensive_spell",
       "ap": 1,
       "mp": 10,
-      "cd": 0,
+      "cd": 1,
       "range": 5,
-      "mult": 0.68,
-      "desc": "0.68× 魔攻（無屬性純奧術，可 0 CD 連發）。",
+      "mult": 0.85,
+      "desc": "0.85× 魔攻（無屬性純奧術）＋ 2 輪【破魔】（魔防 -25%）。",
       "branches": [
         {
           "id": "sk_405_1_b1",
@@ -1138,7 +1274,13 @@
           "cost": 2,
           "name": "奧術爆裂",
           "desc": "消耗提升為 2 AP / 14 MP / CD 2，改為對目標半徑 1 環（7 格）造成 1.45× 魔攻範圍奧術傷害。",
-          "mod": {}
+          "mod": {
+            "apOverride": 2,
+            "mpOverride": 14,
+            "cdOverride": 2,
+            "multOverride": 1.45,
+            "aoeRadiusOverride": 1
+          }
         },
         {
           "id": "sk_405_1_b2",
@@ -1154,15 +1296,18 @@
           "id": "sk_405_1_b3",
           "kind": "強化",
           "cost": 1,
-          "name": "身處法陣內免 MP",
-          "desc": "身處法陣內免 MP",
-          "mod": {}
+          "name": "法陣免耗",
+          "desc": "施法者身處我方法陣內時，施放本技能免除 MP 消耗。",
+          "mod": {
+            "freeMpInZone": true
+          }
         }
       ],
-      "fullDesc": "0.68× 魔攻（無屬性純奧術，可 0 CD 連發）。",
-      "shortDesc": "0.68× 魔攻（無屬性純奧術，可 0 CD 連發）。",
+      "fullDesc": "0.85× 魔攻（無屬性純奧術）＋ 2 輪【破魔】（魔防 -25%）。",
+      "shortDesc": "0.85× 魔攻（無屬性純奧術）＋ 2 輪【破魔】（魔防 -25%）。",
       "category": "傷害法術",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "mag_def_break_turns": 2
     },
     {
       "id": "sk_405_2",
@@ -1178,7 +1323,7 @@
       "ap": 2,
       "mp": 12,
       "cd": 3,
-      "range": 4,
+      "range": 0,
       "mult": 0,
       "desc": "耗 2 AP，下兩輪各額外 +2 AP。",
       "branches": [
@@ -1186,17 +1331,21 @@
           "id": "sk_405_2_b1",
           "kind": "質變",
           "cost": 2,
-          "name": "改為下輪直接給予 +4 AP",
-          "desc": "改為下輪直接給予 +4 AP",
-          "mod": {}
+          "name": "凝神爆發",
+          "desc": "改為下 1 輪開局直接給予 +4 AP（濃縮單輪爆發）。",
+          "mod": {
+            "meditateBurst4Ap": true
+          }
         },
         {
           "id": "sk_405_2_b2",
           "kind": "強化",
           "cost": 1,
-          "name": "輪次開始身處法陣內持續額外 +1",
-          "desc": "輪次開始身處法陣內持續額外 +1 AP",
-          "mod": {}
+          "name": "陣域冥想",
+          "desc": "冥想結算當輪開局若身處我方法陣內，額外再 +1 AP。",
+          "mod": {
+            "meditateZoneBonusAp": 1
+          }
         },
         {
           "id": "sk_405_2_b3",
@@ -1204,7 +1353,9 @@
           "cost": 1,
           "name": "輕盈收招",
           "desc": "施放本技能後，本次行動後搖之 AP 懲罰減半（AP × 60）。",
-          "mod": {}
+          "mod": {
+            "lightRecovery": true
+          }
         }
       ],
       "fullDesc": "耗 2 AP，下兩輪各額外 +2 AP。",
@@ -1237,30 +1388,36 @@
           "cost": 2,
           "name": "奧術逆轉陣",
           "desc": "改為鋪設於敵方腳下之干擾法陣：陣內所有敵方單位承受之魔法傷害 +20% 且雙防 -15%。",
-          "mod": {}
+          "mod": {
+            "arcaneReverseZone": true
+          }
         },
         {
           "id": "sk_405_3_b2",
           "kind": "強化",
           "cost": 1,
-          "name": "陣內減免 MP 消耗",
-          "desc": "陣內減免 MP 消耗",
-          "mod": {}
+          "name": "聚魔省流",
+          "desc": "友軍身處該法陣內施放法術時，MP 消耗 -30%。",
+          "mod": {
+            "zoneMpDiscount": 0.3
+          }
         },
         {
           "id": "sk_405_3_b3",
           "kind": "強化",
           "cost": 1,
-          "name": "擴大法陣格數",
-          "desc": "擴大法陣格數",
-          "mod": {}
+          "name": "廣域法陣",
+          "desc": "法陣覆蓋半徑由 1 環（7 格）擴大為 2 環（19 格）。",
+          "mod": {
+            "zoneRadiusBonus": 1
+          }
         }
       ],
       "fullDesc": "展開法陣，站範圍內提升魔法傷害。",
       "shortDesc": "展開法陣，站範圍內提升魔法傷害。",
       "category": "輔助法術",
       "weaponRuleLabel": "不限武器",
-      "self_only": true
+      "self_only": false
     },
     {
       "id": "sk_405_4",
@@ -1277,26 +1434,28 @@
       "mp": 10,
       "cd": 3,
       "range": 4,
-      "mult": 1.33,
+      "mult": 0,
       "desc": "製造障礙物（敵方不可打碎、僅己方可擊碎，附回合 2–3 與上限 3 格安全閥；BOSS 可撞碎跨越）。",
       "branches": [
         {
           "id": "sk_405_4_b1",
           "kind": "質變",
           "cost": 2,
-          "name": "己方擊碎時觸發半徑 1 環（7",
-          "desc": "己方擊碎時觸發半徑 1 環（7 格）爆炸破甲",
+          "name": "晶爆破甲",
+          "desc": "結晶壁壘碎裂／到期時，對周圍半徑 1 環（7 格）敵軍造成 0.9× 魔攻爆炸並附加 2 輪【破甲】。",
           "mod": {
-            "armor_break_turns": 2
+            "crystalExplodeBreak": true
           }
         },
         {
           "id": "sk_405_4_b2",
           "kind": "強化",
           "cost": 1,
-          "name": "周圍相鄰 1 格具護盾掩體效果",
-          "desc": "周圍相鄰 1 格具護盾掩體效果",
-          "mod": {}
+          "name": "結晶掩體",
+          "desc": "我方單位緊貼結晶壁壘周圍 1 格內獲得 -15% 受擊減傷。",
+          "mod": {
+            "crystalCoverDr": 0.15
+          }
         },
         {
           "id": "sk_405_4_b3",
@@ -1304,15 +1463,17 @@
           "cost": 1,
           "name": "節能施法",
           "desc": "魔力消耗 -25%（無條件捨去）。",
-          "mod": {}
+          "mod": {
+            "mpDelta": -3
+          }
         }
       ],
-      "armor_break_turns": 2,
-      "shield_max_hp_pct": 0.16,
       "fullDesc": "製造障礙物（敵方不可打碎、僅己方可擊碎，附回合 2–3 與上限 3 格安全閥；BOSS 可撞碎跨越）。",
       "shortDesc": "製造障礙物。",
       "category": "輔助法術",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "self_only": false,
+      "non_damage": true
     },
     {
       "id": "sk_405_5",
@@ -1330,15 +1491,18 @@
       "cd": 4,
       "range": 6,
       "mult": 1.9,
-      "desc": "1.9× 無屬性奧術魔攻 ＋ 範圍暈眩（X 技能全耗 AP 放大倍率）。",
+      "desc": "指定射程 6 格內任一地點，引爆周圍半徑 1 環（7 格）1.9× 無屬性奧術魔攻 ＋ 範圍【暈眩】1 輪（X 技能全耗剩餘 AP，每多 1 AP 倍率 +30%）。",
       "branches": [
         {
           "id": "sk_405_5_b1",
           "kind": "質變",
           "cost": 2,
-          "name": "耗全 AP 疊加奧術衝擊段數",
-          "desc": "耗全 AP 疊加奧術衝擊段數",
-          "mod": {}
+          "name": "多段裂隙衝擊",
+          "desc": "改為依消耗 AP 數連續降下多段範圍衝擊（基礎 2 段 0.85×，每多耗 1 AP 額外 +1 段 0.65×，克制護盾）。",
+          "mod": {
+            "stormMultiPulse": true,
+            "multOverride": 0.85
+          }
         },
         {
           "id": "sk_405_5_b2",
@@ -1346,7 +1510,9 @@
           "cost": 1,
           "name": "快速準備",
           "desc": "詠唱起跑軌距 -100（350 ➔ 250）。",
-          "mod": {}
+          "mod": {
+            "castTrackDelta": -100
+          }
         },
         {
           "id": "sk_405_5_b3",
@@ -1354,14 +1520,19 @@
           "cost": 1,
           "name": "穩固心神",
           "desc": "詠唱期間承受一般受擊之退條量由 +80 減半為 +40。",
-          "mod": {}
+          "mod": {
+            "steadyCastPushback": true
+          }
         }
       ],
       "casting_track": 350,
       "fullDesc": "1.9× 無屬性奧術魔攻 ＋ 範圍暈眩（X 技能全耗 AP 放大倍率）。",
       "shortDesc": "1.9×無屬性奧術魔攻＋範圍暈眩。",
       "category": "傷害法術",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "aoe_radius": 1,
+      "stun_turns": 1,
+      "ground_target_aoe": true
     },
     {
       "id": "sk_406_1",
@@ -1387,23 +1558,29 @@
           "cost": 2,
           "name": "生命綻放",
           "desc": "取消立即治療；改為賦予目標持續 3 輪之「綻放」【增益】，每當目標輪次開始回復 0.45× HP，且受敵方直接傷害時額外觸發 1 次微量即時回血（每輪限 1 次）。",
-          "mod": {}
+          "mod": {
+            "lifeBloom": true
+          }
         },
         {
           "id": "sk_406_1_b2",
           "kind": "強化",
           "cost": 1,
-          "name": "治療溢出轉護盾",
-          "desc": "治療溢出轉護盾",
-          "mod": {}
+          "name": "溢光成盾",
+          "desc": "溢出治療量的 50% 轉化為目標護盾。",
+          "mod": {
+            "overhealToShieldPct": 0.5
+          }
         },
         {
           "id": "sk_406_1_b3",
           "kind": "強化",
           "cost": 1,
-          "name": "附加短暫異常免疫",
-          "desc": "附加短暫異常免疫",
-          "mod": {}
+          "name": "聖光淨護",
+          "desc": "賦予目標 1 輪異常免疫（抵擋流血／中毒／點燃／結霜）。",
+          "mod": {
+            "grantAilmentImmune": 1
+          }
         },
         {
           "id": "sk_406_1_b4",
@@ -1411,7 +1588,10 @@
           "cost": 1,
           "name": "聖光審判",
           "desc": "治療係數小幅下降至 0.75×，擴充為可對敵方單位施放，造成吃 CHA 係數之神聖魔法傷害並附加 1 輪【易傷】。",
-          "mod": {}
+          "mod": {
+            "holyJudgment": true,
+            "multAdd": -0.15
+          }
         }
       ],
       "heal_base_mult": 0.11,
@@ -1444,15 +1624,19 @@
           "cost": 2,
           "name": "神聖過載",
           "desc": "賦予持續 2 輪之「過載聖盾」；一旦該護盾遭敵方擊破歸零，立即對目標半徑 1 環（7 格）內所有敵人爆出神聖衝擊波（造成原護盾上限 50% 之魔傷＋全體【失衡 +100】）。",
-          "mod": {}
+          "mod": {
+            "holyOverloadShield": true
+          }
         },
         {
           "id": "sk_406_2_b2",
           "kind": "強化",
           "cost": 1,
-          "name": "護盾期間附加反傷",
-          "desc": "護盾期間附加反傷",
-          "mod": {}
+          "name": "荊棘聖盾",
+          "desc": "持盾期間承受直接攻擊時，反彈 15% 原始傷害給攻擊者。",
+          "mod": {
+            "shieldReflectPct": 0.15
+          }
         },
         {
           "id": "sk_406_2_b3",
@@ -1461,7 +1645,7 @@
           "name": "急救強化",
           "desc": "對當前血量 <= 40% 之友軍施放時，護盾量 +25%。",
           "mod": {
-            "shieldBonus": 0.04
+            "lowHpEmergencyBonus": 0.25
           }
         },
         {
@@ -1470,7 +1654,10 @@
           "cost": 1,
           "name": "聖盾結界",
           "desc": "改為對指定格半徑 1 環（7 格）內所有我方單位同步賦予 0.6× 護盾。",
-          "mod": {}
+          "mod": {
+            "shieldAoERadius": 1,
+            "shieldAoERatio": 0.6
+          }
         }
       ],
       "shield_max_hp_pct": 0.14,
@@ -1501,17 +1688,21 @@
           "id": "sk_406_3_b1",
           "kind": "質變",
           "cost": 2,
-          "name": "改為同時給予 2 名隊友各 +1",
-          "desc": "改為同時給予 2 名隊友各 +1 AP",
-          "mod": {}
+          "name": "雙重授能",
+          "desc": "改為同時給予目標及最近另 1 名友軍各 +1 AP。",
+          "mod": {
+            "dualEmpower": true
+          }
         },
         {
           "id": "sk_406_3_b2",
           "kind": "強化",
           "cost": 1,
-          "name": "目標技能冷卻額外 -1 輪",
-          "desc": "目標技能冷卻額外 -1 輪",
-          "mod": {}
+          "name": "急速冷卻",
+          "desc": "目標所有冷卻中之技能冷卻額外 -1 輪。",
+          "mod": {
+            "empowerCdReduce": 1
+          }
         },
         {
           "id": "sk_406_3_b3",
@@ -1519,14 +1710,16 @@
           "cost": 1,
           "name": "節能施法",
           "desc": "魔力消耗 -25%（無條件捨去）。",
-          "mod": {}
+          "mod": {
+            "mpDelta": -3
+          }
         }
       ],
-      "pull_ctb": 150,
       "fullDesc": "給予指定隊友額外 AP 來源。",
       "shortDesc": "給予指定隊友額外AP來源。",
       "category": "輔助法術",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "grant_ap": 2
     },
     {
       "id": "sk_406_4",
@@ -1552,7 +1745,9 @@
           "cost": 2,
           "name": "雙向 AP 共鳴",
           "desc": "任一方獲額外 AP 時，另一方同步獲得（每輪上限 2）。",
-          "mod": {}
+          "mod": {
+            "linkApResonance": true
+          }
         },
         {
           "id": "sk_406_4_b2",
@@ -1560,7 +1755,9 @@
           "cost": 2,
           "name": "雙向拉條共享",
           "desc": "A 獲得之 CTB 拉條量同步分出 30% 推進給 B，B 獲得之拉條亦同步分出 30% 給 A（單層傳導、標記 is_linked = True 不二次回傳）。",
-          "mod": {}
+          "mod": {
+            "linkCtbShare": 0.3
+          }
         },
         {
           "id": "sk_406_4_b3",
@@ -1568,7 +1765,9 @@
           "cost": 2,
           "name": "遠距牽絆",
           "desc": "取消最大維持距離限制，兩人六邊形 3D 距離（D_3D）越遠效果越強。",
-          "mod": {}
+          "mod": {
+            "linkLongRange": true
+          }
         },
         {
           "id": "sk_406_4_b4",
@@ -1577,7 +1776,7 @@
           "name": "強化共享",
           "desc": "提高傷害分攤與治療共享比例 +15%。",
           "mod": {
-            "multBonus": 0.1
+            "linkShareBonus": 0.15
           }
         },
         {
@@ -1586,14 +1785,16 @@
           "cost": 1,
           "name": "靈魂增傷",
           "desc": "連結期間同步提升雙方造成傷害。",
-          "mod": {}
+          "mod": {
+            "linkDmgBonus": 0.1
+          }
         }
       ],
-      "shield_max_hp_pct": 0.15,
       "fullDesc": "每輪扣 1 AP 維持；目標減傷＋轉移部分傷害給施放者＋雙方共享部分治療（轉移事件皆標記 is_linked = True）。",
       "shortDesc": "每輪扣1AP維持。",
       "category": "輔助法術",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "soul_link": true
     },
     {
       "id": "sk_406_5",
@@ -1617,9 +1818,12 @@
           "id": "sk_406_5_b1",
           "kind": "質變",
           "cost": 2,
-          "name": "耗全 AP 放大群補倍率",
-          "desc": "耗全 AP 放大群補倍率",
-          "mod": {}
+          "name": "聖光洪流",
+          "desc": "消耗全額剩餘 AP 時每多 1 點額外 +40% 治療量，且擴大為半徑 2 環群補。",
+          "mod": {
+            "prayerSuperAoe": true,
+            "aoeRadiusOverride": 2
+          }
         },
         {
           "id": "sk_406_5_b2",
@@ -1627,7 +1831,9 @@
           "cost": 1,
           "name": "急救強化",
           "desc": "對當前血量 <= 40% 之友軍施放時，治療量 +25%。",
-          "mod": {}
+          "mod": {
+            "lowHpEmergencyBonus": 0.25
+          }
         },
         {
           "id": "sk_406_5_b3",
@@ -1635,7 +1841,9 @@
           "cost": 1,
           "name": "節能施法",
           "desc": "魔力消耗 -25%（無條件捨去）。",
-          "mod": {}
+          "mod": {
+            "mpDelta": -5
+          }
         }
       ],
       "heal_base_mult": 0.14,
@@ -1674,7 +1882,9 @@
           "name": "串燒拖行",
           "desc": "移除【擊退】，大幅降低箭矢基礎直傷，改為穿透單位不消失，沿直線逐格飛行至最大射程或撞牆為止；每推進 1 格將命中敵人加入串燒清單並同步逐格【拉拽】1 格（清單上帶【流血】者每格各觸發 1 次流血傷）；撞牆或不可通行障礙時整串結算撞牆傷＋【失",
           "mod": {
-            "bleed_turns": 3
+            "knockbackOverride": 0,
+            "multOverride": 0.65,
+            "skewerDrag": true
           }
         },
         {
@@ -1683,7 +1893,10 @@
           "cost": 2,
           "name": "穿心",
           "desc": "移除【擊退】，命中首個目標後攜帶其沿直線進行常規【拉拽】（位移計數算 1 次）；撞牆／障礙時停於前一格並施加【定身（physical_root｜實體束縛）】2 回合；撞擊其他單位時雙方緊鄰停下並同時獲得【定身（physical_root）】",
-          "mod": {}
+          "mod": {
+            "knockbackOverride": 0,
+            "impalePin": true
+          }
         },
         {
           "id": "sk_407_1_b3",
@@ -1691,7 +1904,10 @@
           "cost": 2,
           "name": "重錨鎖區",
           "desc": "移除【擊退】，改為以命中格 (q, r, s) 為中心劃定半徑 1 環（7 格）封鎖區（持續 2 輪），期間目標無法以任何方式（含步行、位移、傳送、鉤索）離開該封鎖區，外部強制位移最多推拉至邊界停下。",
-          "mod": {}
+          "mod": {
+            "knockbackOverride": 0,
+            "anchorLockZone": 2
+          }
         },
         {
           "id": "sk_407_1_b4",
@@ -1700,7 +1916,8 @@
           "name": "重弩穿甲",
           "desc": "無視目標一定比例物理防禦，對護盾造成額外傷害。",
           "mod": {
-            "multBonus": 0.1
+            "physPenPct": 0.2,
+            "shieldBreakMult": 1.35
           }
         },
         {
@@ -1719,16 +1936,18 @@
           "cost": 1,
           "name": "重矢餘震",
           "desc": "撞牆／撞人觸發之【失衡】退條量額外 +80 CTB。",
-          "mod": {}
+          "mod": {
+            "collisionStaggerBonus": 80
+          }
         }
       ],
-      "knockback": 1,
+      "knockback": 2,
       "stagger": 100,
-      "bleed_turns": 3,
       "fullDesc": "沿直線射出重弩矢，命中首個單位後箭矢消失，造成基礎物理傷害，並將目標沿射擊方向【擊退】2 格（撞牆／撞人觸發 STR／CON 係數碰撞傷與【失衡】；命中可動物件則將其擊飛砸人）。",
       "shortDesc": "沿直線射出重弩矢，命中首個單位後箭矢消失，造成基礎物理傷害。",
       "category": "遠程戰技",
-      "weaponRuleLabel": "限戰弓／重弩"
+      "weaponRuleLabel": "限戰弓／重弩",
+      "direct": true
     },
     {
       "id": "sk_407_2",
@@ -1757,7 +1976,9 @@
           "cost": 2,
           "name": "高拋破陣",
           "desc": "彈道改為曲射／拋物線彈道（arc_projectile），無視路徑中途 +1 / +2 平台與前排單位，直接點名破除後排護盾與態勢。",
-          "mod": {}
+          "mod": {
+            "arcOverride": true
+          }
         },
         {
           "id": "sk_407_2_b2",
@@ -1766,7 +1987,7 @@
           "name": "破盾裂傷",
           "desc": "擊碎目標護盾或成功【破勢】時，額外對目標施加 【流血】。",
           "mod": {
-            "bleed_turns": 3
+            "breakBleedTurns": 3
           }
         },
         {
@@ -1775,14 +1996,18 @@
           "cost": 1,
           "name": "高地專精",
           "desc": "處於高打低（ΔH > 0）時，本次傷害額外 +15%。",
-          "mod": {}
+          "mod": {
+            "highGroundDmgBonus": 0.15
+          }
         }
       ],
       "direct": true,
       "fullDesc": "沿直線射出重型穿甲箭，無視目標一定比例物理防禦（STR 越高穿甲越高）；對護盾造成高額破盾傷害，附加 2 輪 【碎盾（shield_break）】，並觸發 【破勢】——優先強制解除目標身上所有現行 【態勢（stance）】（包含《堅守》、【雄心重盾】、【…",
       "shortDesc": "沿直線射出重型穿甲箭，無視目標一定比例物理防禦。",
       "category": "遠程戰技",
-      "weaponRuleLabel": "限戰弓／重弩"
+      "weaponRuleLabel": "限戰弓／重弩",
+      "stance_break": true,
+      "shield_break_turns": 2
     },
     {
       "id": "sk_407_3",
@@ -1811,7 +2036,9 @@
           "cost": 2,
           "name": "穩固重座",
           "desc": "每持續維持砲台態勢 1 輪（未收架），自身遠程傷害額外 +10%（最多疊加 3 層＝+30%）。",
-          "mod": {}
+          "mod": {
+            "turretRampDmg": true
+          }
         },
         {
           "id": "sk_407_3_b2",
@@ -1820,7 +2047,7 @@
           "name": "固有先機",
           "desc": "本場戰鬥自身首次行動輪次施放本技能 AP -1（最低 1 AP）。",
           "mod": {
-            "apDelta": -1
+            "firstTurnApDiscount": 1
           }
         },
         {
@@ -1829,11 +2056,12 @@
           "cost": 1,
           "name": "強力推擠",
           "desc": "砲台態勢期間附帶之【擊退】距離由 1 格提升至 2 格。",
-          "mod": {}
+          "mod": {
+            "turretKbBonus": 1
+          }
         }
       ],
       "direct": true,
-      "purify": true,
       "self_only": true,
       "fullDesc": "釘地架設：將重弩釘入地面進入砲台態勢；期間自身無法移動或執行主動位移，同時免疫一切外部【擊退】與【拉拽】（腳下脆弱平台坍塌時仍隨地形墜落並解除態勢）。 重砲壓制：態勢期間，自身遠程【普攻】與所有直射彈道技能有效射程 +1 格、無視目標 30% 物理防禦，…",
       "shortDesc": "將重弩釘入地面進入砲台態勢。",
@@ -1868,7 +2096,9 @@
           "name": "攻城轟炸",
           "desc": "以中心 Cube Lerp 直線路徑加上沿途每格左右兩側相鄰格（去重）形成等寬 3 格之毀滅衝擊波走廊（同時震塌走廊內之所有脆弱平台），並將沿途所有地面犁出「碎裂地面」，對全體受擊敵人額外施加 【流血】 與 【失衡】。",
           "mod": {
-            "bleed_turns": 3
+            "siegeCorridor": true,
+            "bleed_turns": 3,
+            "staggerBonus": 100
           }
         },
         {
@@ -1877,7 +2107,9 @@
           "cost": 1,
           "name": "巨人殺手",
           "desc": "對「最大 HP 高於施法者」或帶有「大型／BOSS」標籤之目標，本次射擊額外造成 +40% 物理傷害，且無視目標物理防禦之比例翻倍。",
-          "mod": {}
+          "mod": {
+            "giantSlayer": true
+          }
         },
         {
           "id": "sk_407_4_b3",
@@ -1885,7 +2117,9 @@
           "cost": 1,
           "name": "快速準備",
           "desc": "蓄力起跑軌距 -100（750 ➔ 650）。",
-          "mod": {}
+          "mod": {
+            "castTrackDelta": -100
+          }
         }
       ],
       "direct": true,
@@ -1893,7 +2127,8 @@
       "shortDesc": "指定射程內1處目標座標鎖定射擊向量，強制結束本輪並進入中蓄力（750軌距起跑。",
       "casting_track": 750,
       "category": "遠程戰技",
-      "weaponRuleLabel": "限戰弓／重弩"
+      "weaponRuleLabel": "限戰弓／重弩",
+      "dragon_pierce": true
     },
     {
       "id": "sk_408_1",
@@ -1920,7 +2155,9 @@
           "cost": 2,
           "name": "熔血化盾",
           "desc": "施放時額外消耗自身 15%–20% max_hp（須滿足 cur_hp > 應付血量 防 1 血白嫖），將扣除血量按 1.6×–2.0× 追加疊加至本護盾值。",
-          "mod": {}
+          "mod": {
+            "bloodToShield": true
+          }
         },
         {
           "id": "sk_408_1_b2",
@@ -1928,7 +2165,9 @@
           "cost": 1,
           "name": "晶殼爆裂",
           "desc": "此護盾因承受敵方傷害而歸零擊破瞬間，對自身半徑 1 環（7 格）內所有敵方單位造成地系魔法爆炸傷害（造成原護盾上限 50% 之魔法傷害；自然到期消散或遭【驅散】移除時不觸發）。",
-          "mod": {}
+          "mod": {
+            "crystalShellBurst": true
+          }
         },
         {
           "id": "sk_408_1_b3",
@@ -1936,7 +2175,9 @@
           "cost": 1,
           "name": "節能施法",
           "desc": "魔力消耗 -25%（無條件捨去）。",
-          "mod": {}
+          "mod": {
+            "mpDelta": -3
+          }
         }
       ],
       "shield_max_hp_pct": 0.14,
@@ -1971,7 +2212,12 @@
           "cost": 2,
           "name": "雙星連墜",
           "desc": "範圍縮減為指定中心單格，但連續砸落 2 顆高密度隕星——直接將該格高度壓降 -2（最低 -3），造成高倍率單體魔傷＋雙重塌陷【失衡（+200 軌距）】。",
-          "mod": {}
+          "mod": {
+            "twinMeteor": true,
+            "aoeRadiusOverride": 0,
+            "multOverride": 1.05,
+            "staggerBonus": 100
+          }
         },
         {
           "id": "sk_408_2_b2",
@@ -1979,7 +2225,9 @@
           "cost": 1,
           "name": "快速準備",
           "desc": "詠唱起跑軌距 -100（350 ➔ 250）。",
-          "mod": {}
+          "mod": {
+            "castTrackDelta": -100
+          }
         },
         {
           "id": "sk_408_2_b3",
@@ -1987,7 +2235,9 @@
           "cost": 1,
           "name": "重震失衡",
           "desc": "塌陷震盪造成之【失衡】退條量由 +100 提升至 +150 軌距。",
-          "mod": {}
+          "mod": {
+            "staggerBonus": 50
+          }
         }
       ],
       "stagger": 100,
@@ -1996,7 +2246,9 @@
       "fullDesc": "詠唱完成後召喚巨岩隕星砸落指定半徑 1 環（7 格）區域，對範圍內單位造成中等地／火系魔法傷害（吃 MAG 係數）。 地形壓陷：範圍內所有非 ∞ 實心牆之格子，高度強制 -1（可多次疊加轟擊，最低壓至 -3 硬底）。",
       "shortDesc": "詠唱完成後召喚巨岩隕星砸落指定半徑1環（7格）區域。",
       "category": "傷害法術",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "ground_target_aoe": true,
+      "meteor_depress": true
     },
     {
       "id": "sk_408_3",
@@ -2023,7 +2275,9 @@
           "cost": 2,
           "name": "地脈汲取",
           "desc": "目標處於本技能【定身】期間，與目標建立 【連結（link）】；每當目標個人輪次開始時，吸取其當前 3% 的 HP 與 MP（各項保底 1 點，不超上限），並竊取其六維基礎素質各 2 點轉嫁給施法者（以具 pair_id 之永久型【詛咒】／【",
-          "mod": {}
+          "mod": {
+            "earthDrainLink": true
+          }
         },
         {
           "id": "sk_408_3_b2",
@@ -2031,7 +2285,9 @@
           "cost": 1,
           "name": "射程延伸",
           "desc": "有效射程 +1 格。",
-          "mod": {}
+          "mod": {
+            "rangeBonus": 1
+          }
         },
         {
           "id": "sk_408_3_b3",
@@ -2039,7 +2295,9 @@
           "cost": 1,
           "name": "節能施法",
           "desc": "魔力消耗 -25%（無條件捨去）。",
-          "mod": {}
+          "mod": {
+            "mpDelta": -4
+          }
         }
       ],
       "fullDesc": "指定射程內 1 名敵人，從其腳下伸出地岩巨手，造成魔法傷害並施加 【定身】2 回合（可吃《陣地精通》延長至 3 回合）。 巨手視為綁定於該格之可破壞束縛物（1 點耐久，承受任意 1 次傷害即碎裂，【定身】立即提前解除）。",
@@ -2080,7 +2338,9 @@
           "cost": 1,
           "name": "陣地延續",
           "desc": "單向向量地持續戰場輪次 +1。",
-          "mod": {}
+          "mod": {
+            "vectorTrailExtend": 1
+          }
         },
         {
           "id": "sk_408_4_b3",
@@ -2088,16 +2348,17 @@
           "cost": 1,
           "name": "節能施法",
           "desc": "魔力消耗 -25%（無條件捨去）。",
-          "mod": {}
+          "mod": {
+            "mpDelta": -5
+          }
         }
       ],
-      "purify": true,
       "casting_track": 350,
-      "aoe_radius": 1,
       "fullDesc": "直線魔導轟擊：沿選定之六向（6 方向之一）筆直直線射出地脈衝擊，對路徑上所有敵人造成高額魔法傷害。 地形強制歸零：路徑上所有可更改高度之地形（含 +1 / +2 高台、人造岩台與 -1 / -2 / -3 窪地／深坑）高度一律強制改為 0（基準平地）（∞…",
       "shortDesc": "沿選定之六向筆直直線射出地脈衝擊，對路徑上所有敵人造成高額魔法傷害。",
       "category": "傷害法術",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "ground_target_aoe": true
     },
     {
       "id": "sk_409_1",
@@ -2124,7 +2385,10 @@
           "cost": 2,
           "name": "群體淨化",
           "desc": "改為半徑 1 環（7 格）小範圍淨化。",
-          "mod": {}
+          "mod": {
+            "aoeRadiusOverride": 1,
+            "purifyAoE": true
+          }
         },
         {
           "id": "sk_409_1_b2",
@@ -2132,7 +2396,9 @@
           "cost": 1,
           "name": "潔淨激勵",
           "desc": "成功解除異常或驅散詛咒時，目標回復 1 AP。",
-          "mod": {}
+          "mod": {
+            "purifyApRefund": 1
+          }
         },
         {
           "id": "sk_409_1_b3",
@@ -2140,7 +2406,9 @@
           "cost": 1,
           "name": "射程延伸",
           "desc": "有效射程 +1 格。",
-          "mod": {}
+          "mod": {
+            "rangeBonus": 1
+          }
         }
       ],
       "purify": true,
@@ -2175,15 +2443,21 @@
           "cost": 2,
           "name": "廣域庇護",
           "desc": "範圍擴大為半徑 2 環（19 格），護盾係數略降。",
-          "mod": {}
+          "mod": {
+            "aoeRadiusOverride": 2,
+            "zoneRadiusBonus": 1,
+            "shieldBonus": -0.04
+          }
         },
         {
           "id": "sk_409_2_b2",
           "kind": "強化",
           "cost": 1,
           "name": "堅守回氣",
-          "desc": "陣內友軍觸發《堅守》或物理格擋時回復 1 AP（每輪限 1 次）。",
-          "mod": {}
+          "desc": "施法者自身身處庇護法陣內，觸發《堅守》攔截或物理格擋時回復 +1 AP（每輪限 1 次）。",
+          "mod": {
+            "sanctuarySelfGuardAp": true
+          }
         },
         {
           "id": "sk_409_2_b3",
@@ -2191,7 +2465,9 @@
           "cost": 1,
           "name": "陣地延續",
           "desc": "法陣持續戰場輪次 +1。",
-          "mod": {}
+          "mod": {
+            "zoneDurBonus": 1
+          }
         }
       ],
       "aoe_radius": 1,
@@ -2226,7 +2502,9 @@
           "cost": 2,
           "name": "聖盾威嚇",
           "desc": "取消反擊附帶治療；改為每次觸發《堅守》攔截反擊時，為半徑 1 環內全體友軍刷新一層護盾，並對被攔停敵人施加 2 輪 【虛弱】。",
-          "mod": {}
+          "mod": {
+            "oathWeakenShield": true
+          }
         },
         {
           "id": "sk_409_3_b2",
@@ -2244,7 +2522,9 @@
           "cost": 1,
           "name": "急救強化",
           "desc": "反擊附帶之友軍治療對血量 <= 40% 友軍效果 +25%。",
-          "mod": {}
+          "mod": {
+            "lowHpEmergencyBonus": 0.25
+          }
         }
       ],
       "shield_max_hp_pct": 0.16,
@@ -2280,7 +2560,9 @@
           "cost": 2,
           "name": "萬罪承身",
           "desc": "連結期間，連結友軍即將承受之所有負面異常狀態，100% 強制轉移由施法者代為承受，並改以施法者自身之異常抗性（status_res）進行抵抗檢定。",
-          "mod": {}
+          "mod": {
+            "scapegoatTakeAilments": true
+          }
         },
         {
           "id": "sk_409_4_b2",
@@ -2289,20 +2571,11 @@
           "name": "背水一戰",
           "desc": "自身當前血量 <= 50% 時，本技能獲得之護盾量 +25%。",
           "mod": {
-            "shieldBonus": 0.04
+            "desperateShieldBonus": 0.25
           }
-        },
-        {
-          "id": "sk_409_4_b3",
-          "kind": "強化",
-          "cost": 1,
-          "name": "節能施法",
-          "desc": "魔力消耗 -25%（無條件捨去）。",
-          "mod": {}
         }
       ],
       "shield_max_hp_pct": 0.16,
-      "purify": true,
       "self_only": true,
       "fullDesc": "施法者立即獲得高額護盾（護盾值 = CON × 6 × (1 + 治癒與護盾加成%)），並與場上所有友軍建立【連結（link）】，持續至施法者下一次行動開始前自動解除。 連結期間，所有連結友軍承受之任何直接傷害，70% 強制轉移由施法者代為承受（友軍僅實…",
       "shortDesc": "施法者立即獲得高額護盾，並與場上所有友軍建立【連結（link）】。",
@@ -2334,7 +2607,9 @@
           "cost": 2,
           "name": "影遁替身",
           "desc": "施放本技時，於原位（或指定格）留下分身，本體立即進入 【潛行（stealth）】（持續 1–2 輪），並向自身 3 格範圍內任意空位執行指定 【傳送】。",
-          "mod": {}
+          "mod": {
+            "shadowStepDecoy": true
+          }
         },
         {
           "id": "sk_410_1_b2",
@@ -2366,7 +2641,9 @@
           "cost": 1,
           "name": "射程延伸",
           "desc": "召喚有效射程 +1 格。",
-          "mod": {}
+          "mod": {
+            "rangeBonus": 1
+          }
         }
       ],
       "heal_base_mult": 0.14,
@@ -2412,9 +2689,11 @@
           "id": "sk_410_2_b2",
           "kind": "強化",
           "cost": 1,
-          "name": "落點留下減速獨立地面",
-          "desc": "落點留下減速獨立地面",
-          "mod": {}
+          "name": "棘刺箭陣",
+          "desc": "在落點半徑 1 環留下 2 輪釘子地帶，敵方踩上時承受穿刺傷害並附加 2 輪【緩速】。",
+          "mod": {
+            "leaveCaltrops": 2
+          }
         },
         {
           "id": "sk_410_2_b3",
@@ -2422,7 +2701,9 @@
           "cost": 1,
           "name": "高地專精",
           "desc": "處於高打低（ΔH > 0）時，本技能傷害額外 +15%。",
-          "mod": {}
+          "mod": {
+            "highGroundDmgBonus": 0.15
+          }
         }
       ],
       "aoe_radius": 1,
@@ -2450,7 +2731,7 @@
       "cd": 2,
       "range": 5,
       "mult": 1.05,
-      "desc": "1.05× 物攻 ＋ 主動後撤 2 格（屬主動位移，經過敵方《堅守》周圍相鄰 6 格會被攔停）。",
+      "desc": "往射程 5 格內指定格子或敵人直射 1.05× 物攻箭矢，並立刻向反方向主動後撤 2 格（屬主動位移，經過敵方《堅守》周圍相鄰 6 格會被攔停）。",
       "branches": [
         {
           "id": "sk_410_3_b1",
@@ -2458,15 +2739,19 @@
           "cost": 2,
           "name": "翻越突襲",
           "desc": "取消向後撤退 2 格；改為命中後朝目標方向翻越落至目標正背後 1 格（不觸發該目標《堅守》），並使當輪下次背擊傷害 +20%。",
-          "mod": {}
+          "mod": {
+            "vaultBehindBackstab": true
+          }
         },
         {
           "id": "sk_410_3_b2",
           "kind": "強化",
           "cost": 1,
-          "name": "後撤後獲得短暫閃避提升",
-          "desc": "後撤後獲得短暫閃避提升",
-          "mod": {}
+          "name": "疾風閃身",
+          "desc": "施放後撤後獲得 1 輪閃避 +20%。",
+          "mod": {
+            "dodgeBuffPct": 20
+          }
         },
         {
           "id": "sk_410_3_b3",
@@ -2474,13 +2759,17 @@
           "cost": 1,
           "name": "輕盈收招",
           "desc": "施放本技能後，本次行動後搖之 AP 懲罰減半（AP × 60）。",
-          "mod": {}
+          "mod": {
+            "lightRecovery": true
+          }
         }
       ],
       "fullDesc": "1.05× 物攻 ＋ 主動後撤 2 格（屬主動位移，經過敵方《堅守》周圍相鄰 6 格會被攔停）。",
       "shortDesc": "1.05×物攻＋主動後撤2格。",
       "category": "遠程戰技",
-      "weaponRuleLabel": "限戰弓／重弩"
+      "weaponRuleLabel": "限戰弓／重弩",
+      "ground_target_aoe": true,
+      "direct": true
     },
     {
       "id": "sk_410_4",
@@ -2496,11 +2785,11 @@
       },
       "weight": 6,
       "kind": "attack_skill",
-      "ap": 2,
+      "ap": 3,
       "mp": 0,
       "cd": 4,
-      "range": 4,
-      "mult": 1.25,
+      "range": 3,
+      "mult": 0.95,
       "desc": "借力起跳：沿六向直線指定 1–3 格內任一格作為起跳點 P（允許 P 上有敵我單位，僅不可為 ∞ 實心牆；且對稱落點 End = 2P - Start 必須為地圖內合法可站立空格），騰空躍起至 H_凌空 = H_P + 2 之高度。",
       "branches": [
         {
@@ -2510,6 +2799,8 @@
           "name": "蒼鷹鎖殺",
           "desc": "改為將全部 3 發俯射箭集中傾瀉於單一目標身上（每發 0.65×，合計 1.95× 吃滿 H_P + 2 高打低與 1.5× 背擊），並附加 【流血（bleed）】。",
           "mod": {
+            "hawkTripleBarrage": true,
+            "multOverride": 0.65,
             "bleed_turns": 3
           }
         },
@@ -2519,7 +2810,9 @@
           "cost": 2,
           "name": "銷聲匿跡",
           "desc": "落地瞬間於 End 格周圍觸發煙幕，自身立即進入 【潛行（stealth）】（持續 1 輪）；且若起跳點 P 為 +1 / +2 高台，落地後額外獲得 +2 點移動步數池。",
-          "mod": {}
+          "mod": {
+            "vanishOnLand": true
+          }
         },
         {
           "id": "sk_410_4_b3",
@@ -2527,7 +2820,9 @@
           "cost": 1,
           "name": "破盾重擊",
           "desc": "對護盾造成額外 +50% 破盾傷害。",
-          "mod": {}
+          "mod": {
+            "shieldBreakMult": 1.5
+          }
         },
         {
           "id": "sk_410_4_b4",
@@ -2535,14 +2830,17 @@
           "cost": 1,
           "name": "斬殺激勵",
           "desc": "本技能擊殺目標時，自身立即推進 CTB -100 軌距（每輪限 1 次）。",
-          "mod": {}
+          "mod": {
+            "killPullCtb": 100
+          }
         }
       ],
       "arc": true,
       "fullDesc": "借力起跳：沿六向直線指定 1–3 格內任一格作為起跳點 P（允許 P 上有敵我單位，僅不可為 ∞ 實心牆；且對稱落點 End = 2P - Start 必須為地圖內合法可站立空格），騰空躍起至 H_凌空 = H_P + 2 之高度。",
       "shortDesc": "沿六向直線指定1–3格內任一格作為起跳點P。",
       "category": "遠程戰技",
-      "weaponRuleLabel": "限戰弓／重弩"
+      "weaponRuleLabel": "限戰弓／重弩",
+      "ground_target_aoe": true
     },
     {
       "id": "sk_411_1",
@@ -2569,7 +2867,9 @@
           "cost": 2,
           "name": "閃雷",
           "desc": "取消「延遲至下回合開始」；改為施放當下立刻【傳送】至目標正背後引爆雷傷；若本擊直接擊殺目標，立即重置【奔雷閃】冷卻 CD。",
-          "mod": {}
+          "mod": {
+            "instantThunderBlink": true
+          }
         },
         {
           "id": "sk_411_1_b2",
@@ -2577,7 +2877,9 @@
           "cost": 1,
           "name": "側襲穿甲",
           "desc": "傳送至敵方側後／正後爆發時，額外無視目標 20% 魔防。",
-          "mod": {}
+          "mod": {
+            "flankMagPen": 0.2
+          }
         },
         {
           "id": "sk_411_1_b3",
@@ -2585,10 +2887,11 @@
           "cost": 1,
           "name": "節能施法",
           "desc": "魔力消耗 -25%（無條件捨去）。",
-          "mod": {}
+          "mod": {
+            "mpDelta": -3
+          }
         }
       ],
-      "bleed_turns": 3,
       "fullDesc": "指定射程內 1 名敵人施加「雷印」；下回合開始時不耗 AP 強制【傳送】至該目標正背後 1 格，並於落點周圍造成小範圍雷系魔法傷害。",
       "shortDesc": "指定射程內1名敵人施加「雷印」。",
       "category": "傷害法術",
@@ -2619,7 +2922,9 @@
           "cost": 2,
           "name": "雷霆引流",
           "desc": "取消隨機劈雷；改為態勢期間自身每消耗 2 點步數池累積 1 層「雷荷」（上限 5 層），輪次結束時將全部雷荷一次性集中劈向距離最近之單一敵人並附加【失衡】。",
-          "mod": {}
+          "mod": {
+            "thunderChargeMode": true
+          }
         },
         {
           "id": "sk_411_2_b2",
@@ -2627,7 +2932,9 @@
           "cost": 1,
           "name": "輕盈收招",
           "desc": "施放本技能後，本次行動後搖之 AP 懲罰減半（AP × 60）。",
-          "mod": {}
+          "mod": {
+            "lightRecovery": true
+          }
         },
         {
           "id": "sk_411_2_b3",
@@ -2635,7 +2942,9 @@
           "cost": 1,
           "name": "節能施法",
           "desc": "魔力消耗 -25%（無條件捨去）。",
-          "mod": {}
+          "mod": {
+            "mpDelta": -3
+          }
         }
       ],
       "stagger": 100,
@@ -2661,7 +2970,7 @@
       "mp": 10,
       "cd": 2,
       "range": 2,
-      "mult": 1.05,
+      "mult": 0,
       "desc": "展開雷爆地帶：於指定中心格之 半徑 2 環（D_hex <= 2，共 19 格，自動排除 ∞ 實心牆格） 之【獨立地面（ground）】層覆蓋「雷爆地帶」。 移動觸發雷擊（逐格結算）：持續期間，每當敵方單位執行任何 【位移（movement）】（常規步行…",
       "branches": [
         {
@@ -2670,7 +2979,9 @@
           "cost": 2,
           "name": "麻痺力場",
           "desc": "雷爆地帶傷害略降，但敵人每踏入 1 格遭受雷擊時，同步施加 【失衡（+100 軌距）】 且該步額外消耗 +1 點步數池。",
-          "mod": {}
+          "mod": {
+            "thunderParalyzeField": true
+          }
         },
         {
           "id": "sk_411_3_b2",
@@ -2678,7 +2989,9 @@
           "cost": 1,
           "name": "陣地延續",
           "desc": "雷爆地帶持續戰場輪次 +1。",
-          "mod": {}
+          "mod": {
+            "zoneDurBonus": 1
+          }
         },
         {
           "id": "sk_411_3_b3",
@@ -2686,7 +2999,9 @@
           "cost": 1,
           "name": "射程延伸",
           "desc": "指定中心格射程 +1 格。",
-          "mod": {}
+          "mod": {
+            "rangeBonus": 1
+          }
         },
         {
           "id": "sk_411_3_b4",
@@ -2694,16 +3009,19 @@
           "cost": 1,
           "name": "高壓磁場",
           "desc": "敵人於雷爆地帶內當輪未執行任何移動且輪次結束時，亦承受 1 道等威力雷擊（防站樁龜縮）。",
-          "mod": {}
+          "mod": {
+            "thunderStaticShock": true
+          }
         }
       ],
       "direct": true,
-      "purify": true,
       "aoe_radius": 2,
       "fullDesc": "展開雷爆地帶：於指定中心格之 半徑 2 環（D_hex <= 2，共 19 格，自動排除 ∞ 實心牆格） 之【獨立地面（ground）】層覆蓋「雷爆地帶」。 移動觸發雷擊（逐格結算）：持續期間，每當敵方單位執行任何 【位移（movement）】（常規步行…",
       "shortDesc": "於指定中心格之半徑2環之【獨立地面】層覆蓋「雷爆地帶」。",
       "category": "傷害法術",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "ground_target_aoe": true,
+      "non_damage": true
     },
     {
       "id": "sk_411_4",
@@ -2716,13 +3034,13 @@
         "MAG": 72
       },
       "weight": 6,
-      "kind": "utility_spell",
+      "kind": "offensive_spell",
       "ap": 3,
       "mp": 22,
       "cd": 4,
       "range": 6,
-      "mult": 1.61,
-      "desc": "雙極標記：指定場上 2 名單位分別掛上「A 極」與「B 極」並建立持續 2 輪之磁力【連結】（任一方陣亡或引爆後自動解除）。 輪次磁吸：每當 A 極個人輪次開始時，大幅強制往 B 極方向【拉拽】（暫定 2–3 格）；B 極個人輪次開始時，亦大幅強制往 A…",
+      "mult": 0,
+      "desc": "雙極標記：指定場上 2 名單位分別掛上「A 極」與「B 極」並建立持續 2 輪之磁力【連結】（任一方陣亡或引爆後自動解除）。 輪次磁吸：每當 A 極個人輪次開始時，大幅強制往 B 極方向【拉拽】（暫定 2–3 格）；B 極個人輪次開始時，亦大幅強制往 A… 命中附加 2 輪【破魔】（魔防 -25%）。",
       "branches": [
         {
           "id": "sk_411_4_b1",
@@ -2730,7 +3048,9 @@
           "cost": 2,
           "name": "同極互斥",
           "desc": "改為每當任一極輪次開始時，大幅沿遠離另一極之方向強制【擊退】（專門撞牆／推落高台）。",
-          "mod": {}
+          "mod": {
+            "magneticRepel": true
+          }
         },
         {
           "id": "sk_411_4_b2",
@@ -2738,7 +3058,9 @@
           "cost": 1,
           "name": "射程延伸",
           "desc": "有效射程 +1 格。",
-          "mod": {}
+          "mod": {
+            "rangeBonus": 1
+          }
         },
         {
           "id": "sk_411_4_b3",
@@ -2746,15 +3068,18 @@
           "cost": 1,
           "name": "節能施法",
           "desc": "魔力消耗 -25%（無條件捨去）。",
-          "mod": {}
+          "mod": {
+            "mpDelta": -6
+          }
         }
       ],
-      "purify": true,
       "casting_track": 350,
       "fullDesc": "雙極標記：指定場上 2 名單位分別掛上「A 極」與「B 極」並建立持續 2 輪之磁力【連結】（任一方陣亡或引爆後自動解除）。 輪次磁吸：每當 A 極個人輪次開始時，大幅強制往 B 極方向【拉拽】（暫定 2–3 格）；B 極個人輪次開始時，亦大幅強制往 A…",
       "shortDesc": "指定場上2名單位分別掛上「A極」與「B極」並建立持續2輪之磁力【連結】。",
       "category": "輔助法術",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "mag_def_break_turns": 2,
+      "non_damage": true
     },
     {
       "id": "sk_412_1",
@@ -2789,7 +3114,9 @@
           "cost": 1,
           "name": "陣地延續",
           "desc": "狂風場持續戰場輪次 +1。",
-          "mod": {}
+          "mod": {
+            "zoneDurBonus": 1
+          }
         },
         {
           "id": "sk_412_1_b3",
@@ -2807,7 +3134,8 @@
       "fullDesc": "於指定半徑 1 環（7 格）區域捲起定向狂風，區內敵人先承受吃魔攻（MAG）之風系魔法傷害，再沿指定六向風向統一承受【擊退】1 格（撞牆／撞人／推落高台皆照常結算碰撞與跌落），同時於該半徑 1 環（7 格）獨立地面層留下具六向方向性之「狂風場」（持續 2…",
       "shortDesc": "於指定半徑1環（7格）區域捲起定向狂風。",
       "category": "傷害法術",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "ground_target_aoe": true
     },
     {
       "id": "sk_412_2",
@@ -2834,7 +3162,9 @@
           "cost": 2,
           "name": "風影換位",
           "desc": "切入時於原起點留下一具不可選取之「風影分身」（持續 2 戰場輪次，綁定 cycle_num）；分身消失前，自身輪次內可隨時 0 AP 與風影互換位置 1 次（視為【傳送】，受【定身】／【重錨鎖區】約束；換位後風影消散）。",
-          "mod": {}
+          "mod": {
+            "windShadowSwap": true
+          }
         },
         {
           "id": "sk_412_2_b2",
@@ -2842,7 +3172,9 @@
           "cost": 1,
           "name": "異常延時",
           "desc": "本技能施加之【虛弱】持續時間 +1 輪。",
-          "mod": {}
+          "mod": {
+            "weakenExtraTurns": 1
+          }
         },
         {
           "id": "sk_412_2_b3",
@@ -2850,14 +3182,17 @@
           "cost": 1,
           "name": "輕盈收招",
           "desc": "施放本技能後，本次行動後搖之 AP 懲罰減半（AP × 60）。",
-          "mod": {}
+          "mod": {
+            "lightRecovery": true
+          }
         }
       ],
       "aoe_radius": 1,
       "fullDesc": "乘風執行高速【主動位移】切入至射程內指定空位（屬主動位移，路徑經過友軍可觸發《搖曳生姿》拉條與輕身）。 落地輕舞魅惑周圍半徑 1 環（7 格）內所有敵方單位，施加持續 2 輪之 【虛弱（weaken｜造成傷害 -15%）】。",
       "shortDesc": "乘風執行高速【主動位移】切入至射程內指定空位。",
       "category": "傷害法術",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "ground_target_aoe": true
     },
     {
       "id": "sk_412_3",
@@ -2884,7 +3219,9 @@
           "cost": 2,
           "name": "御風巡航",
           "desc": "取消「全圖無限射程」，改為射程 +2 格（仍享 H = +7 高打低與近戰免疫）；解除「滯空期間不可移動」限制，滯空期間可正常消耗步數池無視地面地形與《堅守》自由飛行。",
-          "mod": {}
+          "mod": {
+            "windCruiseMode": true
+          }
         },
         {
           "id": "sk_412_3_b2",
@@ -2892,7 +3229,9 @@
           "cost": 1,
           "name": "節能施法",
           "desc": "每輪維持魔力消耗 -25%（無條件捨去）。",
-          "mod": {}
+          "mod": {
+            "mpDelta": -3
+          }
         },
         {
           "id": "sk_412_3_b3",
@@ -2900,7 +3239,9 @@
           "cost": 1,
           "name": "高地專精",
           "desc": "滯空高打低期間，自身投射物傷害額外 +15%。",
-          "mod": {}
+          "mod": {
+            "hoverHighGroundBonus": 0.15
+          }
         }
       ],
       "direct": true,
@@ -2935,7 +3276,9 @@
           "cost": 2,
           "name": "節奏顛倒",
           "desc": "改為同時指定 1 名友軍與 1 名非大型 BOSS 且非蓄力／詠唱中之敵人，將兩者之當前剩餘 CTB 軌距直接互換。",
-          "mod": {}
+          "mod": {
+            "tempoSwapCtb": true
+          }
         },
         {
           "id": "sk_412_4_b2",
@@ -2944,7 +3287,7 @@
           "name": "蓄勢增傷",
           "desc": "依本次實際拉動之 CTB 軌距長度給予該隊友額外傷害加成（每拉動 100 CTB 傷害 +4%，上限 +24%）。",
           "mod": {
-            "multBonus": 0.1
+            "pullDmgBonusPer100": 0.04
           }
         },
         {
@@ -2953,10 +3296,12 @@
           "cost": 1,
           "name": "節能施法",
           "desc": "魔力消耗 -25%（無條件捨去）。",
-          "mod": {}
+          "mod": {
+            "mpDelta": -3
+          }
         }
       ],
-      "pull_ctb": 100,
+      "pull_ctb": 1000,
       "fullDesc": "將指定隊友之 CTB 行動進度條直接拉至終點，使其立刻獲得下一次行動（可與【靈魂連結】雙向拉條共享連動；不可對自身施放，亦防雙人無限互拉）。",
       "shortDesc": "將指定隊友之CTB行動進度條直接拉至終點，使其立刻獲得下一次行動。",
       "category": "輔助法術",
@@ -2985,9 +3330,11 @@
           "id": "sk_413_1_b1",
           "kind": "質變",
           "cost": 2,
-          "name": "改為大幅扣除敵方移動步數池",
-          "desc": "改為大幅扣除敵方移動步數池",
-          "mod": {}
+          "name": "寒足封步",
+          "desc": "改為施加 2 輪重度緩速（移速 -50%、大幅扣除移動步數池）。",
+          "mod": {
+            "heavyFrostSlow": true
+          }
         },
         {
           "id": "sk_413_1_b2",
@@ -2996,7 +3343,7 @@
           "name": "異常延時",
           "desc": "【結霜】／減速持續時間 +1 輪。",
           "mod": {
-            "frost_turns": 1
+            "frostBonusTurns": 1
           }
         },
         {
@@ -3005,10 +3352,12 @@
           "cost": 1,
           "name": "射程延伸",
           "desc": "有效射程 +1 格。",
-          "mod": {}
+          "mod": {
+            "rangeBonus": 1
+          }
         }
       ],
-      "frost_turns": 1,
+      "frost_turns": 2,
       "fullDesc": "1.05× 魔攻 ＋ 施加【結霜】／減速 2 輪。",
       "shortDesc": "1.05×魔攻＋施加【結霜】／減速2輪。",
       "category": "傷害法術",
@@ -3040,7 +3389,7 @@
           "name": "廣域冰爆",
           "desc": "取消六向直線折射；改為稜鏡吸收我方直射投射物／冰系法術而碎裂時，將該次能量直接轉化為周圍半徑 2 環（19 格）巨型冰爆，對範圍內所有敵人造成等威力冰系魔傷並施加 2 輪【結霜】。",
           "mod": {
-            "frost_turns": 1
+            "prismNovaAoE": true
           }
         },
         {
@@ -3049,7 +3398,9 @@
           "cost": 1,
           "name": "陣地延續",
           "desc": "寒冰稜鏡持續戰場輪次 +1。",
-          "mod": {}
+          "mod": {
+            "zoneDurBonus": 1
+          }
         },
         {
           "id": "sk_413_2_b3",
@@ -3057,7 +3408,9 @@
           "cost": 1,
           "name": "射程延伸",
           "desc": "指定空位射程 +1 格。",
-          "mod": {}
+          "mod": {
+            "rangeBonus": 1
+          }
         }
       ],
       "frost_turns": 1,
@@ -3066,7 +3419,9 @@
       "shortDesc": "於射程內指定空位立起一座1耐久之「寒冰稜鏡」。",
       "category": "輔助法術",
       "weaponRuleLabel": "不限武器",
-      "self_only": true
+      "self_only": false,
+      "non_damage": true,
+      "ground_target_aoe": true
     },
     {
       "id": "sk_413_3",
@@ -3093,7 +3448,9 @@
           "cost": 2,
           "name": "冰霜地面",
           "desc": "於該半徑 1 環（7 格）獨立地面層留下「冰霜地面」（持續暫定 2 戰場輪次，綁定 cycle_num）：① 停留單位每戰場輪次結算承受 1 次 【失衡】（CTB +100）；② 自冰霜格踏出離開此區域時，該步額外消耗 +1 步數點。",
-          "mod": {}
+          "mod": {
+            "leaveFrostGround": 2
+          }
         },
         {
           "id": "sk_413_3_b2",
@@ -3101,7 +3458,10 @@
           "cost": 1,
           "name": "集中效應",
           "desc": "範圍縮為單體中心格，換取技能傷害 +30%。",
-          "mod": {}
+          "mod": {
+            "aoeRadiusOverride": 0,
+            "multBonus": 0.3
+          }
         },
         {
           "id": "sk_413_3_b3",
@@ -3109,7 +3469,9 @@
           "cost": 1,
           "name": "節能施法",
           "desc": "魔力消耗 -25%（無條件捨去）。",
-          "mod": {}
+          "mod": {
+            "mpDelta": -3
+          }
         }
       ],
       "stagger": 100,
@@ -3118,7 +3480,8 @@
       "fullDesc": "於指定半徑 1 環（7 格）區域降下暴風雪，造成冰系魔法傷害。",
       "shortDesc": "於指定半徑1環（7格）區域降下暴風雪，造成冰系魔法傷害。",
       "category": "傷害法術",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "ground_target_aoe": true
     },
     {
       "id": "sk_413_4",
@@ -3135,7 +3498,7 @@
       "ap": 2,
       "mp": 10,
       "cd": 2,
-      "range": 3,
+      "range": 99,
       "mult": 1.61,
       "desc": "消耗全部 AP，無視距離、無視障礙物與潛行，對六邊形戰場上任意直線進行貫穿射擊；若射擊路徑上存在己方法陣，將其引爆並額外加乘傷害。",
       "branches": [
@@ -3145,7 +3508,10 @@
           "cost": 2,
           "name": "軌道轟炸",
           "desc": "取消全圖直線貫穿；改為全圖指定任意 1 格，重度詠唱完成後於該格半徑 1 環（7 格）降下毀滅光柱，同樣引爆區內己方法陣並將該 7 格高度壓降 -1。",
-          "mod": {}
+          "mod": {
+            "orbitalStrike": true,
+            "aoeRadiusOverride": 1
+          }
         },
         {
           "id": "sk_413_4_b2",
@@ -3153,7 +3519,9 @@
           "cost": 1,
           "name": "元素穿透",
           "desc": "本次射擊額外無視目標 15% 魔防。",
-          "mod": {}
+          "mod": {
+            "magPenPct": 0.15
+          }
         },
         {
           "id": "sk_413_4_b3",
@@ -3161,15 +3529,17 @@
           "cost": 1,
           "name": "破盾重擊",
           "desc": "對護盾造成額外 +50% 破盾傷害。",
-          "mod": {}
+          "mod": {
+            "shieldBreakMult": 1.5
+          }
         }
       ],
       "casting_track": 350,
-      "aoe_radius": 1,
       "fullDesc": "消耗全部 AP，無視距離、無視障礙物與潛行，對六邊形戰場上任意直線進行貫穿射擊；若射擊路徑上存在己方法陣，將其引爆並額外加乘傷害。",
       "shortDesc": "消耗全部AP，無視距離、無視障礙物與潛行，對六邊形戰場上任意直線進行貫穿射擊。",
       "category": "傷害法術",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "ground_target_aoe": true
     },
     {
       "id": "sk_414_1",
@@ -3197,28 +3567,35 @@
           "kind": "質變",
           "cost": 2,
           "name": "擴散繩網",
-          "desc": "命中時改為目標周圍半徑 1 環（7 格）小範圍定身",
-          "mod": {}
+          "desc": "改為在指定格佈置【束縛陷阱】（涵蓋中心與周圍 1 環共 7 格）；敵人以移動、位移或擊退進入範圍時（傳送不算位移）立即引爆，對範圍內敵人造成 0.8× 物攻＋【定身】2 輪。",
+          "mod": {
+            "snareTrapZone": true,
+            "ground_target_aoe": true
+          }
         },
         {
           "id": "sk_414_1_b2",
           "kind": "強化",
           "cost": 1,
-          "name": "目標定身期間受暴擊率提升",
-          "desc": "目標定身期間受暴擊率提升",
-          "mod": {}
+          "name": "定身破綻",
+          "desc": "被本技能【定身】的目標於 2 輪內承受暴擊率 +15%。",
+          "mod": {
+            "rootCritVuln": 15
+          }
         },
         {
           "id": "sk_414_1_b3",
           "kind": "強化",
           "cost": 1,
           "name": "射程延伸",
-          "desc": "佈置陷阱有效射程 +1 格。",
-          "mod": {}
+          "desc": "有效射程 +1 格。",
+          "mod": {
+            "rangeBonus": 1
+          }
         }
       ],
-      "fullDesc": "於射程 5 格內指定空位放置束縛陷阱；凡敵方以任何【位移】路徑經過或落於該格（或【傳送】最終落點於該格）即立即觸發，造成 0.8× 物攻並附加 【定身（physical_root）】 1 輪。",
-      "shortDesc": "於射程5格內指定空位放置束縛陷阱。",
+      "fullDesc": "射出束縛箭命中指定敵人造成 0.85× 物攻並附加【定身（physical_root）】2 輪；若點選質變【擴散繩網】，改為在指定格佈置 1 環 7 格感應之【束縛陷阱】（限移動／位移／擊退觸發，傳送不觸發）。",
+      "shortDesc": "射出束縛箭命中敵人造成 0.85× 物攻並附加【定身】2 輪。",
       "category": "輔助戰技",
       "weaponRuleLabel": "不限武器"
     },
@@ -3246,16 +3623,20 @@
           "kind": "質變",
           "cost": 2,
           "name": "金熊進化",
-          "desc": "戰熊進化為重甲「金熊」，全面強化雙防與前排坦度。",
-          "mod": {}
+          "desc": "戰熊進化為重甲「金熊」，最大生命值 ×1.35、雙防 ×1.45，大幅強化前排坦度。",
+          "mod": {
+            "goldenBear": true
+          }
         },
         {
           "id": "sk_414_2_b2",
           "kind": "強化",
           "cost": 1,
           "name": "磐石護體",
-          "desc": "戰熊／金熊獲得核心天賦 《不動如山》（免疫敵方【擊退】／【拉拽】，並觸發近戰擊退反彈與全距離拉拽反拉）。",
-          "mod": {}
+          "desc": "戰熊／金熊獲得核心天賦《不動如山》（免疫敵方【擊退】／【拉拽】，並觸發近戰擊退反彈與全距離拉拽反拉）。",
+          "mod": {
+            "bearImmovable": true
+          }
         },
         {
           "id": "sk_414_2_b3",
@@ -3264,7 +3645,7 @@
           "name": "固有先機",
           "desc": "本場戰鬥自身首次行動輪次召喚時 AP -1（最低 1 AP）。",
           "mod": {
-            "apDelta": -1
+            "firstTurnApDiscount": 1
           }
         }
       ],
@@ -3300,8 +3681,10 @@
           "kind": "質變",
           "cost": 2,
           "name": "高空偵查鷹",
-          "desc": "獵鷹不再主動俯衝攻擊，改為懸停高空提供戰術導引——每輪開始自動對距離獵鷹最近之 2 名敵人強制解除【潛行】並附加 1 輪 【易傷（vulnerable）】。",
-          "mod": {}
+          "desc": "獵鷹不再主動俯衝攻擊，改為懸停高空提供戰術導引——每輪開始自動對距離最近 2 名敵人強制解除【潛行】並附加 1 輪【易傷】(+20%)。",
+          "mod": {
+            "reconFalcon": true
+          }
         },
         {
           "id": "sk_414_3_b2",
@@ -3310,16 +3693,18 @@
           "name": "固有先機",
           "desc": "本場戰鬥自身首次行動輪次召喚時 AP -1（最低 1 AP）。",
           "mod": {
-            "apDelta": -1
+            "firstTurnApDiscount": 1
           }
         },
         {
           "id": "sk_414_3_b3",
           "kind": "強化",
           "cost": 1,
-          "name": "節能施法",
-          "desc": "召喚魔力消耗 -25%（無條件捨去）。",
-          "mod": {}
+          "name": "疾風迅翼",
+          "desc": "獵鷹行動速度（CTB 速度）+35，大幅提升高空俯衝與偵查頻率。",
+          "mod": {
+            "falconSpeedBonus": 35
+          }
         }
       ],
       "pull_ctb": 100,
@@ -3354,8 +3739,10 @@
           "kind": "質變",
           "cost": 2,
           "name": "時光凝滯",
-          "desc": "取消下回合倒帶座標與血量；改為施放當下將指定友軍「凝滯」至自身下次行動開始前——期間該友軍無法行動，但完全免疫一切傷害、位移與負面狀態。",
-          "mod": {}
+          "desc": "取消下回合倒帶；改為施放當下將指定友軍「凝滯」至施法者下次行動開始前——期間該友軍無法行動，但完全免疫一切傷害、位移與負面狀態。",
+          "mod": {
+            "timeStasis": true
+          }
         },
         {
           "id": "sk_414_4_b2",
@@ -3363,15 +3750,19 @@
           "cost": 1,
           "name": "射程延伸",
           "desc": "有效射程 +1 格。",
-          "mod": {}
+          "mod": {
+            "rangeBonus": 1
+          }
         },
         {
           "id": "sk_414_4_b3",
           "kind": "強化",
           "cost": 1,
-          "name": "節能施法",
-          "desc": "魔力消耗 -25%（無條件捨去）。",
-          "mod": {}
+          "name": "冷卻壓縮",
+          "desc": "冷卻時間 -1 輪。",
+          "mod": {
+            "cdDelta": -1
+          }
         }
       ],
       "fullDesc": "打下錨點：指定 1 名存活單位（友軍或敵軍），系統於當下快照紀錄其座標 (q, r, s)、當前 HP 與當前 MP。 戰術倒帶：於施法者下回合開始時，施法者可自由決定是否觸發倒帶（0 AP 抉擇，放棄則錨點消散）：",
@@ -3404,16 +3795,20 @@
           "kind": "質變",
           "cost": 2,
           "name": "幻霧反噬",
-          "desc": "取消友軍回血與減傷；改為霧內敵方單位每當在霧內發動任何【攻擊】或【法術】時，立即承受心靈反噬魔傷並附加 1 輪【易傷】。",
-          "mod": {}
+          "desc": "取消友軍回血與減傷；改為霧內敵方單位每當出手攻擊或施法時，立即承受心靈反噬魔傷並附加 1 輪【易傷】。",
+          "mod": {
+            "mistBacklash": true
+          }
         },
         {
           "id": "sk_415_1_b2",
           "kind": "強化",
           "cost": 1,
           "name": "水鏡反照",
-          "desc": "霧內敵方攻擊未命中我方時，該敵方立即承受 【失衡】（CTB 剩餘軌距 +100）。",
-          "mod": {}
+          "desc": "霧內敵方攻擊未命中我方時，該敵方立即承受【失衡】（CTB +100）。",
+          "mod": {
+            "mistMissStagger": true
+          }
         },
         {
           "id": "sk_415_1_b3",
@@ -3421,15 +3816,18 @@
           "cost": 1,
           "name": "陣地延續",
           "desc": "迷幻水霧持續戰場輪次 +1。",
-          "mod": {}
+          "mod": {
+            "zoneDurBonus": 1
+          }
         }
       ],
       "aoe_radius": 1,
-      "fullDesc": "於射程 4 格內展開半徑 1 環（7 格）「迷幻水霧」（持續 2 戰場輪次，綁定 cycle_num）： 霧內敵方單位視線受阻，無法對霧外目標使用單體指定技能（僅可攻擊霧內或盲放範圍技）； 霧內友方單位每輪回復 6% 最大生命並獲得 15% 減傷。",
-      "shortDesc": "於射程4格內展開半徑1環（7格）「迷幻水霧」。",
+      "fullDesc": "於射程 4 格內展開半徑 1 環（7 格）「迷幻水霧」（持續 2 戰場輪次）：霧內友方單位每輪依施法者 CHA 回復生命並獲得 15% 減傷；霧內敵方視線受阻。",
+      "shortDesc": "展開半徑 1 環「迷幻水霧」（2 輪）：友軍每輪依魅力回血＋15% 減傷，霧內敵人視線受阻。",
       "category": "輔助法術",
       "weaponRuleLabel": "不限武器",
-      "non_damage": true
+      "non_damage": true,
+      "ground_target_aoe": true
     },
     {
       "id": "sk_415_2",
@@ -3442,7 +3840,7 @@
         "CHA": 32
       },
       "weight": 4,
-      "kind": "utility_spell",
+      "kind": "offensive_spell",
       "ap": 2,
       "mp": 10,
       "cd": 2,
@@ -3455,8 +3853,10 @@
           "kind": "質變",
           "cost": 2,
           "name": "因果反噬",
-          "desc": "每當本技能成功【驅散】敵方增益（削弱或移除皆計），立刻對該敵人追加魔傷＋【失衡】+100；成功【淨化】我方負面狀態時，立刻為該友軍賦予護盾＋CTB 拉條 -80（每名目標限 1 次）。",
-          "mod": {}
+          "desc": "成功【驅散】敵方增益時追加魔傷＋【失衡】+100；成功【淨化】我方負面狀態時賦予護盾＋拉條 -80。",
+          "mod": {
+            "karmaBacklash": true
+          }
         },
         {
           "id": "sk_415_2_b2",
@@ -3464,7 +3864,9 @@
           "cost": 1,
           "name": "射程延伸",
           "desc": "有效射程 +1 格。",
-          "mod": {}
+          "mod": {
+            "rangeBonus": 1
+          }
         },
         {
           "id": "sk_415_2_b3",
@@ -3472,7 +3874,9 @@
           "cost": 1,
           "name": "急救強化",
           "desc": "對血量 <= 40% 友軍之治療效果 +25%。",
-          "mod": {}
+          "mod": {
+            "lowHpHealBonus": 0.25
+          }
         }
       ],
       "stagger": 100,
@@ -3480,7 +3884,8 @@
       "fullDesc": "對射程 4 格內半徑 1 環（7 格）區域降下淨化水潮：對範圍內敵方造成輕微水系魔法傷害，並 【驅散（dispel）】每名敵人 1–2 個【增益（buff）】（依 400 第十節四階公式判定，不影響【態勢】）；同時解除範圍內我方單位 1 層負面異常並微幅…",
       "shortDesc": "對射程4格內半徑1環（7格）區域降下淨化水潮。",
       "category": "輔助法術",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "ground_target_aoe": true
     },
     {
       "id": "sk_415_3",
@@ -3499,38 +3904,46 @@
       "cd": 3,
       "range": 5,
       "mult": 1.15,
-      "desc": "對半徑 1 環（7 格）內所有敵方單位造成中量心靈魔法傷害，並同時施加 2 輪 【蝕抗（res_shred｜status_res -25%）】 與 【虛弱（weaken｜傷 -15%）】；",
+      "desc": "對半徑 1 環（7 格）內所有敵方單位造成中量心靈魔法傷害，並同時施加 2 輪 【蝕抗（res_shred｜status_res -25%）】 與 【虛弱（weaken｜傷 -15%）】； 命中附加 2 輪【破魔】（魔防 -25%）。",
       "branches": [
         {
           "id": "sk_415_3_b1",
           "kind": "質變",
           "cost": 2,
           "name": "萬咒歸心",
-          "desc": "取消「延長既有詛咒 1 輪」；改為目標身上每存在 1 種【詛咒】，本次心靈傷害額外 +25%（上限 +75%）。",
-          "mod": {}
+          "desc": "取消延長既有異常；改為目標身上每存在 1 種負面異常，本次心靈傷害額外 +25%（上限 +75%）。",
+          "mod": {
+            "curseStackDmgBonus": 0.25
+          }
         },
         {
           "id": "sk_415_3_b2",
           "kind": "強化",
           "cost": 1,
           "name": "威懾斷詠",
-          "desc": "命中時依雙方魅力差 ΔCHA = 自身有效 CHA - 目標有效 CHA 執行機率骰 clamp(ΔCHA × 2.5%, 0%, 100%)（>= +40 直接 100% 必中，吃《天選之人》兩次取優），通過即強制打斷目標當前【詠唱】並附",
-          "mod": {}
+          "desc": "命中時依雙方魅力差 ΔCHA × 2.5%（0%–100%）強制打斷目標當前【詠唱】並附加【失衡】+100。",
+          "mod": {
+            "chaInterruptCast": true
+          }
         },
         {
           "id": "sk_415_3_b3",
           "kind": "強化",
           "cost": 1,
           "name": "異常延時",
-          "desc": "本技能施加之【蝕抗】與【虛弱】持續時間 +1 輪。",
-          "mod": {}
+          "desc": "本技能施加之【蝕抗】【虛弱】【破魔】持續時間 +1 輪。",
+          "mod": {
+            "debuffDurBonus": 1
+          }
         }
       ],
       "aoe_radius": 1,
       "fullDesc": "對半徑 1 環（7 格）內所有敵方單位造成中量心靈魔法傷害，並同時施加 2 輪 【蝕抗（res_shred｜status_res -25%）】 與 【虛弱（weaken｜傷 -15%）】；",
       "shortDesc": "對半徑1環（7格）內所有敵方單位造成中量心靈魔法傷害。",
       "category": "傷害法術",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "mag_def_break_turns": 2,
+      "ground_target_aoe": true
     },
     {
       "id": "sk_415_4",
@@ -3543,7 +3956,7 @@
         "CHA": 72
       },
       "weight": 6,
-      "kind": "utility_spell",
+      "kind": "offensive_spell",
       "ap": 3,
       "mp": 24,
       "cd": 4,
@@ -3556,8 +3969,10 @@
           "kind": "質變",
           "cost": 2,
           "name": "深淵漩渦",
-          "desc": "取消我方治療效果；改為於半徑 2 環留下持續 2 戰場輪次之「深淵旋渦」獨立地面——敵人於區內常規步行每步額外耗 +2 點步數池，且每戰場輪次結束時再次被朝中心格【拉拽】1 格。",
-          "mod": {}
+          "desc": "取消我方治療；改於半徑 2 環留下持續 2 輪之「深淵漩渦」地面——敵人步行每步多耗 +2 步數，且每輪開始再次被朝中心【拉拽】1 格。",
+          "mod": {
+            "abyssVortex": true
+          }
         },
         {
           "id": "sk_415_4_b2",
@@ -3565,7 +3980,9 @@
           "cost": 1,
           "name": "快速準備",
           "desc": "詠唱起跑軌距 -100（350 ➔ 250）。",
-          "mod": {}
+          "mod": {
+            "castTrackDelta": -100
+          }
         },
         {
           "id": "sk_415_4_b3",
@@ -3573,7 +3990,9 @@
           "cost": 1,
           "name": "穩固心神",
           "desc": "詠唱期間承受一般受擊之退條量由 +80 減半為 +40。",
-          "mod": {}
+          "mod": {
+            "steadyCastHalvePushback": true
+          }
         }
       ],
       "purify": true,
@@ -3582,7 +4001,8 @@
       "fullDesc": "中度詠唱完成後於指定半徑 2 環（19 格）降下深海潮汐； 敵方結算：範圍內所有敵方單位承受高額水系魔法傷害、全體朝中心格強制 【拉拽】1 格（常規拉拽，觸發【流血】位移傷），並各承受 1 次 【驅散（dispel）】（依 400 第十節四階公式判定）；",
       "shortDesc": "中度詠唱完成後於指定半徑2環（19格）降下深海潮汐。",
       "category": "輔助法術",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "ground_target_aoe": true
     },
     {
       "id": "sk_416_1",
@@ -3608,8 +4028,10 @@
           "kind": "質變",
           "cost": 2,
           "name": "人肉拋射",
-          "desc": "改為將抓住的目標朝面向方向拋擲至 3 格外指定格，落地時對該格半徑 1 環（7 格）內所有敵人造成碰撞傷害與【失衡】。",
-          "mod": {}
+          "desc": "改為將抓住的目標朝前方拋擲至 3 格外落點，落地時對該格半徑 1 環（7 格）內所有敵人造成碰撞傷害與【失衡】。",
+          "mod": {
+            "humanProjectile": true
+          }
         },
         {
           "id": "sk_416_1_b2",
@@ -3617,15 +4039,19 @@
           "cost": 1,
           "name": "重震失衡",
           "desc": "撞牆／撞人觸發之【失衡】退條量由 +100 提升至 +150 軌距。",
-          "mod": {}
+          "mod": {
+            "heavyStaggerBonus": 50
+          }
         },
         {
           "id": "sk_416_1_b3",
           "kind": "強化",
           "cost": 1,
           "name": "輕盈收招",
-          "desc": "施放本技能後，本次行動後搖之 AP 懲罰減半（AP × 60）。",
-          "mod": {}
+          "desc": "施放本技能後，本次行動後搖之 AP 懲罰減半。",
+          "mod": {
+            "lightRecovery": true
+          }
         }
       ],
       "knockback": 1,
@@ -3660,8 +4086,10 @@
           "kind": "質變",
           "cost": 2,
           "name": "雙人舞",
-          "desc": "擴充施放目標至相鄰 1 格之友方隊友；對友方施放時不互換座標，改為自身與該名隊友雙方同時各獲得 1 層《太極架式》。",
-          "mod": {}
+          "desc": "可對相鄰 1 格之友方隊友施放；不互換座標，改為自身與該名隊友雙方同時進入《太極架式》。",
+          "mod": {
+            "taijiPartnerDance": true
+          }
         },
         {
           "id": "sk_416_2_b2",
@@ -3669,7 +4097,9 @@
           "cost": 1,
           "name": "重震失衡",
           "desc": "本技能造成之【失衡】退條量由 +100 提升至 +150 軌距。",
-          "mod": {}
+          "mod": {
+            "heavyStaggerBonus": 50
+          }
         },
         {
           "id": "sk_416_2_b3",
@@ -3713,31 +4143,38 @@
           "kind": "質變",
           "cost": 2,
           "name": "連環踏空",
-          "desc": "連跳踩踏不同敵人時不再額外消耗 AP（最多連踩 3 名不同敵人），每次踩踏皆施加【失衡】並使最終落地之當輪下次背擊傷害疊加 +15%。",
-          "mod": {}
+          "desc": "高空踏敵後自動免費連跳最多 3 名不同敵人，每次踩踏施加【失衡】並使本輪下次攻擊背擊傷害疊加 +15%（上限 +45%）。",
+          "mod": {
+            "chainCloudStep": true
+          }
         },
         {
           "id": "sk_416_3_b2",
           "kind": "強化",
           "cost": 1,
           "name": "落地化勁",
-          "desc": "【梯雲蹤】最終落地結束後，立即免費進入《太極架式》（持續至下次行動開始或觸發 1 次後解除）。",
-          "mod": {}
+          "desc": "【梯雲蹤】最終落地結束後，立即免費進入《太極架式》。",
+          "mod": {
+            "landTaijiStance": true
+          }
         },
         {
           "id": "sk_416_3_b3",
           "kind": "強化",
           "cost": 1,
           "name": "側襲穿甲",
-          "desc": "翻越落於敵方正背後時，本輪下 1 次攻擊無視目標 20% 物防。",
-          "mod": {}
+          "desc": "高空翻越落於敵方身旁／背後時，本輪下 1 次攻擊無視目標 20% 物防。",
+          "mod": {
+            "rearLandArmorPen": 0.2
+          }
         }
       ],
       "stagger": 100,
       "fullDesc": "凌空踏點：指定射程內任意一格作為落點（無視中途障礙物；屬主動位移，路徑經過敵方《堅守》周圍相鄰 6 格會被強制攔停）。 踏敵連跳：落點為空格直接落地；若落點有敵人，施加【失衡】與小額傷害，剩餘 AP >= 1 可再耗 1 AP 連跳（同回合同座標限 1 …",
       "shortDesc": "指定射程內任意一格作為落點。",
       "category": "體術戰技",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "ground_target_aoe": true
     },
     {
       "id": "sk_416_4",
@@ -3763,16 +4200,20 @@
           "kind": "質變",
           "cost": 2,
           "name": "起勢",
-          "desc": "移除主動折射，改為開場自動生效、不耗 AP 之永久被動陣法（不因位移破陣）；自身每造成 1 次【失衡】疊加 1 層「起勢」（上限 10 層，整輪未造失衡衰減 1 層），每層提供微幅閃避率、格擋率與格擋減傷。",
-          "mod": {}
+          "desc": "改為永久被動陣法：自身每造成 1 次【失衡】疊 1 層「起勢」（上限 10 層），每層提供 +2% 閃避率與 -2.5% 受擊減傷。",
+          "mod": {
+            "baguaQiShiPassive": true
+          }
         },
         {
           "id": "sk_416_4_b2",
           "kind": "質變",
           "cost": 2,
           "name": "肉身反震",
-          "desc": "內建「起勢」疊層永久被動陣法；代價為閃避率強制歸 0、受擊須自承 50% 傷害與全額負面效果且僅保護自身；當起勢 >= 1 層時，對打向自身之所有攻擊進行常駐反制（每層返還 8%，滿 10 層最高 80%）。",
-          "mod": {}
+          "desc": "內建「起勢」疊層被動：閃避率強制歸 0，當起勢 >= 1 層時對打向自身的攻擊常駐反震（每層返還 8%，滿 10 層返還 80%）。",
+          "mod": {
+            "baguaFleshReflect": true
+          }
         },
         {
           "id": "sk_416_4_b3",
@@ -3789,8 +4230,11 @@
           "kind": "強化",
           "cost": 1,
           "name": "陣地延續",
-          "desc": "主動開啟之【八卦陣】持續回合 +1（若採起勢／肉身反震則每輪免除起勢衰減）。",
-          "mod": {}
+          "desc": "主動【八卦陣】持續回合 +1；若採起勢／肉身反震則免除起勢層數衰減。",
+          "mod": {
+            "zoneDurBonus": 1,
+            "noQiShiDecay": true
+          }
         }
       ],
       "fullDesc": "遠程投射物：路徑經過本陣之彈道技能與遠程普攻，將 owner_faction 改判為開陣者一方後沿原路線返還（遵守全域最多反彈 1 次規則）； 近戰攻擊：目標位於本陣內之所有近戰普攻與近戰技能直接還給攻擊者本人；",
@@ -3828,16 +4272,21 @@
           "kind": "質變",
           "cost": 2,
           "name": "碾壓開陣",
-          "desc": "取消衝鋒後自動進入《堅守》；改為突進距離延長為 3 格，可連續撞開路徑上所有敵人（沿途敵人皆受傷並往側翼彈開 1 格＋【失衡】），強行撕開敵方前排。",
-          "mod": {}
+          "desc": "不再於衝鋒後進入《堅守》；改為往前筆直衝刺 3 格，沿路撞到的所有敵人都會受傷、被往左右兩側撞開 1 格並陷入【失衡】，直接衝穿敵方前排。",
+          "mod": {
+            "crushBreakthrough": true,
+            "rangeBonus": 1
+          }
         },
         {
           "id": "sk_417_1_b2",
           "kind": "強化",
           "cost": 1,
           "name": "反震",
-          "desc": "由本技能賦予之《堅守》持續期間，系統自動記錄自身承受之敵方原始傷害（含格擋與護盾吸收量；若該《堅守》遭【破勢】或【暈眩】提前解除則停止累計）。施法者下次主動打出【攻擊（any_attack）】命中時，額外附加該記錄傷害的 30%（暫定，上限",
-          "mod": {}
+          "desc": "由本技能賦予之《堅守》期間記錄自身受擊原始傷害，下次主動攻擊命中時附加 30% 反震真傷（上限 40% MaxHP）。",
+          "mod": {
+            "guardCounterStore": true
+          }
         },
         {
           "id": "sk_417_1_b3",
@@ -3845,7 +4294,9 @@
           "cost": 1,
           "name": "強力推擠",
           "desc": "撞擊首名敵人之【擊退】距離由 1 格提升至 2 格。",
-          "mod": {}
+          "mod": {
+            "knockbackBonus": 1
+          }
         }
       ],
       "knockback": 1,
@@ -3853,7 +4304,8 @@
       "fullDesc": "沿選定六向直線執行 1–2 格【主動位移】向前推擠；若路徑經過敵方《堅守》周圍相鄰 6 格，仍照常觸發攔截互換普攻，但本次位移期間自身承受之攔截傷害減免 30%（遵守全域減傷乘算鐵律）。 撞擊路徑上首名敵人時，造成 STR + CON 係數物理傷害，將其…",
       "shortDesc": "沿選定六向直線執行1–2格【主動位移】向前推擠。",
       "category": "武器戰技",
-      "weaponRuleLabel": "限近戰武器"
+      "weaponRuleLabel": "限近戰武器",
+      "ground_target_aoe": true
     },
     {
       "id": "sk_417_2",
@@ -3880,32 +4332,40 @@
           "kind": "質變",
           "cost": 2,
           "name": "決鬥邀約",
-          "desc": "【心眼】生效期間，同步附加決鬥契約效果——① 雙方常規步行朝彼此縮短距離（D_3D）時，該步步數消耗 -1（保底 1）；② 該目標對「施法者以外之我方單位」造成直接傷害時，傷害強制 -25%，且施法者立即獲得 -100 CTB 自拉軌距（單",
-          "mod": {}
+          "desc": "【心眼】生效期間，鎖定目標對「施法者以外之我方單位」造成直接傷害 -25%，且施法者立即獲得 -100 CTB 自拉軌距。",
+          "mod": {
+            "duelContract": true
+          }
         },
         {
           "id": "sk_417_2_b2",
           "kind": "質變",
           "cost": 2,
           "name": "氣定神閒",
-          "desc": "瞬發開啟【心眼】時，若當輪尚未消耗任何移動步數池，自身立即獲得 -100 CTB 自拉軌距；且鎖定瞬間若目標處於【潛行】狀態，強制解除其潛行。",
-          "mod": {}
+          "desc": "瞬發開啟【心眼】時，若當輪尚未移動，立即自拉 -100 CTB；且鎖定瞬間強制解除目標【潛行】。",
+          "mod": {
+            "calmMindPullReveal": true
+          }
         },
         {
           "id": "sk_417_2_b3",
           "kind": "強化",
           "cost": 1,
           "name": "騎士榮譽",
-          "desc": "【心眼】連結期間，施法者對「指定目標以外之所有敵人」造成之傷害強制歸 0（含範圍技波及），但對指定目標造成之所有傷害 +15%。",
-          "mod": {}
+          "desc": "【心眼】期間打向「指定目標以外之敵人」傷害歸 0，但對指定目標造成之所有傷害 +15%。",
+          "mod": {
+            "knightHonorDuel": true
+          }
         },
         {
           "id": "sk_417_2_b4",
           "kind": "強化",
           "cost": 1,
           "name": "射程延伸",
-          "desc": "鎖定有效射程 +1 格。",
-          "mod": {}
+          "desc": "鎖定有效射程 +1 格（5 ➔ 6 格）。",
+          "mod": {
+            "lockRangeBonus": 1
+          }
         }
       ],
       "direct": true,
@@ -3944,16 +4404,20 @@
           "kind": "質變",
           "cost": 2,
           "name": "斷盾重劈",
-          "desc": "取消兩段斬擊與殘血處決；改為合併成單段重劈造成 1.8× 物攻（對護盾為 3.0× 破盾傷），若本擊直接擊碎目標護盾，立即附加 【暈眩】1 輪。",
-          "mod": {}
+          "desc": "合併成單段重劈造成 1.8× 物攻（對護盾為 3.0× 破盾傷），若本擊直接擊碎護盾立即附加【暈眩】1 輪。",
+          "mod": {
+            "shieldShatterCleave": true
+          }
         },
         {
           "id": "sk_417_3_b2",
           "kind": "強化",
           "cost": 1,
           "name": "處決回氣",
-          "desc": "若本次【十字連斬】（第一斬或第二斬皆計）成功擊殺目標，施法者立即回復 1 AP（暫定）。",
-          "mod": {}
+          "desc": "若本次【十字連斬】成功擊殺目標，立即回復 +1 AP。",
+          "mod": {
+            "killRefundAp": 1
+          }
         },
         {
           "id": "sk_417_3_b3",
@@ -3961,7 +4425,9 @@
           "cost": 1,
           "name": "殘忍處決",
           "desc": "本技能無法觸發暴擊，換取兩段斬擊基礎傷害固定 +18%。",
-          "mod": {}
+          "mod": {
+            "noCritDmgBonus": 0.18
+          }
         }
       ],
       "stagger": 100,
@@ -3999,9 +4465,10 @@
           "kind": "質變",
           "cost": 2,
           "name": "天罰降臨",
-          "desc": "單體倍率微降為 1.7×（保留對宣告目標之【暈眩】），但撞擊瞬間以目標為中心爆出半徑 1 環（7 格）重甲衝擊波，對周圍敵人造成等額重甲衝擊傷（phys_def × 0.8）並全體施加【破甲】與【失衡】。",
+          "desc": "單體倍率改為 1.7×（保留【暈眩】），撞擊瞬間以目標為中心爆出 1 環（7 格）重甲衝擊波，對周圍敵人造成 phys_def × 0.8 傷害並全體施加【破甲】2 輪與【失衡 +100】。",
           "mod": {
-            "armor_break_turns": 2
+            "armor_break_turns": 2,
+            "divineShockwave": true
           }
         },
         {
@@ -4009,33 +4476,40 @@
           "kind": "強化",
           "cost": 1,
           "name": "騎士決鬥",
-          "desc": "【審判衝鋒】蓄力期間，自身承受來自「非宣告目標」的所有傷害減少 30%。",
-          "mod": {}
+          "desc": "蓄力期間，自身承受來自「非宣告目標」之傷害減少 30%。",
+          "mod": {
+            "chargeNonTargetDr": 0.3
+          }
         },
         {
           "id": "sk_417_4_b3",
           "kind": "強化",
           "cost": 1,
           "name": "紮根蓄勁",
-          "desc": "宣告【審判衝鋒】時，立即消耗本輪剩餘之全部移動步數池（move_points 歸 0）；每消耗 1 點步數池，立即獲得「CON 係數護盾」（持續至蓄力結束），並使蓄力完成時之【審判重擊】傷害額外 +5%（未移動直接宣告滿 6 點即 +30%",
-          "mod": {}
+          "desc": "施放時消耗剩餘移動步數，每點步數獲得 CON 係數護盾並使本次【審判重擊】傷害 +5%（最高 +30%）。",
+          "mod": {
+            "rootStepsForShieldDmg": true
+          }
         },
         {
           "id": "sk_417_4_b4",
           "kind": "強化",
           "cost": 1,
           "name": "陷陣之志",
-          "desc": "【審判衝鋒】完成位移並結算【審判重擊】後立即判定（若目標於蓄力期間陣亡而未執行衝鋒則不觸發）——若以自身最終落點為中心，半徑 2 環（D_hex <= 2，19 格）內存活之敵方單位達 >= 3 名，自身獲得【增益（buff）】「陷陣之志」",
-          "mod": {}
+          "desc": "衝鋒結算後若落點半徑 2 環內敵人 >= 3 名，獲得 2 輪減傷 20%＋傷害 +15% 增益。",
+          "mod": {
+            "vanguardWillBuff": true
+          }
         },
         {
           "id": "sk_417_4_b5",
           "kind": "強化",
           "cost": 1,
           "name": "馬不停蹄",
-          "desc": "若宣告目標在蓄力期間陣亡，立即重置【審判衝鋒】冷卻 CD（並依蓄力期間之累計推進軌距賦予自身【增益】：每累計推進 100 點軌距，下次【攻擊（any_attack）】造成 +5% 額外傷害，最高計至 1000 軌距＝+50%，持續至下次攻擊",
+          "desc": "基礎傷害 +10%；若目標於蓄力期間陣亡，立即重置冷卻並強化下次攻擊。",
           "mod": {
-            "multBonus": 0.1
+            "multBonus": 0.1,
+            "relentlessReset": true
           }
         }
       ],
@@ -4069,24 +4543,31 @@
           "kind": "質變",
           "cost": 2,
           "name": "物件鉤索・碎物衝擊",
-          "desc": "可命中可動物件並將自身拉飛過去，撞碎物件時對前方扇形造成傷害並降低敵方命中。",
-          "mod": {}
+          "desc": "可鉤索空地或障礙物將自身拉飛過去，落地時震碎周圍對 1 環敵人造成 0.85× 物傷並附加 1 輪降命中 -25%。",
+          "mod": {
+            "objectHookSmash": true,
+            "ground_target_aoe": true
+          }
         },
         {
           "id": "sk_418_1_b2",
           "kind": "強化",
           "cost": 1,
           "name": "射程延伸",
-          "desc": "有效射程 +1 格。",
-          "mod": {}
+          "desc": "有效射程 +1 格（3 ➔ 4 格）。",
+          "mod": {
+            "rangeBonus": 1
+          }
         },
         {
           "id": "sk_418_1_b3",
           "kind": "強化",
           "cost": 1,
           "name": "破陣特化",
-          "desc": "命中持有任一【態勢（stance）】之敵人時，本次傷害 +20%。",
-          "mod": {}
+          "desc": "命中持有任一【態勢】之敵人時，本次傷害 +20%。",
+          "mod": {
+            "vsStanceDmgBonus": 0.2
+          }
         }
       ],
       "fullDesc": "直線命中首敵造成傷害；依力量差決定將目標【拉拽】過來或自身飛過去。",
@@ -4148,7 +4629,8 @@
       "fullDesc": "掄起雙手重斧高拋砸向指定落點，對落點目標造成吃 STR + AGI 係數之重擊物理傷害、施加 【流血】 並扣減脆弱平台 1 點耐久； 落點同時產生衝擊波，將周圍相鄰 1 格內所有單位向外 【擊退】1 格（強制位移直接觸發敵人身上的【流血】位移傷，並照常結…",
       "shortDesc": "掄起雙手重斧高拋砸向指定落點，對落點目標造成吃STR+AGI係數之重擊物理傷。",
       "category": "武器戰技",
-      "weaponRuleLabel": "專武：重劍／巨斧"
+      "weaponRuleLabel": "專武：重劍／巨斧",
+      "ground_target_aoe": true
     },
     {
       "id": "sk_418_3",
@@ -4179,17 +4661,19 @@
           "kind": "質變",
           "cost": 2,
           "name": "血燃狂奔",
-          "desc": "施放後開啟 2 輪狂暴狀態，移動步數池改為無限；超出原本步數後每多走 1 格自扣 5% max_hp（須滿足 cur_hp > 扣血量），且每自扣 5% 血量跑動，下次近戰【攻擊】傷害 +15%（上限 5 層＝+75%）。",
-          "mod": {}
+          "desc": "施放後開啟 2 輪狂暴狀態，疊加燃血層數使下次近戰傷害大幅強化（每層 +15%，最高 +75%）。",
+          "mod": {
+            "bloodRushFrenzy": true
+          }
         },
         {
           "id": "sk_418_3_b2",
           "kind": "強化",
           "cost": 1,
           "name": "異常延時",
-          "desc": "本技能施加之【流血】與【重傷】持續時間 +1 輪。",
+          "desc": "本技能施加之【流血】與【重傷】持續時間各 +1 輪。",
           "mod": {
-            "bleed_turns": 3
+            "debuffDurBonus": 1
           }
         },
         {
@@ -4198,7 +4682,9 @@
           "cost": 1,
           "name": "弱點乘勝",
           "desc": "目標身上同時存在 >= 2 種負面狀態時，本次斬擊傷害額外 +20%。",
-          "mod": {}
+          "mod": {
+            "vsMultiDebuffBonus": 0.2
+          }
         }
       ],
       "bleed_turns": 3,
@@ -4236,9 +4722,9 @@
           "kind": "質變",
           "cost": 2,
           "name": "背擊踢殺",
-          "desc": "閃擊優先強制落於目標正後方空位（若被佔滿改落最近相鄰空位），且每擊附帶 【擊退】2 格（直接再觸發目標【流血】位移傷與撞牆／撞人失衡）。",
+          "desc": "閃擊優先強制落於目標正後方空位，且每擊附帶【擊退】2 格（直接觸發流血位移傷與撞牆失衡）。",
           "mod": {
-            "bleed_turns": 3
+            "backstabKickKb": 2
           }
         },
         {
@@ -4246,9 +4732,9 @@
           "kind": "強化",
           "cost": 1,
           "name": "嗜血遞增",
-          "desc": "連閃期間每命中 1 名已有【流血】之目標或造成擊殺，後續閃打造成的傷害每層遞增 +12%（上限 3 層）。",
+          "desc": "連閃期間每命中 1 名【流血】目標或造成擊殺，後續閃打傷害遞增 +12%（上限 3 層＝+36%）。",
           "mod": {
-            "bleed_turns": 3
+            "frenzyRampPct": 0.12
           }
         },
         {
@@ -4256,8 +4742,10 @@
           "kind": "強化",
           "cost": 1,
           "name": "斬殺激勵",
-          "desc": "本技能擊殺目標時，自身立即推進 CTB -100 軌距（每輪限 1 次）。",
-          "mod": {}
+          "desc": "本技能擊殺目標時，自身立即推進 CTB -100 軌距。",
+          "mod": {
+            "killPullCtb": 100
+          }
         }
       ],
       "bleed_turns": 3,
@@ -4288,22 +4776,24 @@
       "cd": 2,
       "range": 3,
       "mult": 1.33,
-      "desc": "直線炎刃劍氣：沿選定六向直線斬出一道烈焰魔導劍氣，對路徑上所有敵人造成物理傷害。 終點烈焰爆裂：劍氣抵達終點格時引爆烈焰，對終點造成火系魔法傷害，並將終點格與周圍相鄰 1 格（半徑 1 環）內敵人向四周 【擊退】1 格（撞牆／撞人照常結算 STR／CON…",
+      "desc": "直線炎刃劍氣：沿選定六向直線斬出一道烈焰魔導劍氣，對路徑上所有敵人造成物理傷害。 終點烈焰爆裂：劍氣抵達終點格時引爆烈焰，對終點造成火系魔法傷害，並將終點格與周圍相鄰 1 格（半徑 1 環）內敵人向四周 【擊退】1 格（撞牆／撞人照常結算 STR／CON… 命中附加 2 輪【破魔】（魔防 -25%）。",
       "branches": [
         {
           "id": "sk_419_1_b1",
           "kind": "質變",
           "cost": 2,
           "name": "焚陣炎斬",
-          "desc": "劍氣路徑與終點爆裂範圍內，凡接觸到任何 敵方【法陣（formation）】（不含【獨立地面】），立即將該敵方法陣焚毀並引爆，對原法陣覆蓋區域內之所有敵人造成額外火系魔法傷害。",
-          "mod": {}
+          "desc": "劍氣路徑與終點爆裂接觸到敵方法陣時，立即將該敵方法陣焚毀引爆，對原法陣覆蓋區內敵人造成額外火系魔傷。",
+          "mod": {
+            "burnFormationDetonate": true
+          }
         },
         {
           "id": "sk_419_1_b2",
           "kind": "強化",
           "cost": 1,
           "name": "強力推擠",
-          "desc": "終點烈焰爆裂之【擊退】距離 +1 格。",
+          "desc": "終點烈焰爆裂之【擊退】距離 +1 格（1 ➔ 2 格）。",
           "mod": {
             "knockbackBonus": 1
           }
@@ -4314,7 +4804,9 @@
           "cost": 1,
           "name": "破盾重擊",
           "desc": "對護盾造成額外 +50% 破盾傷害。",
-          "mod": {}
+          "mod": {
+            "shieldBreakMult": 1.5
+          }
         }
       ],
       "knockback": 1,
@@ -4323,7 +4815,9 @@
       "fullDesc": "直線炎刃劍氣：沿選定六向直線斬出一道烈焰魔導劍氣，對路徑上所有敵人造成物理傷害。 終點烈焰爆裂：劍氣抵達終點格時引爆烈焰，對終點造成火系魔法傷害，並將終點格與周圍相鄰 1 格（半徑 1 環）內敵人向四周 【擊退】1 格（撞牆／撞人照常結算 STR／CON…",
       "shortDesc": "沿選定六向直線斬出一道烈焰魔導劍氣，對路徑上所有敵人造成物理傷害。",
       "category": "武器戰技",
-      "weaponRuleLabel": "限近戰武器"
+      "weaponRuleLabel": "限近戰武器",
+      "mag_def_break_turns": 2,
+      "ground_target_aoe": true
     },
     {
       "id": "sk_419_2",
@@ -4349,25 +4843,29 @@
           "kind": "質變",
           "cost": 2,
           "name": "炎鎧震爆",
-          "desc": "本技能賦予之護盾被擊破、或「炎刃附魔」【增益】自然到期結束瞬間，以自身為中心半徑 1 環（7 格）範圍發生一次烈焰震爆，對範圍內所有敵人造成火系魔法傷害（遭敵方【驅散】強制解除時不觸發）。",
-          "mod": {}
+          "desc": "護盾被擊破或「炎刃附魔」自然到期時，以自身為中心 1 環（7 格）爆出烈焰震爆魔傷。",
+          "mod": {
+            "flameArmorBurst": true
+          }
         },
         {
           "id": "sk_419_2_b2",
           "kind": "強化",
           "cost": 1,
-          "name": "節能施法",
-          "desc": "魔力消耗 -25%（無條件捨去）。",
-          "mod": {}
+          "name": "烈焰延續",
+          "desc": "「炎刃附魔」持續時間 +1 輪（2 ➔ 3 輪）。",
+          "mod": {
+            "flameBladeDurBonus": 1
+          }
         },
         {
           "id": "sk_419_2_b3",
           "kind": "強化",
           "cost": 1,
           "name": "背水一戰",
-          "desc": "自身當前血量 <= 50% 時，炎鎧護盾量 +25%。",
+          "desc": "自身血量 <= 50% 時，炎鎧護盾量額外 +25%。",
           "mod": {
-            "shieldBonus": 0.04
+            "lowHpShieldBonus": 0.25
           }
         }
       ],
@@ -4396,38 +4894,44 @@
       "cd": 3,
       "range": 0,
       "mult": 1.47,
-      "desc": "施放後進入「燃力焚心」【增益】（持續 2 輪）：暫時燃燒自身部分物理力量（phys_atk 暫降 -25%），將自身有效 STR 轉化為臨時 mag_atk（+STR × 1.8），使後續純法術爆發（如【紅蓮煉獄】）…",
+      "desc": "施放時自損 10% 最大生命（不致死），進入「燃力焚心」【增益】（持續 2 輪）：不降低物攻，期間魔攻的 30% 額外加至物攻、物攻的 30% 額外加至魔攻，且自身造成傷害時不看對應物魔防，改以目標物防與魔防之中較低的一項結算減傷！",
       "branches": [
         {
           "id": "sk_419_3_b1",
           "kind": "質變",
           "cost": 2,
           "name": "焚血續詠",
-          "desc": "改寫為獲得 1 層「焚心」【增益】；持有期間下一次施放「處於冷卻中之法術技能」（不含自身）時，扣除對應比例之自身 HP（暫定 剩餘 CD × 8% max_hp，須滿足 cur_hp > 應付血量）立即重置該技能冷卻並正常施放（AP 與 M",
-          "mod": {}
+          "desc": "改為扣除（剩餘CD × 8% MaxHP）血量，立即重置自身最長冷卻中之法術技能 CD。",
+          "mod": {
+            "bloodResetSpellCd": true
+          }
         },
         {
           "id": "sk_419_3_b2",
           "kind": "質變",
           "cost": 2,
           "name": "分期血債",
-          "desc": "發動焚血續詠重置冷卻時不立即扣血，改將應付總血量均分為 4 份，於自身接下來 4 個個人行動輪次開始時逐輪扣除（undispellable = True，血債結算可致死）。",
-          "mod": {}
+          "desc": "發動焚血續詠時不立即扣血，改為將應付血量均分為 4 份於接下來 4 輪初逐輪扣除。",
+          "mod": {
+            "bloodDebtInstallments": 4
+          }
         },
         {
           "id": "sk_419_3_b3",
           "kind": "強化",
           "cost": 1,
           "name": "以血代步",
-          "desc": "觸發焚血續詠強開冷卻中法術時，若當前 AP 不足，可額外支付固定比例之自身 HP（每缺 1 AP 扣 10% max_hp）補足差額強制發動（須滿足 cur_hp > 總應付血量）。",
-          "mod": {}
+          "desc": "發動焚血續詠時若當前 AP 不足，自扣 10% MaxHP 補回 +1 AP。",
+          "mod": {
+            "bloodForAp": true
+          }
         },
         {
           "id": "sk_419_3_b4",
           "kind": "強化",
           "cost": 1,
           "name": "急火循環",
-          "desc": "【烈火焚心】自身基礎冷卻回合 -1。",
+          "desc": "【烈火焚心】自身冷卻回合 -1。",
           "mod": {
             "cdDelta": -1
           }
@@ -4465,9 +4969,9 @@
           "kind": "質變",
           "cost": 2,
           "name": "焚血紅蓮",
-          "desc": "依施法者當前實際失去之生命值點數（lost_hp = max_hp - cur_hp）給予額外乘算增傷（每損失 5% 最大生命 ➔ 傷害 +3%，上限 +45%）。",
+          "desc": "依施法者當前已損失生命比例增傷（每損失 5% MaxHP ➔ 傷害 +3%，上限 +45%）。",
           "mod": {
-            "multBonus": 0.15
+            "lostHpBonusScale": true
           }
         },
         {
@@ -4475,9 +4979,9 @@
           "kind": "質變",
           "cost": 2,
           "name": "煉獄引爆",
-          "desc": "命中已帶有【點燃】之敵人時，立即引爆並一次性結算該目標身上剩餘回合的【點燃】總傷害（吃 status_res% 減免），隨後清除【點燃】且本次攻擊不再重新施加。",
+          "desc": "命中已帶有【點燃】之敵人時，立即一次性結算剩餘全回合【點燃】總傷害，隨後清除【點燃】。",
           "mod": {
-            "burn_turns": 3
+            "infernoDetonate": true
           }
         },
         {
@@ -4485,9 +4989,9 @@
           "kind": "質變",
           "cost": 2,
           "name": "浴火重生",
-          "desc": "命中已帶有【點燃】之敵人時，每命中 1 名已點燃敵人，為自身賦予 1 層可疊加之「浴火」【增益（buff）】（持續 2 輪、上限 3 層）；每層使自身每輪次開始時回復已損失生命 6%。",
+          "desc": "每命中 1 名已【點燃】敵人疊 1 層「浴火」（持續 2 輪、上限 3 層），每層輪初回復已損生命 6%。",
           "mod": {
-            "burn_turns": 3
+            "phoenixRebirth": true
           }
         },
         {
@@ -4495,9 +4999,9 @@
           "kind": "強化",
           "cost": 1,
           "name": "連鎖爆燃",
-          "desc": "命中已帶有【點燃】之目標時，對該目標半徑 1 環（7 格）內所有敵方單位造成火系濺射傷害；若本次同時觸發【煉獄引爆】，濺射傷害為實際引爆傷害的 40%。",
+          "desc": "命中已【點燃】敵人時，對該目標 1 環（7 格）敵人造成火系濺射傷害（同時引爆則為引爆傷 40%）。",
           "mod": {
-            "burn_turns": 3
+            "chainBurnSplash": true
           }
         },
         {
@@ -4505,9 +5009,9 @@
           "kind": "強化",
           "cost": 1,
           "name": "異常延時",
-          "desc": "本技能施加之【點燃】持續時間 +1 輪。",
+          "desc": "本技能施加之【點燃】持續時間 +1 輪（3 ➔ 4 輪）。",
           "mod": {
-            "burn_turns": 3
+            "debuffDurBonus": 1
           }
         }
       ],
@@ -4517,7 +5021,8 @@
       "fullDesc": "紅蓮火海：對半徑 2 環（19 格）內所有敵方造成高額純火系魔法傷害（純吃 mag_atk 係數，與【烈火焚心】燃力轉魔及核心天賦《魔劍共振》天然聯動）。 施加【點燃】：命中敵人時施加 【點燃（burn）】（持續 3 輪，每輪扣 5% max_hp，吃 …",
       "shortDesc": "對半徑2環（19格）內所有敵方造成高額純火系魔法傷害。",
       "category": "傷害法術",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "ground_target_aoe": true
     },
     {
       "id": "sk_420_1",
@@ -4548,24 +5053,30 @@
           "kind": "質變",
           "cost": 2,
           "name": "全軍齊射",
-          "desc": "擴大合擊響應，讓位於有效射程內且彈道無阻擋之我方遠程友軍亦同步追加 1 次免費遠程【普攻】（同樣標記 is_followup = True）。",
-          "mod": {}
+          "desc": "擴大合擊響應，讓位於有效射程內之我方遠程友軍亦同步追加 1 次免費遠程普攻。",
+          "mod": {
+            "fullVolleyAssist": true
+          }
         },
         {
           "id": "sk_420_1_b2",
           "kind": "強化",
           "cost": 1,
           "name": "破敵振奮",
-          "desc": "若本次【合擊號令】成功擊殺目標，參與合擊之全員（含施法者）立即各回復 1 AP。",
-          "mod": {}
+          "desc": "若本次【合擊號令】成功擊殺目標，參與合擊之全員（含施法者）立即各回復 +1 AP。",
+          "mod": {
+            "killTeamApRefund": 1
+          }
         },
         {
           "id": "sk_420_1_b3",
           "kind": "強化",
           "cost": 1,
-          "name": "節能施法",
-          "desc": "魔力消耗 -25%（無條件捨去）。",
-          "mod": {}
+          "name": "號令威壓",
+          "desc": "命中目標時同步附加 1 輪【易傷】(+20%)，放大後續友軍合擊傷害。",
+          "mod": {
+            "orderVulnTurns": 1
+          }
         }
       ],
       "fullDesc": "對目標發動近戰重斬並吹響合擊號令：目標周圍相鄰 6 格內之所有其他我方近戰單位，立即各對該目標免費執行 1 次 【普攻（basic_attack，標記 is_followup = True）】，且全數享有施法者 CHA 領導力增傷加成。",
@@ -4602,24 +5113,30 @@
           "kind": "質變",
           "cost": 2,
           "name": "乘勝追擊",
-          "desc": "擊殺目標時，自身半徑 4 環內所有我方單位立即推進 CTB +15%（-150 軌距）。",
-          "mod": {}
+          "desc": "擊殺目標時，自身半徑 4 環內所有我方單位立即推進 CTB -150 軌距。",
+          "mod": {
+            "killTeamPullCtb": 150
+          }
         },
         {
           "id": "sk_420_2_b2",
           "kind": "質變",
           "cost": 2,
           "name": "戰術鼓舞",
-          "desc": "擊殺目標時，自身半徑 4 環內所有我方單位獲得「戰術鼓舞」【增益】（持續 2 輪：攻擊力提升，吃施法者 CHA 係數）；即使本次斬擊未造成擊殺，仍可指定半徑 5 環內 1 名我方友軍賦予單體「戰術鼓舞」（保底不空轉）。",
-          "mod": {}
+          "desc": "擊殺時 4 環全友軍獲得 2 輪依 CHA 縮放的「戰術鼓舞」攻傷加成；未擊殺亦保底為最近 1 名友軍賦予 2 輪戰術鼓舞。",
+          "mod": {
+            "tacticalInspire": true
+          }
         },
         {
           "id": "sk_420_2_b3",
           "kind": "強化",
           "cost": 1,
           "name": "疾行號令",
-          "desc": "受「奪旗揚威」或「戰術鼓舞」影響之我方單位，同步獲得移動步數池 +2 點（平地 +1 格）。",
-          "mod": {}
+          "desc": "受「奪旗揚威」或「戰術鼓舞」影響之我方單位，同步獲得移動步數 +2 點。",
+          "mod": {
+            "bannerMoveBonus": 2
+          }
         },
         {
           "id": "sk_420_2_b4",
@@ -4627,7 +5144,9 @@
           "cost": 1,
           "name": "弱點乘勝",
           "desc": "目標身上同時存在 >= 2 種負面狀態時，本次斬擊傷害額外 +20%。",
-          "mod": {}
+          "mod": {
+            "vsMultiDebuffBonus": 0.2
+          }
         }
       ],
       "fullDesc": "集火斬將：對單體發動重斬；若目標在本戰場輪次（cycle_num）內曾受到其他我方單位的直接傷害（direct_damage），本次斬擊傷害額外 +25%。 奪旗揚威：若本擊成功擊殺目標，自身半徑 4 環（D_hex <= 4）內所有我方單位立即回復少量…",
@@ -4659,8 +5178,11 @@
           "kind": "質變",
           "cost": 2,
           "name": "統帥援護",
-          "desc": "取消帶友軍跟進；改為指定射程 4 格內 1 名友軍，統帥與其瞬間互換座標，為該友軍賦予高額護盾、統帥自身落地免費進入《堅守》。",
-          "mod": {}
+          "desc": "改為指定 4 格內 1 名友軍，統帥與其瞬間互換座標，為該友軍賦予高額護盾、統帥自身落地免費進入《堅守》。",
+          "mod": {
+            "commanderSwapGuard": true,
+            "rangeBonus": 1
+          }
         },
         {
           "id": "sk_420_3_b2",
@@ -4669,7 +5191,7 @@
           "name": "固有先機",
           "desc": "本場戰鬥自身首次行動輪次施放本技能 AP -1（最低 1 AP）。",
           "mod": {
-            "apDelta": -1
+            "firstTurnApDiscount": 1
           }
         },
         {
@@ -4677,8 +5199,10 @@
           "kind": "強化",
           "cost": 1,
           "name": "射程延伸",
-          "desc": "統帥突進有效射程 +1 格。",
-          "mod": {}
+          "desc": "統帥突進有效射程 +1 格（3 ➔ 4 格）。",
+          "mod": {
+            "rangeBonus": 1
+          }
         }
       ],
       "bleed_turns": 3,
@@ -4711,17 +5235,20 @@
           "kind": "質變",
           "cost": 2,
           "name": "急促戰鼓",
-          "desc": "蓄力期間，每當我方友軍對敵人造成 【直接傷害（direct_damage）】，統帥自身之蓄力進度條立即往前推進 -50 軌距（每名友軍每輪次限觸發 1 次，防多段技無限瞬發）。",
-          "mod": {}
+          "desc": "蓄力期間，每當我方友軍對敵人造成直接傷害，統帥蓄力條立即往前推進 -50 軌距。",
+          "mod": {
+            "warDrumChargePull": 50
+          }
         },
         {
           "id": "sk_420_4_b2",
           "kind": "強化",
           "cost": 1,
           "name": "旗開得勝",
-          "desc": "技能持續／號角光環期間，每當我方任一單位成功擊殺敵方或觸發【破勢】時，統帥立即獲得 +1 AP（每戰場輪次上限 +2 AP），且全隊下 1 次【攻擊】額外享有一次 leadership_ally_dmg_pct 增傷。",
+          "desc": "激勵光環期間，每當我方單位擊殺敵人時統帥立即回 +1 AP（上限 +2 AP）。",
           "mod": {
-            "multBonus": 0.1
+            "multBonus": 0.1,
+            "bannerKillAp": 1
           }
         },
         {
@@ -4730,7 +5257,9 @@
           "cost": 1,
           "name": "快速準備",
           "desc": "蓄力起跑軌距 -100（750 ➔ 650）。",
-          "mod": {}
+          "mod": {
+            "castTrackDelta": -100
+          }
         }
       ],
       "purify": true,
@@ -4738,7 +5267,8 @@
       "fullDesc": "蓄力號角（持續光環）：強制結束本輪並進入中蓄力（750 軌距起跑；累計推進 charge_traveled >= 900 照常觸發「蓄勢掙脫」清空控制）。蓄力期間，範圍內所有我方單位獲得「號角鼓舞」效果——享有受擊減傷（依全域乘算疊加）與造成傷害提升（數…",
       "shortDesc": "蓄力號角（持續光環）：強制結束本輪並進入中蓄力。",
       "category": "輔助戰技",
-      "weaponRuleLabel": "不限武器"
+      "weaponRuleLabel": "不限武器",
+      "casting_track": 750
     },
     {
       "id": "sk_421_1",
@@ -4766,24 +5296,30 @@
           "kind": "質變",
           "cost": 2,
           "name": "火力傾瀉",
-          "desc": "取消 3 次觸發上限；至自身下次輪次開始前，只要友軍對射程內敵方發動【攻擊】，皆可持續追加援護射擊（仍保留 AoE 單次觸發 1 次與 is_followup 防無限連鎖）。",
-          "mod": {}
+          "desc": "取消 3 次觸發上限；至自身下次輪次開始前，只要友軍對射程內敵方發動【攻擊】，皆可持續追加援護射擊。",
+          "mod": {
+            "unlimitedAssistFire": true
+          }
         },
         {
           "id": "sk_421_1_b2",
           "kind": "強化",
           "cost": 1,
           "name": "戰術連動",
-          "desc": "除【攻擊】外，當友軍對射程內敵方施加「非傷害型負面技能」或觸發【陷阱】時，亦可視同觸發條件追加 1 次援護射擊（計入上限）。",
-          "mod": {}
+          "desc": "當友軍對射程內敵方施加非傷害型負面技能或觸發陷阱時，亦同步追加 1 次援護射擊。",
+          "mod": {
+            "tacticalAssistTrigger": true
+          }
         },
         {
           "id": "sk_421_1_b3",
           "kind": "強化",
           "cost": 1,
           "name": "輕盈收招",
-          "desc": "施放本技能後，本次行動後搖之 AP 懲罰減半（AP × 60）。",
-          "mod": {}
+          "desc": "施放本技能後，本次行動後搖之 AP 懲罰減半。",
+          "mod": {
+            "lightRecovery": true
+          }
         }
       ],
       "direct": true,
@@ -4820,16 +5356,20 @@
           "kind": "質變",
           "cost": 2,
           "name": "迫擊砲陣",
-          "desc": "取消「踏入才觸發」；改為每戰場輪次結束時，直接對警戒區（半徑 2 環）內所有停留敵人降下 1 次曲射砲擊（0.8× 物攻＋脆弱平台耐久 -1）。",
-          "mod": {}
+          "desc": "取消「踏入才觸發」；改為每輪開始對警戒區（半徑 2 環）內停留敵人降下 1 次 0.8× 高拋曲射砲擊並損耗脆弱平台耐久 -1。",
+          "mod": {
+            "mortarZoneMode": true
+          }
         },
         {
           "id": "sk_421_2_b2",
           "kind": "強化",
           "cost": 1,
           "name": "陣地延續",
-          "desc": "警戒區域持續戰場輪次 +1。",
-          "mod": {}
+          "desc": "警戒區域持續戰場輪次 +1（2 ➔ 3 輪）。",
+          "mod": {
+            "zoneDurBonus": 1
+          }
         },
         {
           "id": "sk_421_2_b3",
@@ -4837,7 +5377,9 @@
           "cost": 1,
           "name": "高地專精",
           "desc": "處於高打低（ΔH > 0）時，警戒觸發射擊傷害額外 +15%。",
-          "mod": {}
+          "mod": {
+            "highGroundDmgBonus": 0.15
+          }
         }
       ],
       "arc": true,
@@ -4845,7 +5387,8 @@
       "fullDesc": "於戰場指定並標記一處 半徑 2 環（19 格） 警戒區域，持續 2 戰場輪次（綁定 cycle_num）；期間每當有敵方單位自區域外進入該區域（含主動／強制位移；【傳送】僅落點於區內時觸發），且落點位於自身有效射程內時，自身立即對其執行 1 次高拋遠程 …",
       "shortDesc": "於戰場指定並標記一處半徑2環（19格）警戒區域，持續2戰場輪次。",
       "category": "遠程戰技",
-      "weaponRuleLabel": "限戰弓／重弩"
+      "weaponRuleLabel": "限戰弓／重弩",
+      "ground_target_aoe": true
     },
     {
       "id": "sk_421_3",
@@ -4873,8 +5416,10 @@
           "kind": "質變",
           "cost": 2,
           "name": "搶先狙殺",
-          "desc": "取消「強制打斷技能」與觸發 1 次失效限制；改為至下次行動前，每當射程內敵人宣告施放【攻擊技能】或【法術】時，於其出手前搶先射出 1.4× 必暴狙擊彈（上限 2 次，is_counter = True；直接擊殺則技能自然中止）。",
-          "mod": {}
+          "desc": "取消強制打斷與 1 次限制；敵方出手前搶先射出 1.4× 必暴狙擊彈（最多 2 次，直接擊殺則技能自然中止）。",
+          "mod": {
+            "overwatchSnipeCrit": true
+          }
         },
         {
           "id": "sk_421_3_b2",
@@ -4882,7 +5427,9 @@
           "cost": 1,
           "name": "重震失衡",
           "desc": "搶先打斷附加之【失衡】退條量由 +100 提升至 +150 軌距。",
-          "mod": {}
+          "mod": {
+            "heavyStaggerBonus": 50
+          }
         },
         {
           "id": "sk_421_3_b3",
@@ -4899,8 +5446,10 @@
           "kind": "強化",
           "cost": 1,
           "name": "雙重戒備",
-          "desc": "解除「觸發 1 次後失效」限制，改為至自身下次行動開始前最多可觸發 2 次搶先打斷。",
-          "mod": {}
+          "desc": "解除觸發 1 次限制，改為至下次行動開始前最多觸發 2 次搶先打斷。",
+          "mod": {
+            "doubleOverwatch": true
+          }
         }
       ],
       "stagger": 100,
@@ -4937,8 +5486,11 @@
           "kind": "質變",
           "cost": 2,
           "name": "即時懲戒",
-          "desc": "取消重蓄力與集體清算；改為進入持續至下次行動開始前之「懲戒態勢」（享 20% 減傷），每當敵方對自身以外友軍造成直接傷害時，立刻對該敵人反射 1 發 1.15× 必中穿透彈＋【失衡】（上限 3 次，is_counter = True）。",
-          "mod": {}
+          "desc": "取消重蓄力；改為進入「懲戒態勢」（20% 受擊減傷），每當敵方對自身以外友軍造成直接傷害時，立刻反射 1 發 1.15× 必中穿透彈＋【失衡 +100】（上限 3 次）。",
+          "mod": {
+            "instantPunishStance": true,
+            "castTrackOverride": 0
+          }
         },
         {
           "id": "sk_421_4_b2",
@@ -4946,15 +5498,19 @@
           "cost": 1,
           "name": "快速準備",
           "desc": "蓄力起跑軌距 -100（1000 ➔ 900）。",
-          "mod": {}
+          "mod": {
+            "castTrackDelta": -100
+          }
         },
         {
           "id": "sk_421_4_b3",
           "kind": "強化",
           "cost": 1,
           "name": "破盾重擊",
-          "desc": "集體清算之穿透彈對護盾造成額外 +50% 破盾傷害。",
-          "mod": {}
+          "desc": "穿透彈對護盾造成額外 +50% 破盾傷害。",
+          "mod": {
+            "shieldBreakMult": 1.5
+          }
         }
       ],
       "direct": true,

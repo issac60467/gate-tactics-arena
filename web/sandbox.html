@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🧪 界門裂隙｜獨立戰術練習場（Local Practice Tool）</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: #141715;
+      color: #f0e6d2;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: #1d221e;
+      border-bottom: 2px solid #7d623b;
+      flex-wrap: wrap;
+    }
+    .topbar-title {
+      font-weight: bold;
+      font-size: 15px;
+      color: #f6d58e;
+      margin-right: 6px;
+    }
+    .btn {
+      background: #2c352e;
+      color: #f0e6d2;
+      border: 1.5px solid #6b5839;
+      border-radius: 5px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn:hover { background: #3a463d; border-color: #c8a258; }
+    .btn.gold { background: #8a6220; border-color: #f0c869; color: #fffbe6; font-weight: bold; }
+    .btn.gold:hover { background: #a87826; }
+    .btn.active { background: #2d6a4f; border-color: #74c69d; color: #fff; font-weight: bold; }
+    .btn.danger { background: #6b2323; border-color: #c95656; color: #ffecec; }
+    .sel, .inp {
+      background: #121613;
+      color: #f0e6d2;
+      border: 1px solid #5c4d35;
+      border-radius: 4px;
+      padding: 3px 6px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 330px 1fr 290px;
+      min-height: 0;
+    }
+    .panel {
+      background: #1a1f1c;
+      border-right: 1.5px solid #39443c;
+      padding: 10px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .panel.right {
+      border-right: none;
+      border-left: 1.5px solid #39443c;
+    }
+    .card {
+      background: #222824;
+      border: 1px solid #48564b;
+      border-radius: 7px;
+      padding: 8px 10px;
+      flex-shrink: 0;
+    }
+    .card-title {
+      font-size: 12.5px;
+      font-weight: bold;
+      color: #f6d58e;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .stat-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #161b18;
+      border: 1px solid #3b473e;
+      border-radius: 4px;
+      padding: 3px 5px;
+      font-size: 11.5px;
+    }
+    .stat-box input {
+      width: 44px;
+      background: transparent;
+      border: none;
+      color: #ffd666;
+      font-weight: bold;
+      text-align: right;
+      font-size: 12px;
+    }
+    .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .skill-list {
+      height: 210px;
+      min-height: 160px;
+      flex-shrink: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 6px;
+      padding-right: 2px;
+    }
+    .skill-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 7px;
+      border-radius: 4px;
+      background: #171c19;
+      border: 1px solid #334036;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .skill-item:hover { border-color: #c8a258; background: #242d27; }
+    .skill-item.selected { border-color: #f0c869; background: #3b2f16; color: #fff3c4; font-weight: bold; }
+    .branch-wrap {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 5px;
+    }
+    .branch-chip {
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid #4e5d52;
+      background: #161b18;
+      font-size: 11.5px;
+      cursor: pointer;
+      line-height: 1.3;
+      max-width: 240px;
+    }
+    .active-skill-bar {
+      width: 100%;
+      padding: 7px 12px;
+      background: rgba(24, 30, 26, 0.96);
+      border-bottom: 1.5px solid #5c4b32;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .branch-chip.on {
+      border-color: #74c69d;
+      background: #1d3d2f;
+      color: #e6fff2;
+    }
+    .ks-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+    .ks-chip {
+      font-size: 11px;
+      padding: 3px 6px;
+      border-radius: 4px;
+      background: #151a17;
+      border: 1px solid #445247;
+      cursor: pointer;
+    }
+    .ks-chip.on { background: #4a3714; border-color: #f0c869; color: #fff2b2; font-weight: bold; }
+    .canvas-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #1d261e 0%, #101411 100%);
+      overflow: hidden;
+    }
+    canvas {
+      cursor: crosshair;
+      max-width: 100%;
+      max-height: calc(100vh - 210px);
+    }
+    .hint-bar {
+      width: 100%;
+      padding: 6px 12px;
+      background: rgba(16, 20, 17, 0.92);
+      border-top: 1px solid #39443c;
+      font-size: 12px;
+      color: #cfe0d2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .log-list {
+      flex: 1;
+      overflow-y: auto;
+      font-size: 11.5px;
+      line-height: 1.55;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .log-line {
+      padding: 4px 6px;
+      background: #161b18;
+      border-left: 2.5px solid #8a6d3b;
+      border-radius: 3px;
+    }
+    .dummy-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 6px;
+      background: #161b18;
+      border-radius: 4px;
+      font-size: 11.5px;
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <span class="topbar-title">🧪 界門裂隙・獨立戰術練習場（LOL 練習工具模式）</span>
+    <button id="modeCast" class="btn active">⚔️ 左鍵指向施放技能</button>
+    <button id="modeSpawn" class="btn">🪵 左鍵點格放假人</button>
+    <button id="modeTeleport" class="btn">✨ 左鍵傳送測試員</button>
+    <span style="opacity:0.4;">|</span>
+    <label style="font-size:12px;">地圖：
+      <select id="mapSelect" class="sel">
+        <option value="map_campfire_rest">營火平地（標準測招）</option>
+        <option value="map_arena_twin_hills">雙丘高台（高低差測試）</option>
+        <option value="map_arena_pillar_ruins">石柱遺跡（撞牆／遮蔽測試）</option>
+        <option value="map_arena_shallow_bridges">淺水雙橋（地形減速測試）</option>
+        <option value="area1_floor2/f2_elite_tiger_crater">焦土峽谷（脆弱平台測試）</option>
+      </select>
+    </label>
+    <button id="btnSpeed" class="btn">⏩ 速度 1×</button>
+    <button id="btnEnemyWalk" class="btn" title="讓敵方假人朝測試員走近 2 格（完整觸發雷獄、火力警告、狂風場等移動判定）">🚶 敵假人移動(測雷獄)</button>
+    <button id="btnEnemyAttack" class="btn" title="讓敵方假人短暫跑條後對測試員施放技能（完整觸發洞察先機、戒備射擊、卸力、八卦陣等反制）">⚔️ 敵假人跑條放招(測反制)</button>
+    <button id="btnEnemyAuto" class="btn" title="自動定時讓敵方假人輪流移動與放招">🔁 敵方演練：關</button>
+    <button id="btnResetHero" class="btn gold">🔄 補滿血魔 / AP(100) / CD</button>
+    <button id="btnClearZones" class="btn">🧹 清除場地特效</button>
+    <button id="btnResetDummies" class="btn danger">🗑️ 清空假人</button>
+    <button id="btnBackMain" class="btn" style="margin-left:auto;">🏰 返回主遊戲</button>
+  </div>
+
+  <div class="workspace">
+    <!-- Left Control Panel -->
+    <div class="panel">
+      <div class="card">
+        <div class="card-title">
+          <span>🛡️ 測試員六維與武防（即時生效）</span>
+          <button id="btnMaxStats" class="btn" style="padding:2px 6px;font-size:11px;">全滿 100</button>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-box"><span>STR</span><input id="stSTR" type="number" min="10" max="150" value="100" /></div>
+          <div class="stat-box"><span>AGI</span><input id="stAGI" type="number" min="10" max="150" value="100" /></div>
+          <div class="stat-box"><span>CON</span><input id="stCON" type="number" min="10" max="150" value="100" /></div>
+          <div class="stat-box"><span>PER</span><input id="stPER" type="number" min="10" max="150" value="100" /></div>
+          <div class="stat-box"><span>MAG</span><input id="stMAG" type="number" min="10" max="150" value="100" /></div>
+          <div class="stat-box"><span>CHA</span><input id="stCHA" type="number" min="10" max="150" value="100" /></div>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <label style="font-size:11.5px;">武器：
+            <select id="weaponSelect" class="sel">
+              <option value="greatsword">戰刃</option>
+              <option value="shield_sword">劍盾</option>
+              <option value="polearm">長柄</option>
+              <option value="dagger">雙匕</option>
+              <option value="bow">戰弓</option>
+              <option value="staff">法杖</option>
+            </select>
+          </label>
+          <label style="font-size:11.5px;">防具：
+            <select id="armorSelect" class="sel">
+              <option value="plate">重甲</option>
+              <option value="leather">輕甲</option>
+              <option value="robe">法袍</option>
+            </select>
+          </label>
+          <button id="btnCastSelfNow" class="btn gold" style="margin-left:auto;">⚡ 原地／對自身施放</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>✨ 核心天賦（點擊自由開關）</span>
+          <button id="btnClearKs" class="btn" style="padding:2px 6px;font-size:11px;">全關</button>
+        </div>
+        <div id="keystoneGrid" class="ks-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🪵 自由生成假人模板</span>
+        </div>
+        <div class="row">
+          <select id="dummyPreset" class="sel" style="flex:1;">
+            <option value="standard">🪵 標準木樁（2000 HP / 雙防中）</option>
+            <option value="tank">🛡️ 重甲鐵人（2400 HP / 高物防＋不動如山）</option>
+            <option value="mage">🔮 布甲法偶（1800 HP / 低物防高魔防）</option>
+            <option value="assassin">🥷 高閃刺客（1600 HP / 高閃避）</option>
+            <option value="caster">🌀 詠唱靶機（2000 HP / 持續詠唱測斷招）</option>
+            <option value="ally_dummy">💚 友軍木樁（殘血 40% 測補血護盾連線）</option>
+          </select>
+          <button id="btnQuickSpawnRow" class="btn">➕ 放 3 隻</button>
+          <button id="btnQuickSpawnAlly" class="btn" style="background:#1d4a2f;border-color:#74c69d;">💚 加 1 友軍假人</button>
+        </div>
+      </div>
+
+      <div class="card" style="display:flex; flex-direction:column;">
+        <div class="card-title">
+          <span>📖 全 90 招技能庫（點選即用滑鼠施放）</span>
+          <span id="skillCountBadge" style="font-size:11px;color:#9cc5a1;">90 招</span>
+        </div>
+        <input id="skillSearch" class="inp" placeholder="搜尋技能名、代碼 (如 401 / 405 / 奧彈 / 重踏)..." />
+        <div id="skillList" class="skill-list"></div>
+      </div>
+    </div>
+
+    <!-- Center Interactive Hex Canvas -->
+    <div class="canvas-stage">
+      <div id="selectedSkillInfo" class="active-skill-bar"></div>
+      <div style="flex:1; display:flex; align-items:center; justify-content:center; width:100%; min-height:0;">
+        <canvas id="sandboxCanvas" width="940" height="580"></canvas>
+      </div>
+      <div class="hint-bar">
+        <span id="stageHint">💡 <b>左鍵點擊棋盤／假人</b>：施放當前選中技能 ｜ <b>右鍵點擊空地</b>：測試員瞬間傳送（閃現） ｜ <b>滾輪或頂部按鈕</b>切換模式</span>
+        <span id="hoverCoordBadge" style="color:#ffd666; font-weight:bold;">格位：--</span>
+      </div>
+    </div>
+
+    <!-- Right Telemetry & Live Combat Log -->
+    <div class="panel right">
+      <div class="card">
+        <div class="card-title"><span>📊 測試員即時面板</span></div>
+        <div id="heroStatsPanel" style="font-size:11.5px; line-height:1.65;"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>🎯 場上假人狀態</span>
+          <button id="btnHealDummies" class="btn" style="padding:2px 6px;font-size:11px;">全假人滿血</button>
+        </div>
+        <div id="dummiesPanel" style="max-height:165px; overflow-y:auto;"></div>
+      </div>
+      <div class="card" style="flex:1; display:flex; flex-direction:column; min-height:180px;">
+        <div class="card-title">
+          <span>📜 即時實測戰況</span>
+          <div style="display:flex;gap:4px;">
+            <button id="btnSaveSnap" class="btn gold" style="padding:2px 6px;font-size:11px;" title="另存時間戳記檔至 logs/sandbox_tests/">💾 另存快照</button>
+            <button id="btnClearLog" class="btn" style="padding:2px 6px;font-size:11px;">清空</button>
+          </div>
+        </div>
+        <div id="liveSyncStatus" style="font-size:10.5px;color:#9cc5a1;margin-bottom:4px;">📡 自動即時寫入：logs/sandbox_tests/LIVE_LATEST.md</div>
+        <div id="sandboxLog" class="log-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/sandbox_app.js"></script>
+</body>
+</html>

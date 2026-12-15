@@ -200,6 +200,11 @@ export const ENEMY_GAMBIT_CONDITIONS = [
   { id: 'aoe_enemies_ge_2', label: '範圍可命中 ≥ 2 名敵人（AoE）' },
   { id: 'aoe_enemies_ge_3', label: '範圍可命中 ≥ 3 名敵人（AoE）' },
   { id: 'enemy_hp_lt_50', label: '目標敵人血量 < 50%' },
+  { id: 'enemy_hp_lt_30', label: '目標殘血可斬殺（血量 < 30%）' },
+  { id: 'enemy_hit_this_cycle', label: '目標本輪已受我方傷害（集火加傷）' },
+  { id: 'enemy_no_vulnerable', label: '目標尚未易傷（先標記再開打）' },
+  { id: 'enemy_not_rooted', label: '目標尚未被定身／硬控' },
+  { id: 'enemy_has_bleed', label: '目標正在流血' },
   { id: 'enemy_charging', label: '敵方正在蓄力／詠唱' },
   { id: 'enemy_has_ailment', label: '目標帶有異常（流血／中毒等）' },
   { id: 'enemy_has_shield', label: '目標持有護盾' },
@@ -217,6 +222,10 @@ export const ENEMY_GAMBIT_TARGETS = [
   { id: 'nearest_enemy', label: '最近敵人' },
   { id: 'max_aoe_enemies', label: '範圍命中人數最多（AoE 專用）' },
   { id: 'lowest_hp_enemy', label: '血量最低敵人' },
+  { id: 'hit_this_cycle_enemy', label: '本輪已受我方傷害者（集火斬殺）' },
+  { id: 'bleeding_enemy', label: '正在流血之敵人' },
+  { id: 'unmarked_high_hp', label: '未易傷之高血量敵人' },
+  { id: 'non_focus_melee', label: '非集火之敵方近戰（防打碎控場）' },
   { id: 'highest_threat', label: '頭目／菁英優先' },
   { id: 'highest_atk_enemy', label: '攻擊力最高敵人' },
   { id: 'lowest_def_enemy', label: '防禦最低敵人' },
@@ -240,6 +249,8 @@ export const PULL_GAMBIT_TARGETS = [
 
 export const SELF_GAMBIT_CONDITIONS = [
   { id: 'always', label: '隨時（冷卻好就放）' },
+  { id: 'self_not_moved', label: '本輪尚未移動（先開技再移動）' },
+  { id: 'self_no_buff', label: '自身無此增益／態勢' },
   { id: 'enemy_in_range', label: '附近有敵人時' },
   { id: 'self_hp_lt_65', label: '自身血量 < 65%' },
   { id: 'self_hp_gt_40', label: '自身血量 > 40%' },
@@ -263,8 +274,26 @@ export function isAllySupportSkill(sk) {
 
 export function buildDefaultGambits(skills) {
   return skills.map(sk => {
+    if (sk.id === 'sk_411_2') {
+      return { enabled: true, condition: 'self_not_moved', target: 'self', skillId: sk.id };
+    }
+    if (sk.id === 'sk_419_3') {
+      return { enabled: true, condition: 'self_hp_gt_40', target: 'self', skillId: sk.id };
+    }
     if (sk.self_only || sk.id === 'sk_420_4') {
       return { enabled: true, condition: 'always', target: 'self', skillId: sk.id };
+    }
+    if (sk.id === 'sk_420_2') {
+      return { enabled: true, condition: 'enemy_hit_this_cycle', target: 'hit_this_cycle_enemy', skillId: sk.id };
+    }
+    if (sk.id === 'sk_408_3') {
+      return { enabled: true, condition: 'enemy_not_rooted', target: 'non_focus_melee', skillId: sk.id };
+    }
+    if (sk.id === 'sk_404_3') {
+      return { enabled: true, condition: 'enemy_no_vulnerable', target: 'unmarked_high_hp', skillId: sk.id };
+    }
+    if (sk.id === 'sk_418_4') {
+      return { enabled: true, condition: 'enemy_has_bleed', target: 'bleeding_enemy', skillId: sk.id };
     }
     if (sk.purify) {
       return { enabled: true, condition: 'ally_has_ailment', target: 'ally_has_ailment', skillId: sk.id };
@@ -426,11 +455,11 @@ export function computeCombatStats(s) {
 }
 
 export const WEAPON_PASSIVES = {
-  greatsword: { name: '破陣重擊・戰鬥狂熱', desc: '普攻與武器戰技對護盾傷害 +35%、對持有【態勢】目標傷害 +10%；近戰直接傷害回復本次傷害 8% 生命（受重傷與久戰疲勞約束）。' },
+  greatsword: { name: '戰鬥狂熱', desc: '近戰直接傷害回復本次傷害 8% 生命（受重傷與久戰疲勞約束）；連續對同一目標造成傷害可疊加 2 層狂熱破甲（每層 +12% 物穿，最高 24%；切換目標立即重置）。' },
   shield_sword: { name: '持盾守勢', desc: '基礎格擋率 +8%，格擋成功時回復自身 3% 失去生命（保底 +1）。' },
   polearm: { name: '長柄刺擊', desc: '普攻與武器戰技近戰射程 +1（共 2 格），隔格攻擊不觸發近身反擊。' },
-  dagger: { name: '背刺穿隙', desc: '對敵方側背／正背攻擊時，額外無視目標 15% 物理防禦。' },
-  bow: { name: '強弓勁弩', desc: '全距離物理攻擊依目標有效物防越低傷害越高：額外增傷 45% × (100 / (100 + 目標有效物防))²（專剋法袍與破甲目標）。' },
+  dagger: { name: '背刺穿隙', desc: '側背攻擊（1.3×）自動升級為正背（1.5×）；物理攻擊依目標有效物防越低傷害越高：額外增傷 45% × (100 / (100 + 目標有效物防))²（專剋法袍與破甲目標）。' },
+  bow: { name: '強弓勁弩', desc: '全距離物理攻擊無視目標固定物防（10 + 0.30 × 感知；精準壓制刺客、法師與戰士，打重甲有用但不越界）。' },
   staff: { name: '魔導共鳴', desc: '普攻為魔法傷害（不可物理格擋），且普攻命中時回復自身 3% 失去魔力（保底 +1）。' },
 };
 
@@ -680,6 +709,10 @@ export function refreshHeroStats(h, syncSkills = false) {
     const isPct = dk.includes('pct') || dk === 'crit_rate' || dk === 'crit_dmg' || dk === 'universal_crit_dmg' || dk === 'status_res';
     computed[dk] = isPct ? Number((base + dv).toFixed(1)) : Math.round(base + dv);
   }
+  // Apply armor-exclusive % derived multipliers (皮甲★物攻% / 布甲★魔攻% / 鎧甲★物防%)
+  if (computed.phys_atk_pct > 0) computed.phys_atk = Math.round(computed.phys_atk * (1 + computed.phys_atk_pct / 100));
+  if (computed.mag_atk_pct > 0) computed.mag_atk = Math.round(computed.mag_atk * (1 + computed.mag_atk_pct / 100));
+  if (computed.phys_def_pct > 0) computed.phys_def = Math.round(computed.phys_def * (1 + computed.phys_def_pct / 100));
   const activeWeaponType = eqMap.weapon?.weaponType || h.appearance?.weaponType || 'greatsword';
   if (activeWeaponType === 'shield_sword') {
     computed.block_pct = Number(Math.min(80.0, (computed.block_pct || 0) + 8.0).toFixed(1));

@@ -4228,6 +4228,28 @@ function updateBattleAndAnimations() {
       return;
     }
 
+    if (currentAnim.type === 'vfx_wait') {
+      currentAnim.frames -= speedMult;
+      if (currentAnim.frames <= 0) currentAnim = null;
+      return;
+    }
+
+    if (currentAnim.type === 'aerial_jump' && vs) {
+      const pNorm = Math.min(1, currentAnim.progress);
+      const arcCurve = v => (v < 0.25 ? (v / 0.25) * 0.45 : (v < 0.68 ? 0.45 + ((v - 0.25) / 0.43) * 0.12 : 0.57 + ((v - 0.68) / 0.32) * 0.43));
+      const gt = arcCurve(pNorm);
+      const mx = (currentAnim.from.x + currentAnim.to.x) * 0.5;
+      const my = (currentAnim.from.y + currentAnim.to.y) * 0.5 - 82;
+      vs.x = (1 - gt) * (1 - gt) * currentAnim.from.x + 2 * (1 - gt) * gt * mx + gt * gt * currentAnim.to.x;
+      vs.y = (1 - gt) * (1 - gt) * currentAnim.from.y + 2 * (1 - gt) * gt * my + gt * gt * currentAnim.to.y;
+      if (currentAnim.progress >= 1) {
+        vs.x = currentAnim.to.x;
+        vs.y = currentAnim.to.y;
+        currentAnim = null;
+      }
+      return;
+    }
+
     if (currentAnim.type === 'knockback' && vs) {
       const t = Math.min(1, currentAnim.progress);
       vs.x = currentAnim.from.x + (currentAnim.to.x - currentAnim.from.x) * t;
@@ -4244,15 +4266,39 @@ function updateBattleAndAnimations() {
     currentAnim = null;
   }
 
-  // Pull next animation from battle.animQueue (vfx, popup, hp_sync fire in exact chronological order!)
+  // Pull next animation from battle.animQueue (VFX plays to impact frame BEFORE hit/popup/hp_sync!)
   while (battle.animQueue.length > 0 && (battle.animQueue[0].type === 'vfx' || battle.animQueue[0].type === 'popup' || battle.animQueue[0].type === 'hp_sync')) {
     const ev = battle.animQueue.shift();
     if (ev.type === 'vfx') {
-      const ft = currentMap.tiles.get(coordKey(offsetToCube(ev.fromCol, ev.fromRow)));
-      const tt = currentMap.tiles.get(coordKey(offsetToCube(ev.toCol, ev.toRow)));
-      const p1 = hexToPixel(ev.fromCol, ev.fromRow, ft ? ft.height : 0);
-      const p2 = hexToPixel(ev.toCol, ev.toRow, tt ? tt.height : 0);
-      vfx.spawn({ shape: ev.shape, x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, color: ev.color, size: ev.size });
+      const fc = ev.fromCol ?? ev.x1 ?? 0;
+      const fr = ev.fromRow ?? ev.y1 ?? 0;
+      const tc = ev.toCol ?? ev.x2 ?? fc;
+      const tr = ev.toRow ?? ev.y2 ?? fr;
+      const ft = currentMap.tiles.get(coordKey(offsetToCube(fc, fr)));
+      const tt = currentMap.tiles.get(coordKey(offsetToCube(tc, tr)));
+      const p1 = hexToPixel(fc, fr, ft ? ft.height : 0);
+      const p2 = hexToPixel(tc, tr, tt ? tt.height : 0);
+      if (ev.fromYOffset) p1.y += ev.fromYOffset;
+      vfx.spawn({
+        shape: ev.shape,
+        x1: p1.x,
+        y1: p1.y,
+        x2: p2.x,
+        y2: p2.y,
+        color: ev.color,
+        color2: ev.color2,
+        size: ev.size,
+        duration: ev.duration,
+        subShape: ev.subShape,
+        subSize: ev.subSize,
+        count: ev.count,
+        delay: ev.delay,
+      });
+      const nxt = battle.animQueue[0];
+      if (nxt && (nxt.type === 'hit' || nxt.type === 'popup' || nxt.type === 'hp_sync')) {
+        currentAnim = { type: 'vfx_wait', frames: Math.max(7, Math.round((ev.duration || 16) * 0.55)) };
+        return;
+      }
     } else if (ev.type === 'popup') {
       battle.popups.push({ col: ev.col, row: ev.row, text: ev.text, color: ev.color, ttl: 34 });
     } else if (ev.type === 'hp_sync') {
@@ -4308,6 +4354,19 @@ function updateBattleAndAnimations() {
         }
       }
       currentAnim = { type: 'hit', unitId: ev.unitId, rx: Math.cos(ang) * 14, ry: Math.sin(ang) * 14, progress: 0, speed: 0.20 };
+      return;
+    }
+    if (ev.type === 'aerial_jump') {
+      const ft = currentMap.tiles.get(coordKey(offsetToCube(ev.fromCol, ev.fromRow)));
+      const tt = currentMap.tiles.get(coordKey(offsetToCube(ev.toCol, ev.toRow)));
+      currentAnim = {
+        type: 'aerial_jump',
+        unitId: ev.unitId,
+        from: hexToPixel(ev.fromCol, ev.fromRow, ft ? ft.height : 0),
+        to: hexToPixel(ev.toCol, ev.toRow, tt ? tt.height : 0),
+        progress: 0,
+        speed: 1 / (ev.duration || 54),
+      };
       return;
     }
     if (ev.type === 'knockback') {
@@ -5302,11 +5361,27 @@ function draw(now = performance.now()) {
 
     drawTileArtDetails(t, x, y, now);
 
+    // Render active Shield Wall guard tiles (402 雄心重盾)
+    if (battle.units && battle.units.length > 0) {
+      const tkCur = coordKey(t.coord);
+      for (const u of battle.units) {
+        if (u.alive && u.stance === 'shield_wall' && Array.isArray(u.shieldWallTiles) && u.shieldWallTiles.includes(tkCur)) {
+          traceHex(x, y, HEX_R - 2.5);
+          ctx.fillStyle = u.faction === 'ally' ? 'rgba(250, 204, 21, 0.22)' : 'rgba(248, 113, 113, 0.20)';
+          ctx.fill();
+          ctx.strokeStyle = u.faction === 'ally' ? 'rgba(253, 224, 71, 0.72)' : 'rgba(252, 165, 165, 0.65)';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+      }
+    }
+
     // Render active Ground Zones (formations / smoke / thunder jail / warning zone)
     if (battle.groundZones && battle.groundZones.length > 0) {
       const zoneColors = {
-        smoke: 'rgba(180, 190, 195, 0.34)',
+        smoke: 'rgba(203, 213, 225, 0.54)',
         arcane_amp: 'rgba(179, 127, 235, 0.30)',
+        arcane_reverse: 'rgba(219, 39, 119, 0.34)',
         sanctuary: 'rgba(255, 214, 102, 0.28)',
         thunder_jail: 'rgba(105, 192, 255, 0.30)',
         mirage_mist: 'rgba(135, 232, 222, 0.28)',
@@ -5314,12 +5389,161 @@ function draw(now = performance.now()) {
         fire_warn: 'rgba(255, 120, 117, 0.24)',
         wind_field: 'rgba(135, 232, 222, 0.22)',
         tornado: 'rgba(92, 219, 211, 0.26)',
+        cracked: 'rgba(138, 92, 46, 0.34)',
+        haste_trail: 'rgba(92, 219, 211, 0.28)',
+        poison_mist: 'rgba(34, 197, 94, 0.44)',
+        anchor_zone: 'rgba(100, 116, 139, 0.36)',
+        caltrops: 'rgba(71, 85, 105, 0.38)',
+        frost_ground: 'rgba(125, 211, 252, 0.36)',
+        abyss_vortex: 'rgba(30, 58, 138, 0.40)',
       };
       for (const z of battle.groundZones) {
-        if (hexDistance(t.coord, z.centerCoord) <= z.radius) {
+        const inZone = Array.isArray(z.tileKeys)
+          ? z.tileKeys.includes(coordKey(t.coord))
+          : hexDistance(t.coord, z.centerCoord) <= z.radius;
+        if (inZone) {
           traceHex(x, y, HEX_R - 3);
-          ctx.fillStyle = zoneColors[z.kind] || 'rgba(255,255,255,0.2)';
+          ctx.fillStyle = (z.kind === 'mirage_mist' && z.backlash) ? 'rgba(168, 85, 247, 0.30)' : (zoneColors[z.kind] || 'rgba(255,255,255,0.2)');
           ctx.fill();
+          if (z.kind === 'bagua') {
+            ctx.save();
+            traceHex(x, y, HEX_R - 3);
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.80)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            if (coordKey(t.coord) === coordKey(z.centerCoord)) {
+              const ang = now * 0.0012;
+              ctx.translate(x, y);
+              ctx.rotate(ang);
+              ctx.strokeStyle = 'rgba(250, 204, 21, 0.92)';
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.arc(0, 0, 14, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.fillStyle = 'rgba(254, 240, 138, 0.82)';
+              ctx.beginPath();
+              ctx.arc(0, 0, 11, -Math.PI / 2, Math.PI / 2);
+              ctx.arc(0, 5.5, 5.5, Math.PI / 2, -Math.PI / 2, true);
+              ctx.arc(0, -5.5, 5.5, Math.PI / 2, -Math.PI / 2, false);
+              ctx.fill();
+              ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+              ctx.beginPath();
+              ctx.arc(0, -5.5, 2.2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#fef9c3';
+              ctx.beginPath();
+              ctx.arc(0, 5.5, 2.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+          if (z.kind === 'mirage_mist') {
+            const isBacklash = !!z.backlash;
+            const ripP = (now * 0.00085 + t.col * 0.29 + t.row * 0.17) % 1;
+            const sway = Math.sin(now * 0.0024 + t.col * 1.1 + t.row * 0.8) * 4;
+            ctx.save();
+            traceHex(x, y, HEX_R - 3);
+            ctx.strokeStyle = isBacklash ? 'rgba(244, 114, 182, 0.82)' : 'rgba(165, 243, 252, 0.82)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.strokeStyle = isBacklash ? `rgba(232, 121, 249, ${(1 - ripP) * 0.78})` : `rgba(224, 242, 254, ${(1 - ripP) * 0.82})`;
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.ellipse(x, y + 1, (4 + ripP * 14), (2 + ripP * 7), 0, 0, Math.PI * 2);
+            ctx.stroke();
+            const spX = x + sway;
+            const spY = y - 4 + Math.cos(now * 0.0028 + t.row) * 3;
+            ctx.fillStyle = isBacklash ? 'rgba(251, 207, 232, 0.9)' : 'rgba(254, 240, 138, 0.88)';
+            ctx.beginPath();
+            ctx.moveTo(spX, spY - 3.5); ctx.lineTo(spX + 1.5, spY); ctx.lineTo(spX, spY + 3.5); ctx.lineTo(spX - 1.5, spY);
+            ctx.closePath();
+            ctx.fill();
+            if (coordKey(t.coord) === coordKey(z.centerCoord)) {
+              ctx.strokeStyle = isBacklash ? 'rgba(244, 114, 182, 0.92)' : 'rgba(254, 249, 195, 0.92)';
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.arc(x, y, 9, -Math.PI * 0.65, Math.PI * 0.65);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.ellipse(x, y + 1, 14, 7, 0, 0, Math.PI * 2);
+              ctx.strokeStyle = isBacklash ? 'rgba(192, 132, 252, 0.65)' : 'rgba(125, 211, 252, 0.72)';
+              ctx.lineWidth = 1.1;
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+          if (z.kind === 'cracked') {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(42, 24, 12, 0.78)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(x - 10, y - 6); ctx.lineTo(x - 2, y - 1); ctx.lineTo(x + 8, y - 7);
+            ctx.moveTo(x - 2, y - 1); ctx.lineTo(x + 2, y + 8);
+            ctx.moveTo(x - 8, y + 6); ctx.lineTo(x + 1, y + 3);
+            ctx.stroke();
+            ctx.restore();
+          }
+          if (z.kind === 'smoke' || z.kind === 'poison_mist') {
+            const isToxic = z.kind === 'poison_mist';
+            const drift = Math.sin(now * 0.003 + t.col * 1.3 + t.row * 0.9) * 3.5;
+            ctx.save();
+            traceHex(x, y, HEX_R - 3);
+            ctx.strokeStyle = isToxic ? 'rgba(74, 222, 128, 0.85)' : 'rgba(226, 232, 240, 0.78)';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.fillStyle = isToxic ? 'rgba(74, 222, 128, 0.42)' : 'rgba(241, 245, 249, 0.45)';
+            for (const [ox, oy, rad] of [[-7 + drift, -3, 8], [6 - drift * 0.7, 2, 9], [0, -7 - drift * 0.4, 7]]) {
+              ctx.beginPath();
+              ctx.arc(x + ox, y + oy, rad, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            if (isToxic) {
+              const bubY = ((now * 0.015 + t.col * 7 + t.row * 11) % 14) - 7;
+              ctx.fillStyle = 'rgba(187, 247, 208, 0.85)';
+              ctx.beginPath();
+              ctx.arc(x - 4 + drift * 0.5, y - bubY, 2.2, 0, Math.PI * 2);
+              ctx.arc(x + 5 - drift * 0.5, y + bubY * 0.6, 1.8, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+          if (z.kind === 'caltrops') {
+            ctx.save();
+            for (const [ox, oy] of [[-9, -4], [7, -6], [-4, 6], [8, 5]]) {
+              ctx.fillStyle = '#e2e8f0';
+              ctx.strokeStyle = '#1e293b';
+              ctx.lineWidth = 1.0;
+              ctx.beginPath();
+              ctx.moveTo(x + ox, y + oy - 5);
+              ctx.lineTo(x + ox - 3.5, y + oy + 3);
+              ctx.lineTo(x + ox + 3.5, y + oy + 3);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+          if (z.kind === 'haste_trail') {
+            const dIdx = z.dirIdx ?? 0;
+            const dVec = HEX_DIRS[dIdx] || HEX_DIRS[0];
+            const nxt = { q: t.coord.q + dVec.q, r: t.coord.r + dVec.r, s: t.coord.s + dVec.s };
+            const nxtTile = currentMap.tiles.get(coordKey(nxt));
+            const p0 = hexToPixel(t.col, t.row, 0);
+            const p1 = nxtTile ? hexToPixel(nxtTile.col, nxtTile.row, 0) : { x: p0.x + 20, y: p0.y };
+            const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+            const slide = ((now * 0.025) % 10) - 5;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(ang);
+            ctx.strokeStyle = 'rgba(207, 250, 254, 0.92)';
+            ctx.lineWidth = 2.0;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-9 + slide * 0.4, -5); ctx.lineTo(-3 + slide * 0.4, 0); ctx.lineTo(-9 + slide * 0.4, 5);
+            ctx.moveTo(0 + slide * 0.4, -5); ctx.lineTo(6 + slide * 0.4, 0); ctx.lineTo(0 + slide * 0.4, 5);
+            ctx.stroke();
+            ctx.restore();
+          }
           if (z.kind === 'wind_field') {
             // Directional animated wind streaks & arrow showing exact blowing direction
             const dIdx = z.dirIdx ?? 0;
@@ -5345,6 +5569,67 @@ function draw(now = performance.now()) {
             ctx.moveTo(4, -5); ctx.lineTo(11, 0); ctx.lineTo(4, 5);
             ctx.stroke();
             ctx.restore();
+          }
+          if (z.kind === 'smoke' || z.kind === 'poison_mist') {
+            const isToxic = z.kind === 'poison_mist';
+            const drift = Math.sin(now * 0.003 + t.col * 1.3 + t.row * 0.9) * 3.5;
+            ctx.save();
+            traceHex(x, y, HEX_R - 3);
+            ctx.strokeStyle = isToxic ? 'rgba(74, 222, 128, 0.85)' : 'rgba(226, 232, 240, 0.78)';
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.fillStyle = isToxic ? 'rgba(74, 222, 128, 0.42)' : 'rgba(241, 245, 249, 0.45)';
+            for (const [ox, oy, rad] of [[-7 + drift, -3, 8], [6 - drift * 0.7, 2, 9], [0, -7 - drift * 0.4, 7]]) {
+              ctx.beginPath();
+              ctx.arc(x + ox, y + oy, rad, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            if (isToxic) {
+              const bubY = ((now * 0.015 + t.col * 7 + t.row * 11) % 14) - 7;
+              ctx.fillStyle = 'rgba(187, 247, 208, 0.85)';
+              ctx.beginPath();
+              ctx.arc(x - 4 + drift * 0.5, y - bubY, 2.2, 0, Math.PI * 2);
+              ctx.arc(x + 5 - drift * 0.5, y + bubY * 0.6, 1.8, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+          if (z.kind === 'caltrops') {
+            ctx.save();
+            for (const [ox, oy] of [[-9, -4], [7, -6], [-4, 6], [8, 5]]) {
+              ctx.fillStyle = '#e2e8f0';
+              ctx.strokeStyle = '#1e293b';
+              ctx.lineWidth = 1.0;
+              ctx.beginPath();
+              ctx.moveTo(x + ox, y + oy - 5);
+              ctx.lineTo(x + ox - 3.5, y + oy + 3);
+              ctx.lineTo(x + ox + 3.5, y + oy + 3);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+          if (z.kind === 'haste_trail') {
+            const dIdx = z.dirIdx ?? 0;
+            const dVec = HEX_DIRS[dIdx] || HEX_DIRS[0];
+            const nxt = { q: t.coord.q + dVec.q, r: t.coord.r + dVec.r, s: t.coord.s + dVec.s };
+            const nxtTile = currentMap.tiles.get(coordKey(nxt));
+            const p0 = hexToPixel(t.col, t.row, 0);
+            const p1 = nxtTile ? hexToPixel(nxtTile.col, nxtTile.row, 0) : { x: p0.x + 20, y: p0.y };
+            const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+            const slide = ((now * 0.025) % 10) - 5;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(ang);
+            ctx.strokeStyle = 'rgba(207, 250, 254, 0.92)';
+            ctx.lineWidth = 2.0;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-9 + slide * 0.4, -5); ctx.lineTo(-3 + slide * 0.4, 0); ctx.lineTo(-9 + slide * 0.4, 5);
+            ctx.moveTo(0 + slide * 0.4, -5); ctx.lineTo(6 + slide * 0.4, 0); ctx.lineTo(0 + slide * 0.4, 5);
+            ctx.stroke();
+            ctx.restore();
           } else if (z.kind === 'tornado' && coordKey(t.coord) === coordKey(z.centerCoord)) {
             // Animated spinning tornado funnel at center hex
             const spin = now * 0.008;
@@ -5366,15 +5651,48 @@ function draw(now = performance.now()) {
       }
     }
 
-    // Render Ground Objects (🪓 embedded battle-axe / 🪤 snare trap)
+    // Render Ground Objects (🪓 embedded battle-axe / 🪤 snare trap / 💎 crystal wall / ❄️ ice prism)
     if (battle.groundObjects && battle.groundObjects.length > 0) {
       for (const obj of battle.groundObjects) {
+        if (obj.kind === 'trap' && hexDistance(tile.coord, obj.coord) <= (obj.radius || 0)) {
+          ctx.save();
+          traceHex(x, y, HEX_R - 4);
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+          ctx.fill();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.setLineDash([]);
+          if (coordKey(obj.coord) === k) {
+            ctx.font = 'bold 16px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🪤', x, y + 2);
+          }
+          ctx.restore();
+          continue;
+        }
         if (coordKey(obj.coord) === k) {
           ctx.save();
-          ctx.font = 'bold 18px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(obj.kind === 'axe' ? '🪓' : '🪤', x, y + 2);
+          if (obj.kind === 'crystal_wall' || obj.kind === 'ice_prism') {
+            const isPrism = obj.kind === 'ice_prism';
+            traceHex(x, y - 4, HEX_R * (isPrism ? 0.58 : 0.68));
+            ctx.fillStyle = isPrism ? 'rgba(56, 189, 248, 0.78)' : 'rgba(34, 211, 238, 0.72)';
+            ctx.fill();
+            ctx.strokeStyle = isPrism ? '#f0f9ff' : '#cffafe';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.font = 'bold 14px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(isPrism ? '❄️' : '💎', x, y);
+          } else {
+            ctx.font = 'bold 18px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(obj.kind === 'axe' ? '🪓' : '🪤', x, y + 2);
+          }
           ctx.restore();
         }
       }
@@ -5570,6 +5888,55 @@ function draw(now = performance.now()) {
     }
     ctx.fillStyle = u.faction === 'ally' ? '#5ed46b' : '#e35b5b';
     ctx.fillRect(x - bw / 2, y + 17, curW, 4);
+
+    // Overhead Spectator Status Badges (max 4 compact icons, data-driven for all 90 skills)
+    const badges = [];
+    if (u.stun > 0) badges.push({ ic: '💫', c: '#facc15', n: u.stun });
+    if (u.freeze > 0) badges.push({ ic: '🧊', c: '#38bdf8', n: u.freeze });
+    if (u.root > 0) badges.push({ ic: '⛓️', c: '#fb923c', n: u.root });
+    if (u.armorBreak > 0) badges.push({ ic: '🔻', c: '#f97316', n: u.armorBreak });
+    if (u.magDefBreak > 0) badges.push({ ic: '🔮', c: '#c084fc', n: u.magDefBreak });
+    if (u.vulnerable > 0 || u.hunterMarkBy || u.flareBeaconBy) badges.push({ ic: '🎯', c: '#f43f5e', n: u.vulnerable || '' });
+    if (u.stalkMarkBy) badges.push({ ic: '🗡️', c: '#ec4899', n: '' });
+    if (u.grievous > 0) badges.push({ ic: '🩹', c: '#ef4444', n: u.grievous });
+    if (u.weaken > 0) badges.push({ ic: '⬇️', c: '#94a3b8', n: u.weaken });
+    if (u.shieldBreakTurns > 0) badges.push({ ic: '💔', c: '#fbbf24', n: u.shieldBreakTurns });
+    if (u.bleed > 0) badges.push({ ic: '🩸', c: '#dc2626', n: u.bleed });
+    if (u.poison > 0) badges.push({ ic: '☠️', c: '#4ade80', n: u.poison });
+    if (u.burn > 0) badges.push({ ic: '🔥', c: '#fb923c', n: u.burn });
+    if (u.frost > 0 || u.slowTurns > 0) badges.push({ ic: '❄️', c: '#7dd3fc', n: u.frost || u.slowTurns });
+    if (u.stealth > 0) badges.push({ ic: '🌑', c: '#a78bfa', n: u.stealth });
+    if (u.lifeBloomTurns > 0) badges.push({ ic: '🌸', c: '#4ade80', n: u.lifeBloomTurns });
+    if (u.ailmentImmuneTurns > 0) badges.push({ ic: '✨', c: '#fef08a', n: u.ailmentImmuneTurns });
+    if (badges.length > 0) {
+      const shown = badges.slice(0, 4);
+      const stepW = 16;
+      const startX = x - ((shown.length - 1) * stepW) / 2;
+      const by = y - (u.boss ? 68 : 50) - (castKind ? 16 : 0);
+      ctx.save();
+      for (let i = 0; i < shown.length; i++) {
+        const b = shown[i];
+        const bx = startX + i * stepW;
+        ctx.fillStyle = 'rgba(12, 16, 14, 0.82)';
+        ctx.strokeStyle = b.c;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(bx, by, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fff';
+        ctx.fillText(b.ic, bx, by + 0.5);
+        if (b.n) {
+          ctx.font = 'bold 8px sans-serif';
+          ctx.fillStyle = b.c;
+          ctx.fillText(String(b.n), bx + 6, by + 5);
+        }
+      }
+      ctx.restore();
+    }
   }
 
   // Render KO Dissolve Ghosts (knockback + flash + fade instead of instant vanish)
@@ -5586,6 +5953,317 @@ function draw(now = performance.now()) {
     ctx.globalAlpha = p * 0.92;
     if (p > 0.65) ctx.filter = 'brightness(2.5)';
     ctx.drawImage(img, -size / 2, -size + 12, size, size);
+    ctx.restore();
+  }
+
+  // Persistent Wind Shadow Decoy (412 疾風踏歌・風影換位: glowing cyan silhouette at origin tile)
+  for (const u of battle.units || []) {
+    if (!u.alive || !u.windShadowCoord) continue;
+    const wt = currentMap.tiles.get(coordKey(u.windShadowCoord));
+    if (!wt) continue;
+    const wp = hexToPixel(wt.col, wt.row, wt.height || 0);
+    const bob = Math.sin(now * 0.008) * 3;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(94, 234, 212, 0.85)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(wp.x, wp.y + 8, 17, 8, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    const img = spriteCache.get(u.sprite);
+    if (img && img.complete && img.naturalWidth > 0) {
+      ctx.globalAlpha = 0.48;
+      ctx.filter = 'hue-rotate(140deg) brightness(1.5)';
+      ctx.drawImage(img, wp.x - 26, wp.y - 42 + bob, 52, 52);
+    } else {
+      ctx.fillStyle = 'rgba(94, 234, 212, 0.55)';
+      ctx.beginPath();
+      ctx.arc(wp.x, wp.y - 10 + bob, 13, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Persistent Earthen Hand Grip (408 大地抓握: rocky fingers clutching rooted target)
+  for (const u of battle.units || []) {
+    if (!u.alive || !(u.root > 0) || !(u.earthGraspTurns > 0)) continue;
+    const vs = visualState.get(u.id);
+    const uh = currentMap.tiles.get(coordKey(u.coord))?.height || 0;
+    const pos = vs ? { x: vs.x, y: vs.y } : hexToPixel(u.col, u.row, uh);
+    ctx.save();
+    for (const [bx, midX, tipX, h] of [[-15, -17, -7, 24], [-6, -7, -2, 28], [6, 7, 2, 28], [15, 17, 7, 24]]) {
+      ctx.beginPath();
+      ctx.moveTo(pos.x + bx - 3, pos.y + 11);
+      ctx.lineTo(pos.x + midX - 2, pos.y + 11 - h * 0.55);
+      ctx.lineTo(pos.x + tipX, pos.y + 11 - h);
+      ctx.lineTo(pos.x + midX + 2, pos.y + 11 - h * 0.55);
+      ctx.lineTo(pos.x + bx + 3, pos.y + 11);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(146, 64, 14, 0.88)';
+      ctx.fill();
+      ctx.strokeStyle = '#fcd34d';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Persistent Turret Base (407 重座砲台: steel-gold grounded pedestal under turret stance units)
+  for (const u of battle.units || []) {
+    if (!u.alive || u.stance !== 'turret') continue;
+    const vs = visualState.get(u.id);
+    const uh = currentMap.tiles.get(coordKey(u.coord))?.height || 0;
+    const pos = vs ? { x: vs.x, y: vs.y } : hexToPixel(u.col, u.row, uh);
+    ctx.save();
+    traceHex(pos.x, pos.y + 4, HEX_R * 0.72);
+    ctx.fillStyle = 'rgba(120, 113, 108, 0.42)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.90)';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(pos.x, pos.y + 6, 20, 9, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.75)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Unified activeChannel Visual Rings (converge / stance_ring / aim_zone)
+  for (const u of battle.units || []) {
+    if (!u.alive) continue;
+    if (typeof battle.syncUnitChannel === 'function') battle.syncUnitChannel(u);
+    const ch = u.activeChannel;
+    if (!ch) continue;
+    const vs = visualState.get(u.id);
+    const vp = vs ? { x: vs.x, y: vs.y } : hexToPixel(u.col, u.row, currentMap.tiles.get(coordKey(u.coord))?.height || 0);
+    ctx.save();
+    ctx.strokeStyle = ch.color || '#38bdf8';
+    if (ch.vfxMode === 'converge') {
+      const pulse = (now * 0.0025) % 1;
+      const r = 28 - pulse * 14;
+      ctx.globalAlpha = 0.25 + pulse * 0.65;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.ellipse(vp.x, vp.y + 6, r, r * 0.48, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (ch.vfxMode === 'aim_zone') {
+      const rot = now * 0.002;
+      ctx.translate(vp.x, vp.y + 6);
+      ctx.globalAlpha = 0.82;
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 23, 11, 0, rot, rot + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      const rot = now * 0.0016;
+      ctx.translate(vp.x, vp.y + 6);
+      ctx.globalAlpha = 0.78;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 22, 10, 0, rot, rot + Math.PI * 1.45);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Persistent Flame Blade Weapon Aura (419 炎鎧魔劍: flickering fiery weapon tongues + rising embers)
+  for (const u of battle.units || []) {
+    if (!u.alive || !(u.flameBladeTurns > 0)) continue;
+    const vs = visualState.get(u.id);
+    const vp = vs ? { x: vs.x, y: vs.y } : hexToPixel(u.col, u.row, currentMap.tiles.get(coordKey(u.coord))?.height || 0);
+    const wx = vp.x + 12;
+    const wy = vp.y - 16;
+    ctx.save();
+    const flick = Math.sin(now * 0.018 + (u.col || 0)) * 2.5;
+    ctx.fillStyle = 'rgba(234, 88, 12, 0.52)';
+    ctx.beginPath();
+    ctx.moveTo(wx - 4, wy + 8);
+    ctx.quadraticCurveTo(wx + 8 + flick, wy - 4, wx + 4, wy - 16 - flick * 0.6);
+    ctx.quadraticCurveTo(wx - 5, wy - 5, wx - 4, wy + 8);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.88)';
+    ctx.beginPath();
+    ctx.moveTo(wx - 1.5, wy + 5);
+    ctx.quadraticCurveTo(wx + 4 + flick * 0.6, wy - 3, wx + 2, wy - 11 - flick * 0.4);
+    ctx.quadraticCurveTo(wx - 2.5, wy - 3, wx - 1.5, wy + 5);
+    ctx.fill();
+    for (let i = 0; i < 3; i++) {
+      const ep = ((now * 0.0022 + i * 0.33) % 1);
+      const ex = wx + Math.sin(now * 0.008 + i * 2.1) * 5;
+      const ey = wy + 4 - ep * 24;
+      ctx.fillStyle = i === 0 ? `rgba(254, 249, 195, ${(1 - ep) * 0.95})` : `rgba(251, 146, 60, ${(1 - ep) * 0.9})`;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 2.0 * (1 - ep * 0.4), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Persistent Shield Aura (animated energy bubble on every alive unit with shield > 0)
+  for (const u of battle.units || []) {
+    if (!u.alive || !(u.shield > 0)) continue;
+    const vs = visualState.get(u.id);
+    const uh = currentMap.tiles.get(coordKey(u.coord))?.height || 0;
+    const pos = vs ? { x: vs.x, y: vs.y } : hexToPixel(u.col, u.row, uh);
+    const pulse = 0.85 + 0.15 * Math.sin(now * 0.005 + (u.col || 0));
+    const isOverload = (u.overloadShieldMax || 0) > 0;
+    const rad = (u.boss ? 34 : 25) * (0.97 + 0.03 * Math.sin(now * 0.004));
+    ctx.save();
+    ctx.translate(pos.x, pos.y - 10);
+    ctx.beginPath();
+    ctx.arc(0, 0, rad, 0, Math.PI * 2);
+    ctx.fillStyle = isOverload ? `rgba(250, 204, 21, ${(0.18 * pulse).toFixed(3)})` : `rgba(56, 189, 248, ${(0.15 * pulse).toFixed(3)})`;
+    ctx.fill();
+    ctx.strokeStyle = isOverload ? `rgba(253, 224, 71, ${(0.82 * pulse).toFixed(3)})` : `rgba(125, 211, 252, ${(0.78 * pulse).toFixed(3)})`;
+    ctx.lineWidth = isOverload ? 2.2 : 1.7;
+    ctx.stroke();
+    const spin = now * 0.0022;
+    ctx.strokeStyle = isOverload ? 'rgba(254, 249, 195, 0.92)' : 'rgba(224, 242, 254, 0.88)';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(0, 0, rad + 2.5, spin, spin + 0.9);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, rad + 2.5, spin + Math.PI, spin + Math.PI + 0.9);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Persistent Magnetic Twin-Star Arc (411 磁極雙星: red-blue crackling arc between Pole A & Pole B)
+  for (const owner of battle.units || []) {
+    if (!owner.magneticLink) continue;
+    const ua = battle.units.find(u => u.id === owner.magneticLink.aId && u.alive);
+    const ub = battle.units.find(u => u.id === owner.magneticLink.bId && u.alive);
+    if (!ua || !ub) continue;
+    const va = visualState.get(ua.id);
+    const vb = visualState.get(ub.id);
+    const p1 = va ? { x: va.x, y: va.y - 12 } : { ...hexToPixel(ua.col, ua.row, currentMap.tiles.get(coordKey(ua.coord))?.height || 0) };
+    const p2 = vb ? { x: vb.x, y: vb.y - 12 } : { ...hexToPixel(ub.col, ub.row, currentMap.tiles.get(coordKey(ub.coord))?.height || 0) };
+    if (!va) p1.y -= 12;
+    if (!vb) p2.y -= 12;
+    const grad = ctx.createLinearGradient(p1.x, p1.y, p2.x, p2.y);
+    grad.addColorStop(0, '#38bdf8');
+    grad.addColorStop(1, '#ec4899');
+    const dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    for (let i = 1; i < 6; i++) {
+      const f = i / 6;
+      const zig = Math.sin(now * 0.02 + i * 2.1) * 7;
+      ctx.lineTo(p1.x + dx * f + nx * zig, p1.y + dy * f + ny * zig);
+    }
+    ctx.lineTo(p2.x, p2.y);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Persistent Mind's Eye (417 心眼) sightline & rotating cyan-silver lock-on crosshair
+  for (const me of battle.units || []) {
+    if (!me.alive || !(me.mindEyeTurns > 0) || !me.mindEyeTargetId) continue;
+    const mt = battle.units.find(u => u.id === me.mindEyeTargetId && u.alive);
+    if (!mt) continue;
+    const vsC = visualState.get(me.id);
+    const p1 = vsC ? { x: vsC.x, y: vsC.y - 14 } : { ...hexToPixel(me.col, me.row, currentMap.tiles.get(coordKey(me.coord))?.height || 0) };
+    if (!vsC) p1.y -= 14;
+    const vsT = visualState.get(mt.id);
+    const p2 = vsT ? { x: vsT.x, y: vsT.y - 14 } : { ...hexToPixel(mt.col, mt.row, currentMap.tiles.get(coordKey(mt.coord))?.height || 0) };
+    if (!vsT) p2.y -= 14;
+    ctx.save();
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.58)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const rot = now * 0.0028;
+    ctx.translate(p2.x, p2.y);
+    ctx.rotate(rot);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(0, 0, 21, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 15, Math.sin(a) * 15);
+      ctx.lineTo(Math.cos(a) * 26, Math.sin(a) * 26);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Persistent Scapegoat Links (409 代罪羔羊: golden-amber tether from martyr to all allies)
+  for (const sg of battle.units || []) {
+    if (!sg.alive || !sg.scapegoatActive) continue;
+    const vsC = visualState.get(sg.id);
+    const p1 = vsC ? { x: vsC.x, y: vsC.y - 12 } : { ...hexToPixel(sg.col, sg.row, currentMap.tiles.get(coordKey(sg.coord))?.height || 0) };
+    if (!vsC) p1.y -= 12;
+    for (const al of battle.units) {
+      if (!al.alive || al.faction !== sg.faction || al.id === sg.id) continue;
+      const vsT = visualState.get(al.id);
+      const p2 = vsT ? { x: vsT.x, y: vsT.y - 12 } : { ...hexToPixel(al.col, al.row, currentMap.tiles.get(coordKey(al.coord))?.height || 0) };
+      if (!vsT) p2.y -= 12;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.42)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(254, 243, 199, 0.85)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 5]);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // Persistent Soul Link Beam (406 靈魂連結: continuous glowing tether between linked units)
+  for (const lk of battle.soulLinks || []) {
+    const c = battle.units.find(u => u.id === lk.casterId && u.alive);
+    const t = battle.units.find(u => u.id === lk.targetId && u.alive);
+    if (!c || !t) continue;
+    const vc = visualState.get(c.id);
+    const vt = visualState.get(t.id);
+    const p1 = vc ? { x: vc.x, y: vc.y - 12 } : { ...hexToPixel(c.col, c.row, currentMap.tiles.get(coordKey(c.coord))?.height || 0) };
+    const p2 = vt ? { x: vt.x, y: vt.y - 12 } : { ...hexToPixel(t.col, t.row, currentMap.tiles.get(coordKey(t.coord))?.height || 0) };
+    if (!vc) p1.y -= 12;
+    if (!vt) p2.y -= 12;
+    const dx = p2.x - p1.x, dy = p2.y - p1.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len, ny = dx / len;
+    const wave = Math.sin(now * 0.006) * 8;
+    const mx = (p1.x + p2.x) * 0.5 + nx * wave;
+    const my = (p1.y + p2.y) * 0.5 + ny * wave;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.quadraticCurveTo(mx, my, p2.x, p2.y);
+    ctx.strokeStyle = 'rgba(244, 114, 182, 0.45)';
+    ctx.lineWidth = 5.5;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(251, 207, 232, 0.92)';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    const t1 = (now * 0.0012) % 1;
+    const t2 = (1 - t1);
+    for (const pt of [t1, t2]) {
+      const bx = (1 - pt) * (1 - pt) * p1.x + 2 * (1 - pt) * pt * mx + pt * pt * p2.x;
+      const by = (1 - pt) * (1 - pt) * p1.y + 2 * (1 - pt) * pt * my + pt * pt * p2.y;
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(bx, by, 3.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -6650,7 +7328,9 @@ function launchSandboxBattle() {
   });
 }
 
-document.getElementById('btnOpenSandbox')?.addEventListener('click', openSandboxModal);
+document.getElementById('btnOpenSandbox')?.addEventListener('click', () => {
+  window.open('sandbox.html', '_blank');
+});
 document.getElementById('btnCloseSandbox')?.addEventListener('click', () => {
   document.getElementById('sandboxModal')?.classList.remove('open');
 });

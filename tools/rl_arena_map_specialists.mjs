@@ -65,6 +65,8 @@ const ARCHETYPES = [
   { name: '法坦', wt: 'staff', ac: 'plate', bm: 'disrupt', w: { STR: 14, AGI: 14, CON: 38, PER: 16, MAG: 38, CHA: 18 } },
 ];
 
+const RANGED_FORBIDDEN_SKILLS = new Set(['sk_420_3', 'sk_416_1', 'sk_401_3', 'sk_417_1', 'sk_419_2', 'sk_402_2']);
+
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
 function scaleStats(weights, targetSum) {
@@ -92,7 +94,10 @@ function buildMember(arch, floor) {
   const subs = WEAPON_SUBTYPES[arch.wt] || [];
   const subId = subs.length ? pick(subs).id : null;
 
-  const { skillIds, skillBranches } = pickLegalSkillLoadout(baseStats, arch.wt, SKILL_LIBRARY, {
+  const filteredLib = (arch.wt === 'bow' || arch.ac === 'robe')
+    ? SKILL_LIBRARY.filter(s => !RANGED_FORBIDDEN_SKILLS.has(s.id))
+    : SKILL_LIBRARY;
+  const { skillIds, skillBranches } = pickLegalSkillLoadout(baseStats, arch.wt, filteredLib, {
     targetCount: 3 + (Math.random() < 0.35 ? 1 : 0),
   });
   const eligKs = getLegalKeystonePool(baseStats);
@@ -329,8 +334,8 @@ if (!isMainThread) {
     return (await Promise.all(promises)).flat();
   }
 
-  const POP_SIZE = 16;
-  const GENS = 6;
+  const POP_SIZE = 20;
+  const GENS = 10;
   const specialists = [];
   let totalMatches = 0;
 
@@ -348,10 +353,10 @@ if (!isMainThread) {
     for (let g = 0; g < GENS; g++) {
       const tasks = [];
       for (const cand of pop) {
-        // Test against 6 random benchmarks (3 left, 3 right) strictly on this home map
-        const oppIdx = [...Array(benchmarks.length).keys()].sort(() => Math.random() - 0.5).slice(0, 6);
+        // Test against 8 random benchmarks (4 left, 4 right) strictly on this home map
+        const oppIdx = [...Array(benchmarks.length).keys()].sort(() => Math.random() - 0.5).slice(0, Math.min(8, benchmarks.length));
         oppIdx.forEach((oi, k) => {
-          const isLeft = k < 3;
+          const isLeft = k < Math.floor(oppIdx.length / 2);
           tasks.push({
             key: cand.id,
             side: isLeft ? 'left' : 'right',
@@ -390,13 +395,15 @@ if (!isMainThread) {
       }
     }
 
-    // Final Gauntlet: Top 4 finalists play full bidirectional 32 matches vs all 16 benchmarks on home map
+    // Final Gauntlet: Top 4 finalists play 2 full bidirectional rounds (40 matches vs all 10 benchmarks) on home map
     const finalists = pop.slice(0, 4);
     const fTasks = [];
     for (const f of finalists) {
-      for (const bm of benchmarks) {
-        fTasks.push({ key: f.id, side: 'left', mapId: mid, bpA: f, bpB: bm });
-        fTasks.push({ key: f.id, side: 'right', mapId: mid, bpA: bm, bpB: f });
+      for (let rep = 0; rep < 2; rep++) {
+        for (const bm of benchmarks) {
+          fTasks.push({ key: f.id, side: 'left', mapId: mid, bpA: f, bpB: bm });
+          fTasks.push({ key: f.id, side: 'right', mapId: mid, bpA: bm, bpB: f });
+        }
       }
     }
     const fRes = await runBatch(fTasks);
@@ -493,9 +500,9 @@ if (!isMainThread) {
     console.log(`[${mapDb[mid].name}] Specialist crowned: ${champ.members.map(m => m.role).join('/')} | Home=${((cs.pts / cs.n) * 100).toFixed(1)}% vs Away=${(awayRate * 100).toFixed(1)}%`);
   }
 
-  // Merge 16 all-rounders + 5 specialists = 21 squads (Fail-Fast legality assertion)
-  if (baseSquads.length !== 16 || specialists.length !== 5) {
-    throw new Error(`合併筆數異常：綜合強隊=${baseSquads.length}（須 16）、主場專精=${specialists.length}（須 5）`);
+  // Merge 10 all-rounders + 5 specialists = 15 squads (Fail-Fast legality assertion)
+  if (baseSquads.length !== 10 || specialists.length !== 5) {
+    throw new Error(`合併筆數異常：綜合強隊=${baseSquads.length}（須 10）、主場專精=${specialists.length}（須 5）`);
   }
   const mergedSquads = [...baseSquads, ...specialists];
   for (const sq of mergedSquads) {
@@ -516,10 +523,10 @@ if (!isMainThread) {
   const md = [
     `# 《界門裂隙》第 ${floor} 層競技場 5 圖主場專精演化報告（v0.9.13）`,
     `- **執行耗時**：${elapsedSec} 秒（${workers} 核心平行，0-Token，總計 **${totalMatches.toLocaleString()} 場** 演練）`,
-    `- **對撞標竿**：以現行 **16 支 5 圖綜合強隊** 作為全體假想敵，單圖演化 6 代後由 Top 4 打滿 32 場雙向決選`,
+    `- **對撞標竿**：以現行 **10 支 5 圖綜合強隊** 作為全體假想敵，單圖演化 10 代後由 Top 4 打滿 40 場雙向決選`,
     `- **合併輸出**：\`web/data/arena/arena_top16_f${floor}.json\`（現為 **${baseSquads.length} 綜合 ＋ ${specialists.length} 主場專精 ＝ ${mergedJson.total_squads} 隊**，全數通過防篡改 \`share_code\` 校驗）\n`,
     `## 一、5 座賽場主場專精霸主總覽`,
-    `| 賽場主場 | 陣容組成（5 武器） | 方針／節奏 | 主場得分率 (32場) | 純勝率 | 平手率 | 客場得分率 | 主場紅利差 | 均輪 |`,
+    `| 賽場主場 | 陣容組成（5 武器） | 方針／節奏 | 主場得分率 (40場) | 純勝率 | 平手率 | 客場得分率 | 主場紅利差 | 均輪 |`,
     `|---|---|---|---:|---:|---:|---:|---:|---:|`,
   ];
   for (const sp of specialists) {

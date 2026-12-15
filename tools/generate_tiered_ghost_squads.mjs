@@ -288,6 +288,7 @@ function instantiateMonsters(monDb, enemyIds, floor) {
       skills: (tpl.skills || []).map(s => ({ ...s })),
       personalities: (tpl.personalities || []).map(n => PERSONALITIES.find(p => p.name === n)).filter(Boolean),
       traits: tpl.traits || [],
+      race_trait: tpl.race_trait || null,
       aiTactics: floor >= 2 || tpl.tier === 'elite' || tpl.tier === 'boss' || tpl.tier === 'mini_boss'
         ? { dodge_lethal_zone: true, priority_interrupt_break: true }
         : {},

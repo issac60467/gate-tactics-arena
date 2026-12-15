@@ -76,11 +76,14 @@ const ARCHETYPES = [
 
 const NICHE_CORE_ROLES = {
   '近戰突進': ['戰刃', '魔劍'],
-  '法砲陣': ['砲法', '法坦', '聖補'],
+  '法砲陣': ['砲法', '砲法', '法坦', '聖補'],
   '重裝陣': ['重坦', '長柄'],
   '弓手高台': ['射手'],
   '雙匕刺客': ['刺客'],
 };
+
+// Skills that cause ranged backliners (bow/robe) to dive into enemy frontline and die
+const RANGED_FORBIDDEN_SKILLS = new Set(['sk_420_3', 'sk_416_1', 'sk_401_3', 'sk_417_1', 'sk_419_2', 'sk_402_2']);
 
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
@@ -111,7 +114,10 @@ function buildMember(arch, floor) {
   const subId = subs.length ? pick(subs).id : null;
 
   // Strict Action Masking: only weapon-compatible + naked-stat-unlocked skills & branches within loadout_cap
-  const { skillIds, skillBranches } = pickLegalSkillLoadout(baseStats, arch.wt, SKILL_LIBRARY, {
+  const filteredLib = (arch.wt === 'bow' || arch.ac === 'robe')
+    ? SKILL_LIBRARY.filter(s => !RANGED_FORBIDDEN_SKILLS.has(s.id))
+    : SKILL_LIBRARY;
+  const { skillIds, skillBranches } = pickLegalSkillLoadout(baseStats, arch.wt, filteredLib, {
     targetCount: 3 + (Math.random() < 0.35 ? 1 : 0),
   });
   const eligKs = getLegalKeystonePool(baseStats);
@@ -172,7 +178,10 @@ function mutateNicheBlueprint(parent, newId, floor) {
     bp.members[idx] = buildMember(arch, floor);
   } else if (r < 0.65) {
     const m = bp.members[idx];
-    const nextLoadout = pickLegalSkillLoadout(m.baseStats, m.wt, SKILL_LIBRARY, {
+    const mLib = (m.wt === 'bow' || m.ac === 'robe')
+      ? SKILL_LIBRARY.filter(s => !RANGED_FORBIDDEN_SKILLS.has(s.id))
+      : SKILL_LIBRARY;
+    const nextLoadout = pickLegalSkillLoadout(m.baseStats, m.wt, mLib, {
       targetCount: 3 + (Math.random() < 0.35 ? 1 : 0),
     });
     m.skillIds = nextLoadout.skillIds;
@@ -363,7 +372,7 @@ if (!isMainThread) {
   const t0 = Date.now();
   const flArg = process.argv.indexOf('--floor');
   const floor = flArg >= 0 ? Number(process.argv[flArg + 1]) : 2;
-  const workers = Math.max(2, Math.min(4, os.cpus().length));
+  const workers = Math.max(2, Math.min(8, os.cpus().length));
 
   function runWorkers(payloads) {
     return Promise.all(payloads.map(workerData => new Promise((resolve, reject) => {
@@ -374,8 +383,8 @@ if (!isMainThread) {
   }
 
   // ==================== STAGE 1: 5-Niche Pure PvP Co-Evolution ====================
-  const NICHE_POP = 12;
-  const GENS = 8;
+  const NICHE_POP = 16;
+  const GENS = 12;
   const nichePops = {};
   for (const n of NICHES) {
     nichePops[n] = Array.from({ length: NICHE_POP }, (_, i) => createNicheBlueprint(`${n}_g0_${i}`, n, floor));
@@ -534,8 +543,9 @@ if (!isMainThread) {
   const rawTop32 = [...teamStats].sort((a, b) => b.scoreRate - a.scoreRate);
   const unfilteredTop16 = rawTop32.slice(0, 16);
 
-  // ==================== STAGE 3: Guarded Top 16 + Dual Output ====================
-  // Guardrails: max 4 per niche, min 1 per niche (5 niches), unique 5-weapon combo
+  // ==================== STAGE 3: Guarded Top 10 All-Rounders + Dual Output ====================
+  // Guardrails: max 3 per niche, min 1 per niche (5 niches), unique 5-weapon combo -> 10 all-rounder squads
+  const TOP_ALL_ROUNDERS = 10;
   const guardedTop16 = [];
   const nicheCount = Object.fromEntries(NICHES.map(n => [n, 0]));
   const pickedIds = new Set();
@@ -549,27 +559,27 @@ if (!isMainThread) {
       pickedIds.add(best.bp.id);
     }
   }
-  // Pass 2: Fill up to 16 by scoreRate respecting max 4 per niche
+  // Pass 2: Fill up to 10 by scoreRate respecting max 3 per niche
   for (const t of rawTop32) {
-    if (guardedTop16.length >= 16) break;
+    if (guardedTop16.length >= TOP_ALL_ROUNDERS) break;
     if (pickedIds.has(t.bp.id)) continue;
-    if (nicheCount[t.bp.niche] >= 4) continue;
+    if (nicheCount[t.bp.niche] >= 3) continue;
     guardedTop16.push(t);
     nicheCount[t.bp.niche]++;
     pickedIds.add(t.bp.id);
   }
-  // Pass 3: Guarantee exact 16 all-rounders if any niche had < 4 unique combos
-  if (guardedTop16.length < 16) {
+  // Pass 3: Guarantee exact 10 all-rounders if any niche had < 3 unique combos
+  if (guardedTop16.length < TOP_ALL_ROUNDERS) {
     for (const t of rawTop32) {
-      if (guardedTop16.length >= 16) break;
+      if (guardedTop16.length >= TOP_ALL_ROUNDERS) break;
       if (pickedIds.has(t.bp.id)) continue;
       guardedTop16.push(t);
       nicheCount[t.bp.niche]++;
       pickedIds.add(t.bp.id);
     }
   }
-  if (guardedTop16.length !== 16) {
-    throw new Error(`Top 16 綜合強隊筆數不足（僅 ${guardedTop16.length} 支，須滿編 16 支）`);
+  if (guardedTop16.length !== TOP_ALL_ROUNDERS) {
+    throw new Error(`Top ${TOP_ALL_ROUNDERS} 綜合強隊筆數不足（僅 ${guardedTop16.length} 支，須滿編 ${TOP_ALL_ROUNDERS} 支）`);
   }
   guardedTop16.sort((a, b) => b.scoreRate - a.scoreRate);
 
@@ -652,9 +662,9 @@ if (!isMainThread) {
   md.push(`- **執行耗時**：${elapsedSec} 秒（${workers} 核心平行，0-Token）`);
   md.push(`- **Stage 1（五大流派純 PvP 共演化）**：5 流派 × ${NICHE_POP} 隊 × ${GENS} 代 ＝ **${stage1Matches.toLocaleString()} 場** PvP 演練（含 Hall of Fame 名人堂，零世代落差）`);
   md.push(`- **Stage 2（32 強 5 圖雙向循環）**：**${rrMatches.length.toLocaleString()} 場**（496 對 × 5 張對稱賽場，總平手率 **${pct(totalRRDraws / rrMatches.length)}**）`);
-  md.push(`- **遊戲匯出檔**：\`web/data/arena/arena_top16_f${floor}.json\`（全 16 隊皆附已通過防篡改校驗之 \`share_code\`）\n`);
+  md.push(`- **遊戲匯出檔**：\`web/data/arena/arena_top16_f${floor}.json\`（全 10 支綜合強隊皆附已通過防篡改校驗之 \`share_code\`）\n`);
 
-  md.push(`## 一、正式競技場 Top 16 榜單（套用防洗榜護欄：單流派 ≤ 4 席、五大流派各 ≥ 1 席）`);
+  md.push(`## 一、正式競技場 Top 10 綜合強隊榜單（防洗榜護欄：單流派 ≤ 3 席、五大流派各 ≥ 1 席）`);
   md.push(`| 種子 | 流派 | 陣容組成（5武器） | 方針／節奏 | 5圖得分率 | 純勝率 | 平手率 | 均輪 | 最佳主場 |`);
   md.push(`|---:|---|---|---|---:|---:|---:|---:|---|`);
   guardedTop16.forEach((t, i) => {

@@ -14,7 +14,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 const DATA_DIR = path.join(ROOT, 'web', 'data');
-const WIKI_BOOK = path.join(ROOT, 'docs_wiki', 'books', '10_競技場與幽靈隊伍名冊.md');
+const WIKI_BOOK = path.join(ROOT, 'docs_wiki', 'books', '10_arena_and_ghost_roster.md');
 
 const rawSkills = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'skills', 'all_90_skills.json'), 'utf8'));
 const skillList = Array.isArray(rawSkills) ? rawSkills : rawSkills.skills;
@@ -45,10 +45,10 @@ const arenaJson = JSON.parse(fs.readFileSync(path.join(arenaDir, arenaFiles[0].f
 const allArenaSquads = arenaJson.squads || [];
 const specialists = allArenaSquads.filter(s => s.is_specialist);
 const allRounders = allArenaSquads.filter(s => !s.is_specialist);
-if (allRounders.length !== 16 || specialists.length !== 5) {
-  throw new Error(`競技場隊伍筆數異常：綜合強隊=${allRounders.length}（須 16）、主場專精=${specialists.length}（須 5）`);
+if (allRounders.length !== 10 || specialists.length !== 5) {
+  throw new Error(`競技場隊伍筆數異常：綜合強隊=${allRounders.length}（須 10）、主場專精=${specialists.length}（須 5）`);
 }
-// Fail-Fast strict 6-redline player legality assertion on ALL 21 arena squads before syncing wiki
+// Fail-Fast strict 6-redline player legality assertion on ALL 15 arena squads before syncing wiki
 for (const sq of allArenaSquads) {
   const dec = decodeAndValidateShareCode(sq.share_code);
   assertPlayerLegality({ ...dec, id: sq.id }, latestFloor);

@@ -8,99 +8,346 @@
       "name": "酒吧犬",
       "tier": "normal",
       "sprite": "assets/monsters/enemies/forest_intruders/bar_dog.png",
-      "personalities": ["嗜血好戰"],
+      "personalities": [
+        "嗜血好戰"
+      ],
       "behavior_mode": "vanguard",
       "race_trait": "狂躁傳染",
-      "stats": {"STR": 38, "AGI": 28, "CON": 30, "PER": 26, "MAG": 16, "CHA": 27},
+      "stats": {
+        "STR": 33,
+        "AGI": 24,
+        "CON": 26,
+        "PER": 22,
+        "MAG": 14,
+        "CHA": 23
+      },
       "skills": [
-        {"id": "m_bardog_bonk", "name": "酒瓶悶棍", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 2, "range": 1, "mult": 1.15, "stagger": 50, "desc": "近戰物傷＋失衡 +50＋虛弱 1 輪。"},
-        {"id": "m_bardog_dash", "name": "醉步衝撞", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 3, "range": 2, "line": true, "dash_to_target": true, "mult": 1.05, "knockback": 1, "desc": "位移 2 格撞擊並擊退 1 格。"}
-      ]
+        {
+          "id": "m_bardog_bonk",
+          "name": "酒瓶悶棍",
+          "kind": "attack_skill",
+          "ap": 2,
+          "mp": 0,
+          "cd": 2,
+          "range": 1,
+          "mult": 1.15,
+          "stagger": 80,
+          "desc": "近戰物傷＋失衡 +50＋虛弱 1 輪。"
+        },
+        {
+          "id": "m_bardog_dash",
+          "name": "醉步衝撞",
+          "kind": "attack_skill",
+          "ap": 2,
+          "mp": 0,
+          "cd": 3,
+          "range": 2,
+          "line": true,
+          "dash_to_target": true,
+          "mult": 1.1,
+          "knockback": 1,
+          "desc": "位移 2 格撞擊並擊退 1 格。",
+          "armor_break_turns": 1
+        }
+      ],
+      "hp_mult": 0.85
     },
     {
       "id": "blood_chihuahua",
       "name": "血吉娃娃",
       "tier": "normal",
       "sprite": "assets/monsters/enemies/forest_intruders/blood_chihuahua.png",
-      "personalities": ["神出鬼沒"],
+      "personalities": [
+        "神出鬼沒"
+      ],
       "behavior_mode": "flank",
       "race_trait": "狂躁傳染",
-      "stats": {"STR": 32, "AGI": 44, "CON": 23, "PER": 36, "MAG": 14, "CHA": 16},
+      "stats": {
+        "STR": 28,
+        "AGI": 38,
+        "CON": 20,
+        "PER": 31,
+        "MAG": 12,
+        "CHA": 14
+      },
       "skills": [
-        {"id": "m_chi_rip", "name": "狂躁撕裂", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 2, "range": 1, "mult": 1.00, "bleed_turns": 3, "grievous_turns": 2, "desc": "近戰物傷＋流血 3 輪＋重傷 2 輪。"},
-        {"id": "m_chi_leap", "name": "瘋犬撲咬", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 3, "range": 2, "dash_to_target": true, "mult": 1.10, "bleed_bonus_mult": 1.35, "desc": "位移 2 格撲向脆皮，對流血目標追加爆發。"}
-      ]
+        {
+          "id": "m_chi_rip",
+          "name": "狂躁撕裂",
+          "kind": "attack_skill",
+          "ap": 2,
+          "mp": 0,
+          "cd": 2,
+          "range": 1,
+          "mult": 1.15,
+          "bleed_turns": 2,
+          "grievous_turns": 2,
+          "desc": "近戰物傷＋流血 3 輪＋重傷 2 輪。"
+        },
+        {
+          "id": "m_chi_leap",
+          "name": "瘋犬撲咬",
+          "kind": "attack_skill",
+          "ap": 2,
+          "mp": 0,
+          "cd": 3,
+          "range": 2,
+          "dash_to_target": true,
+          "mult": 1.2,
+          "bleed_bonus_mult": 1.5,
+          "desc": "位移 2 格撲向脆皮，對流血目標追加爆發。"
+        }
+      ],
+      "hp_mult": 0.85
     },
     {
       "id": "longtail_dog",
       "name": "長尾犬",
       "tier": "normal",
       "sprite": "assets/monsters/enemies/forest_intruders/longtail_dog.png",
-      "personalities": ["精明幹練"],
+      "personalities": [
+        "精明幹練"
+      ],
       "behavior_mode": "vanguard",
       "race_trait": "敏銳嗅覺",
-      "stats": {"STR": 34, "AGI": 34, "CON": 28, "PER": 40, "MAG": 14, "CHA": 20},
+      "stats": {
+        "STR": 29,
+        "AGI": 29,
+        "CON": 24,
+        "PER": 34,
+        "MAG": 12,
+        "CHA": 17
+      },
       "skills": [
-        {"id": "m_ltail_sweep", "name": "長尾橫掃", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 2, "range": 1, "aoe_radius": 1, "mult": 0.95, "knockback": 1, "stance_break": true, "desc": "前方掃擊＋擊退 1 格＋破勢。"},
-        {"id": "m_ltail_bind", "name": "尾鞭纏足", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 3, "range": 2, "mult": 0.85, "root_turns": 1, "desc": "射程 2 格物傷＋實體束縛 1 輪。"}
-      ]
+        {
+          "id": "m_ltail_sweep",
+          "name": "長尾橫掃",
+          "kind": "attack_skill",
+          "ap": 2,
+          "mp": 0,
+          "cd": 2,
+          "range": 1,
+          "aoe_radius": 1,
+          "mult": 1.05,
+          "knockback": 1,
+          "stance_break": true,
+          "desc": "前方掃擊＋擊退 1 格＋破勢。"
+        },
+        {
+          "id": "m_ltail_bind",
+          "name": "尾鞭纏足",
+          "kind": "attack_skill",
+          "ap": 2,
+          "mp": 0,
+          "cd": 3,
+          "range": 2,
+          "mult": 0.95,
+          "root_turns": 1,
+          "desc": "射程 2 格物傷＋實體束縛 1 輪。"
+        }
+      ],
+      "hp_mult": 0.85
     },
     {
       "id": "glass_cat",
       "name": "玻璃貓",
       "tier": "normal",
       "sprite": "assets/monsters/enemies/forest_intruders/glass_cat.png",
-      "personalities": ["高地獵手"],
+      "personalities": [
+        "高地獵手"
+      ],
       "behavior_mode": "snipe",
       "race_trait": "魔抗鱗甲",
-      "stats": {"STR": 12, "AGI": 28, "CON": 23, "PER": 30, "MAG": 44, "CHA": 33},
+      "stats": {
+        "STR": 10,
+        "AGI": 24,
+        "CON": 20,
+        "PER": 26,
+        "MAG": 38,
+        "CHA": 28
+      },
       "skills": [
-        {"id": "m_gcat_beam", "name": "折射光束", "kind": "offensive_spell", "ap": 2, "mp": 35, "cd": 1, "range": 4, "mult": 1.15, "desc": "直線 4 格直射魔傷，無視 15% 魔防。"},
-        {"id": "m_gcat_film", "name": "晶體護膜", "kind": "utility_spell", "ap": 2, "mp": 40, "cd": 3, "range": 3, "shield_max_hp_pct": 0.16, "desc": "為友軍或自身賦予晶體護盾。"}
-      ]
+        {
+          "id": "m_gcat_beam",
+          "name": "折射光束",
+          "kind": "offensive_spell",
+          "ap": 2,
+          "mp": 14,
+          "cd": 1,
+          "range": 4,
+          "mult": 1.2,
+          "desc": "直線 4 格直射魔傷，無視 15% 魔防。",
+          "mag_def_break_turns": 1
+        },
+        {
+          "id": "m_gcat_film",
+          "name": "晶體護膜",
+          "kind": "utility_spell",
+          "ap": 2,
+          "mp": 14,
+          "cd": 3,
+          "range": 3,
+          "shield_max_hp_pct": 0.16,
+          "desc": "為友軍或自身賦予晶體護盾。"
+        }
+      ],
+      "hp_mult": 0.85
     },
     {
       "id": "human_cat_wulala",
       "name": "烏拉拉人貓",
       "tier": "normal",
       "sprite": "assets/monsters/enemies/forest_intruders/human_cat_wulala.png",
-      "personalities": ["冷靜佈局"],
+      "personalities": [
+        "冷靜佈局"
+      ],
       "behavior_mode": "support",
-      "stats": {"STR": 16, "AGI": 34, "CON": 25, "PER": 26, "MAG": 30, "CHA": 39},
+      "stats": {
+        "STR": 14,
+        "AGI": 29,
+        "CON": 22,
+        "PER": 22,
+        "MAG": 26,
+        "CHA": 34
+      },
       "skills": [
-        {"id": "m_wulala_cry", "name": "烏拉拉戰吼", "kind": "utility_spell", "ap": 2, "mp": 45, "cd": 3, "range": 3, "pull_ctb": 60, "desc": "為友軍拉條 -60 CTB 並提升傷害。"},
-        {"id": "m_wulala_noise", "name": "魔音干擾", "kind": "offensive_spell", "ap": 2, "mp": 30, "cd": 2, "range": 4, "mult": 0.90, "stagger": 80, "desc": "4 格魔傷＋干擾詠唱退條 +80。"}
-      ]
+        {
+          "id": "m_wulala_cry",
+          "name": "烏拉拉戰吼",
+          "kind": "utility_spell",
+          "ap": 2,
+          "mp": 14,
+          "cd": 3,
+          "range": 3,
+          "pull_ctb": 60,
+          "desc": "為友軍拉條 -60 CTB 並提升傷害。",
+          "aoe_radius": 3
+        },
+        {
+          "id": "m_wulala_noise",
+          "name": "魔音干擾",
+          "kind": "offensive_spell",
+          "ap": 2,
+          "mp": 10,
+          "cd": 2,
+          "range": 4,
+          "mult": 1,
+          "stagger": 80,
+          "desc": "4 格魔傷＋干擾詠唱退條 +80。"
+        }
+      ],
+      "hp_mult": 0.85
     },
     {
       "id": "construction_axolotl",
       "name": "工地蠑螈",
       "tier": "normal",
       "sprite": "assets/monsters/enemies/forest_intruders/construction_axolotl.png",
-      "personalities": ["銅牆鐵壁"],
+      "personalities": [
+        "銅牆鐵壁"
+      ],
       "behavior_mode": "hold_line",
       "race_trait": "厚皮衝擊",
-      "stats": {"STR": 34, "AGI": 20, "CON": 34, "PER": 22, "MAG": 22, "CHA": 38},
+      "stats": {
+        "STR": 29,
+        "AGI": 17,
+        "CON": 29,
+        "PER": 19,
+        "MAG": 19,
+        "CHA": 33
+      },
       "skills": [
-        {"id": "m_caxo_shovel", "name": "圓鍬猛拍", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 2, "range": 1, "mult": 1.10, "stance_break": true, "desc": "近戰物傷＋破勢＋生成碎裂地面。"},
-        {"id": "m_caxo_guard", "name": "違建路障", "kind": "utility_spell", "ap": 2, "mp": 0, "cd": 3, "range": 0, "self_only": true, "shield_max_hp_pct": 0.18, "desc": "立起木柵掩體並強化防禦。"}
-      ]
+        {
+          "id": "m_caxo_shovel",
+          "name": "圓鍬猛拍",
+          "kind": "attack_skill",
+          "ap": 2,
+          "mp": 0,
+          "cd": 2,
+          "range": 1,
+          "mult": 1.2,
+          "stance_break": true,
+          "desc": "近戰物傷＋破勢＋生成碎裂地面。",
+          "knockback": 1,
+          "stagger": 60
+        },
+        {
+          "id": "m_caxo_guard",
+          "name": "違建路障",
+          "kind": "utility_spell",
+          "ap": 2,
+          "mp": 0,
+          "cd": 3,
+          "range": 0,
+          "self_only": true,
+          "shield_max_hp_pct": 0.2,
+          "desc": "立起木柵掩體並強化防禦。",
+          "enter_guard": true
+        }
+      ],
+      "hp_mult": 0.85
     },
     {
       "id": "gojo_dog",
       "name": "五條狗",
       "tier": "elite",
       "is_elite": true,
-      "hp_mult": 1.20,
+      "hp_mult": 1.2,
       "sprite": "assets/monsters/enemies/forest_intruders/gojo_dog.png",
-      "personalities": ["冷靜佈局"],
+      "personalities": [
+        "冷靜佈局"
+      ],
       "behavior_mode": "snipe",
       "race_trait": "六眼術式感知",
-      "stats": {"STR": 20, "AGI": 38, "CON": 52, "PER": 36, "MAG": 52, "CHA": 37},
+      "stats": {
+        "STR": 20,
+        "AGI": 38,
+        "CON": 52,
+        "PER": 36,
+        "MAG": 56,
+        "CHA": 37
+      },
       "skills": [
-        {"id": "m_gojo_blue", "name": "蒼藍引力球", "kind": "offensive_spell", "ap": 2, "mp": 55, "cd": 3, "range": 4, "aoe_radius": 1, "cast_ctb": 150, "mult": 1.45, "mag_def_break_turns": 2, "desc": "輕詠唱 150，半徑 1 環 1.45× 魔傷、向中心拉拽 1 格並附加 2 輪【蝕抗】。"},
-        {"id": "m_gojo_red", "name": "赫紅斥力波", "kind": "offensive_spell", "ap": 2, "mp": 45, "cd": 2, "range": 4, "line": true, "mult": 1.35, "knockback": 2, "desc": "直線 4 格 1.35× 魔傷＋擊退 2 格。"},
-        {"id": "m_gojo_wall", "name": "無下限犬壁", "kind": "utility_spell", "ap": 1, "mp": 30, "cd": 3, "range": 0, "self_only": true, "shield_max_hp_pct": 0.18, "desc": "展開 1 輪防禦態勢：全直接傷害 -35% 且存續期間免疫一般受擊詠唱退條（可被破勢／暈眩拆除）。"}
+        {
+          "id": "m_gojo_blue",
+          "name": "蒼藍引力球",
+          "kind": "offensive_spell",
+          "ap": 2,
+          "mp": 24,
+          "cd": 3,
+          "range": 4,
+          "aoe_radius": 1,
+          "cast_ctb": 150,
+          "mult": 1.35,
+          "mag_def_break_turns": 2,
+          "desc": "輕詠唱 150，半徑 1 環 1.45× 魔傷、向中心拉拽 1 格並附加 2 輪【蝕抗】。"
+        },
+        {
+          "id": "m_gojo_red",
+          "name": "赫紅斥力波",
+          "kind": "offensive_spell",
+          "ap": 2,
+          "mp": 20,
+          "cd": 2,
+          "range": 4,
+          "line": true,
+          "mult": 1.25,
+          "knockback": 2,
+          "desc": "六眼必中！直線 4 格貫穿 1.25× 魔傷＋擊退 2 格，並引爆目標鎧甲（追加目標物防 ×0.9 魔傷＋2 輪物防 -50%【碎鎧】）。",
+          "armor_detonate": true
+        },
+        {
+          "id": "m_gojo_wall",
+          "name": "無下限犬壁",
+          "kind": "utility_spell",
+          "ap": 1,
+          "mp": 14,
+          "cd": 3,
+          "range": 0,
+          "self_only": true,
+          "shield_max_hp_pct": 0.2,
+          "desc": "展開 1 輪防禦態勢：全直接傷害 -35% 且存續期間免疫一般受擊詠唱退條（可被破勢／暈眩拆除）。"
+        }
       ]
     },
     {
@@ -108,16 +355,61 @@
       "name": "橘虎龍",
       "tier": "elite",
       "is_elite": true,
-      "hp_mult": 1.20,
+      "hp_mult": 1.15,
       "sprite": "assets/monsters/enemies/forest_intruders/orange_tiger_dragon.png",
-      "personalities": ["嗜血好戰"],
+      "personalities": [
+        "嗜血好戰"
+      ],
       "behavior_mode": "vanguard",
       "race_trait": "熾鱗龍威",
-      "stats": {"STR": 52, "AGI": 40, "CON": 58, "PER": 34, "MAG": 26, "CHA": 25},
+      "stats": {
+        "STR": 50,
+        "AGI": 40,
+        "CON": 54,
+        "PER": 34,
+        "MAG": 26,
+        "CHA": 25
+      },
       "skills": [
-        {"id": "m_otd_leap", "name": "虎躍撲殺", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 3, "range": 3, "aoe_radius": 1, "dash_to_target": true, "mult": 1.10, "stance_break": true, "desc": "躍擊 3 格並對周圍 1 環造成物傷＋破勢。"},
-        {"id": "m_otd_flame", "name": "龍炎吐息", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 3, "range": 3, "aoe_radius": 1, "mult": 1.25, "burn_turns": 3, "desc": "前方錐形火傷＋點燃 3 輪。"},
-        {"id": "m_otd_bite", "name": "碎盾撕咬", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 2, "range": 1, "mult": 1.30, "armor_break_turns": 2, "desc": "單體高傷＋碎盾破甲。"}
+        {
+          "id": "m_otd_leap",
+          "name": "虎躍撲殺",
+          "kind": "attack_skill",
+          "ap": 2,
+          "mp": 0,
+          "cd": 3,
+          "range": 3,
+          "aoe_radius": 1,
+          "dash_to_target": true,
+          "mult": 1.1,
+          "stance_break": true,
+          "desc": "躍擊 3 格並對周圍 1 環造成物傷＋破勢。"
+        },
+        {
+          "id": "m_otd_flame",
+          "name": "龍炎吐息",
+          "kind": "attack_skill",
+          "ap": 2,
+          "mp": 0,
+          "cd": 3,
+          "range": 3,
+          "aoe_radius": 1,
+          "mult": 1.25,
+          "burn_turns": 3,
+          "desc": "前方錐形火傷＋點燃 3 輪。"
+        },
+        {
+          "id": "m_otd_bite",
+          "name": "碎盾撕咬",
+          "kind": "attack_skill",
+          "ap": 2,
+          "mp": 0,
+          "cd": 2,
+          "range": 1,
+          "mult": 1.3,
+          "armor_break_turns": 2,
+          "desc": "單體高傷＋碎盾破甲。"
+        }
       ]
     },
     {
@@ -125,16 +417,61 @@
       "name": "豬公爵",
       "tier": "boss",
       "is_boss": true,
-      "hp_mult": 1.40,
+      "hp_mult": 1.35,
       "sprite": "assets/monsters/bosses/boss_pig_duke.png",
-      "personalities": ["銅牆鐵壁"],
+      "personalities": [
+        "銅牆鐵壁"
+      ],
       "behavior_mode": "hold_line",
       "race_trait": "貴族威壓",
-      "stats": {"STR": 54, "AGI": 32, "CON": 76, "PER": 36, "MAG": 34, "CHA": 60},
+      "stats": {
+        "STR": 54,
+        "AGI": 32,
+        "CON": 74,
+        "PER": 36,
+        "MAG": 34,
+        "CHA": 60
+      },
       "skills": [
-        {"id": "m_duke_edict", "name": "金杖敕令", "kind": "utility_spell", "ap": 2, "mp": 0, "cd": 2, "range": 4, "pull_ctb": 120, "desc": "為友軍大幅拉條 -120 CTB 並賦予增傷。"},
-        {"id": "m_duke_crush", "name": "公爵重壓", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 3, "range": 2, "aoe_radius": 1, "mult": 1.55, "stance_break": true, "desc": "前方 1 環重擊＋破勢＋砸毀脆弱平台。"},
-        {"id": "m_duke_shield", "name": "奢華金盾", "kind": "utility_spell", "ap": 2, "mp": 40, "cd": 3, "range": 4, "shield_max_hp_pct": 0.14, "desc": "為自身與最低血隨從套上厚護盾。"}
+        {
+          "id": "m_duke_edict",
+          "name": "金杖敕令",
+          "kind": "utility_spell",
+          "ap": 2,
+          "mp": 0,
+          "cd": 2,
+          "range": 4,
+          "pull_ctb": 80,
+          "desc": "為友軍大幅拉條 -120 CTB 並賦予增傷。",
+          "aoe_radius": 4
+        },
+        {
+          "id": "m_duke_crush",
+          "name": "公爵重壓",
+          "kind": "attack_skill",
+          "ap": 2,
+          "mp": 0,
+          "cd": 2,
+          "range": 2,
+          "aoe_radius": 1,
+          "mult": 1.5,
+          "stance_break": true,
+          "desc": "前方 1 環重擊＋破勢＋砸毀脆弱平台。",
+          "armor_break_turns": 2,
+          "stagger": 80
+        },
+        {
+          "id": "m_duke_shield",
+          "name": "奢華金盾",
+          "kind": "utility_spell",
+          "ap": 2,
+          "mp": 0,
+          "cd": 3,
+          "range": 4,
+          "shield_max_hp_pct": 0.18,
+          "desc": "為自身與最低血隨從套上厚護盾。",
+          "aoe_radius": 4
+        }
       ]
     },
     {
@@ -142,16 +479,62 @@
       "name": "巨浪巨熊",
       "tier": "boss",
       "is_boss": true,
-      "hp_mult": 1.35,
+      "hp_mult": 1.15,
       "sprite": "assets/monsters/bosses/boss_wave_bear.png",
-      "personalities": ["嗜血好戰"],
+      "personalities": [
+        "嗜血好戰"
+      ],
       "behavior_mode": "vanguard",
       "race_trait": "潮濕霸主",
-      "stats": {"STR": 62, "AGI": 32, "CON": 80, "PER": 34, "MAG": 36, "CHA": 40},
+      "stats": {
+        "STR": 52,
+        "AGI": 32,
+        "CON": 66,
+        "PER": 34,
+        "MAG": 36,
+        "CHA": 40
+      },
       "skills": [
-        {"id": "m_bear_wave", "name": "巨掌拍浪", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 2, "range": 2, "aoe_radius": 1, "mult": 1.15, "knockback": 2, "frost_turns": 1, "desc": "前方扇形物傷＋擊退 2 格＋結霜。"},
-        {"id": "m_bear_surge", "name": "怒濤蓄勢", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 4, "range": 2, "aoe_radius": 2, "mult": 1.65, "stagger": 100, "desc": "半徑 2 環大範圍水浪衝擊＋失衡 +100。"},
-        {"id": "m_bear_hug", "name": "熊抱碎骨", "kind": "attack_skill", "ap": 2, "mp": 0, "cd": 2, "range": 1, "mult": 1.35, "armor_break_turns": 2, "grievous_turns": 2, "desc": "單體高傷＋破甲 2 輪＋重傷 2 輪。"}
+        {
+          "id": "m_bear_wave",
+          "name": "巨掌拍浪",
+          "kind": "attack_skill",
+          "ap": 2,
+          "mp": 0,
+          "cd": 2,
+          "range": 2,
+          "aoe_radius": 1,
+          "mult": 1.15,
+          "knockback": 2,
+          "frost_turns": 1,
+          "desc": "前方扇形物傷＋擊退 2 格＋結霜。"
+        },
+        {
+          "id": "m_bear_surge",
+          "name": "怒濤蓄勢",
+          "kind": "attack_skill",
+          "ap": 2,
+          "mp": 0,
+          "cd": 4,
+          "range": 2,
+          "aoe_radius": 2,
+          "mult": 1.35,
+          "stagger": 100,
+          "desc": "半徑 2 環大範圍水浪衝擊＋失衡 +100。"
+        },
+        {
+          "id": "m_bear_hug",
+          "name": "熊抱碎骨",
+          "kind": "attack_skill",
+          "ap": 2,
+          "mp": 0,
+          "cd": 2,
+          "range": 1,
+          "mult": 1.35,
+          "armor_break_turns": 2,
+          "grievous_turns": 2,
+          "desc": "單體高傷＋破甲 2 輪＋重傷 2 輪。"
+        }
       ]
     }
   ]
