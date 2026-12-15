@@ -55,14 +55,16 @@
     <div class="town-panel">
       <div class="town-header">
         <div>
-          <h2>🏰 邊境小鎮・冒險者公會</h2>
+          <h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="townGuildTitle">🏰 邊境冒險者公會</span>
+            <button id="btnRenameGuild" class="pixel-btn sm" style="font-size:11px;padding:2px 7px;" title="自訂你的公會名稱（將顯示於戰報信箱、幽靈派遣與好友房碼）">✏️ 公會改名</button>
+          </h2>
           <div id="townBanner" class="town-banner">公會運作中——整補小隊、調配戰術，準備好就再次踏入界門裂隙！</div>
         </div>
         <div class="town-vault">
           <span id="vaultRepBadge" class="status-pill" style="cursor:help;">🏅 聲望 Lv.1</span>
           <span id="vaultMatBadge" class="status-pill">📦 公會倉庫：0 界門材料</span>
           <span id="vaultFruitBadge" class="status-pill">🍎 庫存靈果：0</span>
-          <span id="vaultClearBadge" class="status-pill">👑 層主討伐：0 次</span>
           <button class="pixel-btn btn-open-codex">📖 冒險者手冊</button>
           <button id="btnResetSave" class="pixel-btn" title="清除目前存檔，重新開始開局劇情">🔄 新局</button>
         </div>

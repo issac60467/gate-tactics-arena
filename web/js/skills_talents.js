@@ -87,6 +87,13 @@ export function applySkillBranches(skill, selectedBranchIds = []) {
     if (m.apDelta) copy.ap = Math.max(1, (copy.ap || 1) + m.apDelta);
     if (m.apOverride !== undefined) copy.ap = Math.max(0, m.apOverride);
     if (m.knockbackBonus) copy.knockback = (copy.knockback || 0) + m.knockbackBonus;
+    if (m.knockbackOverride !== undefined) copy.knockback = Math.max(0, m.knockbackOverride);
+    if (m.rangeOverride !== undefined) copy.range = Math.max(0, m.rangeOverride);
+    if (m.aoeRadiusOverride !== undefined) copy.aoe_radius = Math.max(0, m.aoeRadiusOverride);
+    if (m.staggerBonus) copy.stagger = (copy.stagger || 0) + m.staggerBonus;
+    if (m.pullRing2) copy.pullRing2 = true;
+    if (m.ring2DmgMult !== undefined) copy.ring2DmgMult = m.ring2DmgMult;
+    if (m.extraBoltMult) copy.extraBoltMult = m.extraBoltMult;
     if (m.bleed_turns) copy.bleed_turns = Math.max(copy.bleed_turns || 0, m.bleed_turns);
     if (m.poison_stacks) copy.poison_stacks = (copy.poison_stacks || 0) + m.poison_stacks;
     if (m.burn_turns) copy.burn_turns = Math.max(copy.burn_turns || 0, m.burn_turns);

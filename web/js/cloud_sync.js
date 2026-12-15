@@ -175,6 +175,7 @@ export async function uploadCloudGhostSquad(squad, squadTactics = {}, tier = 'gl
     if (!Array.isArray(squad) || squad.length !== 5) return false;
     const floor = options.floor || 1;
     const doctrine = options.doctrine || 'scout';
+    const guildName = (options.guildName || '').trim().slice(0, 12) || '遠方公會';
     const bp = buildReplayBlueprint(squad, squadTactics, floor);
     const body = {
       client_id: getAnonClientId(),
@@ -185,10 +186,11 @@ export async function uploadCloudGhostSquad(squad, squadTactics = {}, tier = 'gl
       payload: {
         floor,
         dispatchId: options.dispatchId || null,
-        archetype: '遠方公會派遣隊',
+        guildName,
+        archetype: `【${guildName}】派遣小隊`,
         doctrine,
         gearTier: bp.gearTier,
-        intro_hint: '營火旁坐著一支來自遠方公會的五人派遣小隊，裝備磨損但陣型井然有序，似乎正駐守在此處收集情報。',
+        intro_hint: `營火旁坐著一支來自「${guildName}」的五人派遣小隊，裝備磨損但陣型井然有序，似乎正駐守在此處收集情報。`,
         members: bp.members,
       },
     };
@@ -271,6 +273,7 @@ export async function fetchCloudGhostSquads(limit = 50) {
           id: `cloud_ghost_${r.id}`,
           isCloud: true,
           clientId: r.client_id || null,
+          guildName: r.payload.guildName || '遠方公會',
           isSelf: r.client_id === myCid || mySigs.has(sig),
           avgNakedSum: r.avg_naked_sum || 140,
           archetype: r.payload.archetype || '遠方公會小隊',

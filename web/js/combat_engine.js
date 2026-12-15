@@ -3214,6 +3214,11 @@ export class BattleSession {
     }
 
     let mult = (skill.mult || 1.0) * this.getKeepAwayTier(actor).dmg;
+    // 402【重踏】質變【聚敵重踏】: 自身半徑 2 環；第 2 環外圍目標僅受 1/4 (0.25x) 傷害並於命中後朝施法者拉拽 1 格
+    const stompDist = hexDistance(actor.coord, target.coord);
+    if (skill.pullRing2 && stompDist >= 2) {
+      mult *= (skill.ring2DmgMult ?? 0.25);
+    }
     // docs/400 BOSS Cycle 8+ Soft Enrage (+12% per cycle from Cycle 8 onward)
     if (actor.boss && this.cycleNum >= 8) {
       mult *= (1 + 0.12 * (this.cycleNum - 7));
@@ -4090,8 +4095,46 @@ export class BattleSession {
           }
         }
       }
+      if (skill.pullRing2 && stompDist >= 2 && target.alive && this.applyDisplacementControl(actor, target, 'phys')) {
+        const pullDir = hexDirectionIndex(target.coord, actor.coord);
+        this.applyKnockback(target, pullDir, 1, actor, true);
+        this.addPopup(target, '聚敵拉拽!', '#ffa940');
+      }
       if (skill.knockback) {
         this.applyKnockback(target, hexDirectionIndex(actor.coord, target.coord), skill.knockback, actor);
+      }
+    }
+
+    // 405【裂隙奧彈】強化【連發數增加】: 施放時額外射出 1 枚 0.11x 魔攻追蹤小奧彈（不耗 AP/MP；若原目標已倒下自動轉鎖射程內最近敵軍）
+    if (!isAoeSplash && skill.id === 'sk_405_1' && skill.extraBoltMult > 0 && actor.alive) {
+      const boltRange = skill.range || 5;
+      const boltTarget = (target && target.alive)
+        ? target
+        : this.units
+          .filter(u => u.alive && u.faction !== actor.faction && u.stealth === 0 && hexDistance(actor.coord, u.coord) <= boltRange)
+          .sort((a, b) => hexDistance(actor.coord, a.coord) - hexDistance(actor.coord, b.coord))[0];
+      if (boltTarget) {
+        this.animQueue.push({
+          type: 'vfx',
+          shape: 'orb_bolt',
+          fromCol: actor.col,
+          fromRow: actor.row,
+          toCol: boltTarget.col,
+          toRow: boltTarget.row,
+          color: '#b37feb',
+          size: 0.72,
+        });
+        this.executeAttack(actor, boltTarget, {
+          id: 'sk_405_1_extra',
+          name: '追蹤小奧彈',
+          kind: 'offensive_spell',
+          ap: 0,
+          mp: 0,
+          cd: 0,
+          range: boltRange,
+          mult: skill.extraBoltMult,
+          isCounter: true,
+        }, true);
       }
     }
 

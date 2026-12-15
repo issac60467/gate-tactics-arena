@@ -156,7 +156,7 @@ const ELITE_ENCOUNTER = {
 const BOSS_ENCOUNTER = {
   mapId: 'f1_boss_oathwood_den',
   terrainTag: '狂犬巢',
-  enemies: [['boss_oathwood_mad_dog', 11, 6], ['v1_knight_boar', 10, 4], ['enemy_oathwood_pup', 10, 8], ['v1_mage_cat', 12, 3], ['mon_axolotl', 12, 8]],
+  enemies: [['boss_oathwood_mad_dog', 11, 6], ['v1_knight_boar', 10, 4], ['v1_rogue_cat_girl', 10, 8], ['v1_mage_cat', 12, 3], ['mon_axolotl', 12, 8]],
 };
 
 // ================= ENCOUNTER POOLS (AREA 1 FLOOR 2《密林入侵帶》) =================
@@ -206,7 +206,7 @@ const ORIGIN_Y = 74;
 
 // ================= STATE =================
 const MAX_GUILD_ROSTER = 30;
-const TAVERN_REFRESH_STAGES = 40;
+const TAVERN_REFRESH_STAGES = 80;
 const SAVE_KEY = 'gate_tactics_arena_save_v1';
 const ACTIVE_RUN_KEY = 'gate_tactics_arena_active_run_v1';
 const OPENING_TAVERN_KEY = 'gate_tactics_opening_tavern_v1';
@@ -221,12 +221,15 @@ let reserveSquad = []; // Up to 2 reserve members brought into the tower (5+2 = 
 let selectedSwapReserveId = null;
 
 let guildVault = {
+  guildName: '邊境冒險者公會',
   materials: 0,
   fruits: 0,
   bossClears: 0,
   maxUnlockedFloor: 1,
   tavernStageProgress: 0,
   inventory: [],
+  dispatch: null,
+  mailReports: [],
 };
 let currentFloor = 1;
 let selectedStartFloor = 1;
@@ -636,6 +639,7 @@ function loadGameProgress() {
     const data = JSON.parse(raw);
     if (!data || !Array.isArray(data.roster) || data.roster.length < 5) return false;
     guildVault = {
+      guildName: (data.vault?.guildName || '').trim() || '邊境冒險者公會',
       materials: data.vault?.materials || 0,
       fruits: data.vault?.fruits || 0,
       bossClears: data.vault?.bossClears || 0,
@@ -813,6 +817,8 @@ function getHeroBuildWarnings(h) {
 }
 
 function renderTown() {
+  const gTitleEl = document.getElementById('townGuildTitle');
+  if (gTitleEl) gTitleEl.textContent = `🏰 ${guildVault.guildName || '邊境冒險者公會'}`;
   const repLv = getGuildRepLevel();
   const repCfg = GUILD_REP_CURVES[Math.max(0, Math.min(GUILD_REP_CURVES.length - 1, repLv - 1))];
   const repBadge = document.getElementById('vaultRepBadge');
@@ -827,7 +833,6 @@ function renderTown() {
   }
   document.getElementById('vaultMatBadge').textContent = `📦 公會倉庫：${guildVault.materials} 界門材料`;
   document.getElementById('vaultFruitBadge').textContent = `🍎 庫存靈果：${guildVault.fruits}`;
-  document.getElementById('vaultClearBadge').textContent = `👑 層主討伐：${guildVault.bossClears} 次`;
   document.getElementById('townRosterTitle').textContent = `公會成員與編隊（${guildRoster.length} / ${MAX_GUILD_ROSTER}）`;
   document.getElementById('townForgeTitle').textContent = `魔導作坊（倉庫 ${guildVault.inventory.length} 件）`;
   const tavCardDesc = document.querySelector('#btnTownTavern .town-card-desc');
@@ -1992,8 +1997,8 @@ function startNewFloorRun(floorNum = 1, keepBag = false) {
     ? F2_BOSS_ENCOUNTERS[Math.floor(Math.random() * F2_BOSS_ENCOUNTERS.length)]
     : { id: 'boss_oathwood_mad_dog', label: '誓木狂犬', ...BOSS_ENCOUNTER };
   towerGraph = buildFloor1Graph(floorNum);
-  if (towerGraph[12] && towerGraph[12][0]) {
-    towerGraph[12][0].label = currentFloorBoss.label;
+  if (towerGraph[15] && towerGraph[15][0]) {
+    towerGraph[15][0].label = currentFloorBoss.label;
   }
   currentNodeId = null;
   visitedNodeIds = new Set();
@@ -2248,7 +2253,7 @@ function enterTowerNode(nid) {
 function openCampfireModal(isSafe) {
   document.getElementById('campTitle').textContent = isSafe ? '⛺ 第 15 階・安全休息處' : '⛺ 休息處';
   document.getElementById('campDesc').textContent = isSafe
-    ? `這裡是層主領域前的安全帳棚休息處，不會遭到任何突襲。選擇「紮營休整（全員回 40% 血／50% 魔）」或「潛心修練」，再迎接第 16 階的【${currentFloorBoss?.label || '層主頭目'}】！`
+    ? `這裡是層主領域前的安全帳棚休息處，不會遭到任何突襲。選擇「紮營休整（全員回 30% 血／20% 魔）」或「潛心修練」，再迎接第 16 階的【${currentFloorBoss?.label || '層主頭目'}】！`
     : '簡陋的旅人帳棚能暫時遮蔽密林的寒意。你可以在「紮營休整」與「潛心修練」之間擇一進行，並隨時免費調整戰術規則。';
   document.getElementById('btnCampRest').disabled = false;
   document.getElementById('btnCampTrain').disabled = false;
@@ -2262,14 +2267,14 @@ function openCampfireModal(isSafe) {
 
 document.getElementById('btnCampRest').addEventListener('click', () => {
   for (const h of [...playerSquad, ...reserveSquad]) {
-    h.hp = Math.min(h.derived.max_hp, h.hp + Math.round(h.derived.max_hp * 0.40));
-    h.curMp = Math.min(h.derived.max_mp, h.curMp + Math.round(h.derived.max_mp * 0.50));
+    h.hp = Math.min(h.derived.max_hp, h.hp + Math.round(h.derived.max_hp * 0.30));
+    h.curMp = Math.min(h.derived.max_mp, h.curMp + Math.round(h.derived.max_mp * 0.20));
   }
   document.getElementById('btnCampRest').disabled = true;
   document.getElementById('btnCampTrain').disabled = true;
   const res = document.getElementById('campResult');
   res.style.display = 'block';
-  res.textContent = '✨ 全隊（含後備成員）在休息處帳棚內休整完畢，回復了 40% 生命與 50% 魔力！';
+  res.textContent = '✨ 全隊（含後備成員）在休息處帳棚內休整完畢，回復了 30% 生命與 20% 魔力！';
   renderTowerMap();
 });
 
@@ -2643,6 +2648,8 @@ function renderGhostDilemmaChoices(ghost) {
           floor: currentFloor || 1,
           map_id: 'map_campfire_rest',
           seed: 0,
+          defender_guild_name: ghost.guildName || '遠方公會',
+          challenger_guild_name: guildVault.guildName || '邊境冒險者公會',
           campfire_result: pendingGhostEncounter.campfireResult,
           entry_state: null,
           winner: 'peace',
@@ -4419,6 +4426,8 @@ function onBattleFinished() {
       floor: snap.floor,
       map_id: snap.map_id,
       seed: snap.seed,
+      defender_guild_name: activeNode.ghostSquad.guildName || '遠方公會',
+      challenger_guild_name: guildVault.guildName || '邊境冒險者公會',
       campfire_result: snap.campfire_result,
       entry_state: snap.entry_state,
       winner: isDrawRes ? 'draw' : (defenderWon ? 'defender' : 'challenger'),
@@ -5936,10 +5945,10 @@ function renderCodexDynamicTab(tab) {
     ).join('');
     bodyEl.innerHTML = `
       <div class="codex-section">
-        <h4>橫向 13 階界門爬塔與 ⛺ 休息處</h4>
-        • <b>第 1–11 階</b>：自由選擇推進路線（⚔️ 魔物／💀 菁英／❓ 事件／⛺ 休息處），相鄰路線絕不連出兩個休息處或兩個菁英。<br/>
-        • <b>第 12 階（安全休息處）</b>：層主前的絕對安全帳棚，可於「紮營休整（回 30% 血 / 20% 魔）」與「潛心修練（全隊 +2 成長點）」二選一。<br/>
-        • <b>第 13 階（層主頭目）</b>：擊敗【誓木狂犬】安全帶回全部界門材料與靈果；若不幸戰敗撤退，仍可保底帶回 <b>30% 材料</b>與本趟已累積之實戰成長！<br/>
+        <h4>橫向 16 階界門爬塔與 ⛺ 休息處</h4>
+        • <b>第 1–14 階</b>：自由選擇推進路線（⚔️ 魔物／💀 菁英／❓ 事件／⛺ 休息處，中途第 5–6 階與第 10–11 階各約 1 處火堆），相鄰路線絕不連出兩個休息處或兩個菁英。<br/>
+        • <b>第 15 階（安全休息處）</b>：層主前的絕對安全帳棚（0% 入侵），可於「紮營休整（全員回 30% 血 / 20% 魔）」與「潛心修練（全隊 +2 成長點）」二選一。<br/>
+        • <b>第 16 階（層主頭目）</b>：擊敗該層層主安全帶回全部界門材料與靈果；若不幸戰敗撤退，仍可保底帶回 <b>30% 材料</b>與本趟已累積之實戰成長！<br/>
         • <b>5＋2 遠征後備制（7 選 5）</b>：開局先招 5 人，進入公會後可於名冊額外編入最多 <b>2 名後備</b>隨隊入塔；於爬塔地圖列點擊後備即可與主力互換。僅實際上場的 5 人獲得實戰成長，坐板凳後備每過 1 場勝戰自動回復 <b>5% 生命與 5% 魔力</b>。<br/>
         • <b>樓層裸體總和硬上限（防卡層農怪）</b>：全遊戲 7 區 × 4 層採等差階梯 <b>175 ➔ 365</b>（每深入 1 層 +7、每大區 +28：第 1 區 175/182/189/196 … 第 7 區 343/350/357/365）。達當層上限後該層戰鬥成長＝0（仍可帶隊內新人成長與刷材料），靈果亦受已解鎖最高樓層上限約束。
       </div>
@@ -6034,7 +6043,7 @@ function encodeMySquadRoomCode() {
   const maxTier = Math.max(0, ...playerSquad.flatMap(h => Object.values(h.equipment || {}).map(e => e?.tier || 0)));
   return encodeArenaShareCode({
     floor,
-    name: `好友公會小隊（${playerSquad.map(h => h.name).slice(0, 2).join('、')}等）`,
+    name: `${guildVault.guildName || '邊境冒險者公會'}（${playerSquad.map(h => h.name).slice(0, 2).join('、')}等）`,
     policy: squadTacticsConfig.policy,
     tempo: squadTacticsConfig.tempo,
     gearTier: maxTier,
@@ -6769,7 +6778,12 @@ async function startGhostDispatch() {
   const btn = document.getElementById('btnStartDispatch');
   btn.disabled = true;
   btn.textContent = '⏳ 派遣登錄中...';
-  const ok = await uploadCloudGhostSquad(chosen, squadTacticsConfig, `f${floor}`, { floor, doctrine, dispatchId });
+  const ok = await uploadCloudGhostSquad(chosen, squadTacticsConfig, `f${floor}`, {
+    floor,
+    doctrine,
+    dispatchId,
+    guildName: guildVault.guildName || '邊境冒險者公會',
+  });
   btn.disabled = false;
   btn.textContent = '🚀 派出 5 人駐守 8 小時';
 
@@ -6866,7 +6880,7 @@ function renderMailboxPanel() {
         <div style="flex:1;min-width:220px;">
           <div style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:bold;">
             ${badge}
-            <span>第 ${r.floor || 1} 層・${outcomeZh[r.campfire_result?.outcome] || '營火遭遇'}</span>
+            <span>第 ${r.floor || 1} 層・${outcomeZh[r.campfire_result?.outcome] || '營火遭遇'}${r.challenger_guild_name ? `｜對手：【${r.challenger_guild_name}】` : ''}</span>
           </div>
           <div style="font-size:11px;color:#6b5539;margin-top:3px;">編號：${r.report_id}｜Seed：${r.seed || '-'}｜獎勵：${r.reward_materials || 0} 份材料${r.claimed ? '（已領取）' : ''}</div>
         </div>
@@ -6999,6 +7013,21 @@ function simulateLocalGhostReport() {
   saveGameProgress();
   switchDispatchTab('mailbox');
 }
+
+document.getElementById('btnRenameGuild')?.addEventListener('click', () => {
+  const cur = guildVault.guildName || '邊境冒險者公會';
+  const next = window.prompt('請輸入你的公會名稱（2～12 字，將顯示於戰報信箱、8H 幽靈派遣與好友房碼）：', cur);
+  if (next === null) return;
+  const cleaned = next.trim().replace(/[<>"'&]/g, '').slice(0, 12);
+  if (cleaned.length < 2) {
+    alert('公會名稱至少需要 2 個字！');
+    return;
+  }
+  guildVault.guildName = cleaned;
+  saveGameProgress();
+  renderTown();
+  document.getElementById('townBanner').textContent = `🏰 公會已更名為「${cleaned}」！`;
+});
 
 document.getElementById('btnOpenDispatch')?.addEventListener('click', () => openDispatchModal('dispatch'));
 document.getElementById('btnOpenMailbox')?.addEventListener('click', () => openDispatchModal('mailbox'));

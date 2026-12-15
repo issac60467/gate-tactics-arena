@@ -13,11 +13,11 @@
       ],
       "behavior_mode": "vanguard",
       "stats": {
-        "STR": 22,
-        "AGI": 12,
-        "CON": 20,
-        "PER": 10,
-        "MAG": 8,
+        "STR": 28,
+        "AGI": 14,
+        "CON": 32,
+        "PER": 12,
+        "MAG": 10,
         "CHA": 12
       },
       "skills": [
@@ -47,12 +47,12 @@
       ],
       "behavior_mode": "flank",
       "stats": {
-        "STR": 15,
-        "AGI": 26,
-        "CON": 13,
+        "STR": 20,
+        "AGI": 34,
+        "CON": 18,
         "PER": 18,
-        "MAG": 8,
-        "CHA": 8
+        "MAG": 10,
+        "CHA": 10
       },
       "skills": [
         {
@@ -79,12 +79,12 @@
       ],
       "behavior_mode": "vanguard",
       "stats": {
-        "STR": 20,
-        "AGI": 22,
-        "CON": 15,
-        "PER": 15,
-        "MAG": 8,
-        "CHA": 8
+        "STR": 26,
+        "AGI": 28,
+        "CON": 22,
+        "PER": 16,
+        "MAG": 10,
+        "CHA": 10
       },
       "skills": [
         {
@@ -112,12 +112,12 @@
       ],
       "behavior_mode": "support",
       "stats": {
-        "STR": 10,
-        "AGI": 14,
-        "CON": 16,
-        "PER": 12,
-        "MAG": 16,
-        "CHA": 20
+        "STR": 12,
+        "AGI": 16,
+        "CON": 24,
+        "PER": 14,
+        "MAG": 22,
+        "CHA": 24
       },
       "skills": [
         {
@@ -282,12 +282,12 @@
       "behavior_mode": "flank",
       "race_trait": "利剪修枝",
       "stats": {
-        "STR": 42,
-        "AGI": 45,
-        "CON": 34,
-        "PER": 26,
-        "MAG": 10,
-        "CHA": 13
+        "STR": 44,
+        "AGI": 50,
+        "CON": 36,
+        "PER": 24,
+        "MAG": 18,
+        "CHA": 16
       },
       "skills": [
         {
@@ -325,7 +325,8 @@
           "range": 0,
           "stance_counter_dr": 0.3
         }
-      ]
+      ],
+      "hp_mult": 1.3
     },
     {
       "id": "elite_scissor_hand",
@@ -338,12 +339,12 @@
       "behavior_mode": "flank",
       "race_trait": "利剪修枝",
       "stats": {
-        "STR": 46,
-        "AGI": 48,
-        "CON": 38,
-        "PER": 28,
-        "MAG": 10,
-        "CHA": 15
+        "STR": 48,
+        "AGI": 54,
+        "CON": 40,
+        "PER": 26,
+        "MAG": 20,
+        "CHA": 18
       },
       "skills": [
         {
@@ -381,7 +382,8 @@
           "range": 0,
           "stance_counter_dr": 0.3
         }
-      ]
+      ],
+      "hp_mult": 1.35
     },
     {
       "id": "boss_oathwood_mad_dog",
@@ -395,12 +397,12 @@
       ],
       "behavior_mode": "vanguard",
       "stats": {
-        "STR": 58,
+        "STR": 60,
         "AGI": 44,
-        "CON": 66,
+        "CON": 68,
         "PER": 24,
-        "MAG": 12,
-        "CHA": 18
+        "MAG": 22,
+        "CHA": 24
       },
       "skills": [
         {
@@ -442,7 +444,7 @@
           "vulnerable_turns": 2
         }
       ],
-      "hp_mult": 1.25
+      "hp_mult": 1.45
     }
   ]
 }
