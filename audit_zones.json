@@ -98,13 +98,13 @@
       ],
       "status": "VERIFIED",
       "hashes": {
-        "web/js/combat_engine.js": "9fc08bf60df55c89",
+        "web/js/combat_engine.js": "7947a94f5e660d03",
         "web/js/combat_pools.js": "fc53a91fdeef4ed0",
         "web/js/combat_ai_eval.js": "bd9485a8132d20ee",
         "web/js/dispatch_engine.js": "52723e41afb6d675",
         "docs_wiki/books/04_tactical_ai_and_monster_rules.md": "f44effdf7f26244a"
       },
-      "verified_at": "2026-12-23T22:54:19"
+      "verified_at": "2026-12-23T23:01:46"
     },
     "Zone_05": {
       "name": "L3 魔物、探索事件與幽靈隊資料層",
@@ -128,7 +128,7 @@
         "docs_wiki/books/08_area1_dark_forest_bestiary.md": "392174cce0a2087a",
         "docs_wiki/books/09_exploration_events.md": "11ed03dbd478e99f"
       },
-      "verified_at": "2026-12-23T22:54:19"
+      "verified_at": "2026-12-23T23:01:46"
     },
     "Zone_06": {
       "name": "L4 前端表現層、VFX 與主殼層",
@@ -173,7 +173,7 @@
         "web/js/paperdoll.js": "db97564a5175c69a",
         "web/index.html": "109adb0095909215"
       },
-      "verified_at": "2026-12-23T22:54:19"
+      "verified_at": "2026-12-23T23:01:46"
     }
   }
 }

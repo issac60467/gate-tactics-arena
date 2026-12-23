@@ -1098,6 +1098,7 @@ export class BattleSession {
       const resTarget = getReserveApTarget(rule.condition, sk);
       const needAp = (resTarget > 0 ? resTarget : (sk.ap || 1)) + (actor.freeze > 0 ? 1 : 0);
       if (!this.canAffordAp(actor, needAp, sk) || actor.cds[sk.id] > 0) continue;
+      if (!rawRule.isUltimate && !this.canSpendWithoutBreakingUlt(actor, needAp, sk)) continue;
       const tgt = this.pickGambitTarget(rule.target, actor, foes, allies, sk);
       if (!tgt) continue;
       if (resTarget === 0) {
@@ -1106,9 +1107,12 @@ export class BattleSession {
         const tgt2 = rule.target2 ? (this.pickGambitTarget(rule.target2, actor, foes, allies, sk) || tgt) : tgt;
         if (!this.checkGambitCondition(rule.condition2, actor, tgt2, foes, allies, sk, rule.params2 || {})) continue;
       }
-      if (sk.self_only) {
+      if (sk.self_only || sk.id === 'sk_405_2' || sk.id === 'sk_405_3' || sk.id === 'sk_413_2' || sk.id === 'sk_417_2') {
         if (sk.id === 'sk_400_guard' && actor.stance === 'guard') continue;
+        if ((sk.id === 'sk_404_1' && actor.stance === 'aim') || (sk.id === 'sk_407_3' && actor.stance === 'turret') || (sk.id === 'sk_411_2' && (actor.buffPools?.benlei?.cur > 0)) || (sk.id === 'sk_409_3' && (actor.stance === 'oath_wall' || actor.oathWallActive)) || actor.stance === sk.id) continue;
         if (sk.stance && actor.stance === sk.stance) continue;
+        if (sk.id === 'sk_405_2' && (actor.meditateTurns || 0) >= 2) continue;
+        if (sk.id === 'sk_417_2' && (actor.mindEyeTurns > 0 || actor.ap < (sk.ap || 1) + 1)) continue;
         if (sk.flame_blade && actor.flameBladeTurns > 0) continue;
         if (sk.stealth_turns && actor.stealth > 0) continue;
         if (sk.aim_range_bonus && actor.aimBonusRange > 0) continue;
@@ -1116,6 +1120,8 @@ export class BattleSession {
         return true;
       }
       const isHeal = sk.id === 'sk_420_4' || (sk.kind === 'utility_spell' && (sk.heal_max_hp_pct || sk.heal_base_mult || sk.shield_max_hp_pct || sk.pull_ctb || sk.purify));
+      if (sk.id === 'sk_406_1' && isHeal && !sk.overflowShield && !sk.lifeBloom && tgt.hp >= tgt.maxHp) continue;
+      if (sk.id === 'sk_406_3' && (tgt.id === actor.id || (!sk.rapidCd && (tgt.ap || 0) >= 8))) continue;
       const range = Math.max(1, sk.range || 1) + (actor.aimBonusRange || 0);
       if (this.pickBestTileInRange(actor, tgt, reach, range, isHeal || !!sk.arc)) return true;
     }
