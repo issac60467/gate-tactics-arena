@@ -221,49 +221,49 @@
   * `BattleSession.shouldDodgeRedZone(actor, coord)` (L1041)
   * `BattleSession.isEnemyGuardAdj(coord, myFaction, myHeight = 0)` (L1069)
   * `BattleSession.hasReadyGambit(actor)` (L1079)
-  * `BattleSession.stepTurn()` (L1114)
-  * `BattleSession.executeActorTurn(actor)` (L1208)
-  * `BattleSession.finishTurn(actor, spentAp)` (L2148)
-  * `BattleSession.getSweepArcKeys(originCoord, dirIdx, is360 = false)` (L2228) — Compute 3-hex front arc keys (center + left/right 60 deg at distance 1
-  * `BattleSession.getCrescentWaveKeys(originCoord, dirIdx, depth = 2)` (L2243)
-  * `BattleSession.countAoeHits(centerCoord, radius, pool)` (L2258)
-  * `BattleSession.buildBasicAttackSkill(actor)` (L2264)
-  * `BattleSession.isReadyForBattle(u)` (L2282)
-  * `BattleSession.canFollowUpBasic(actor, tgt, basicSk)` (L2288)
-  * `BattleSession.getUnitIdealRange(actor)` (L2301)
-  * `BattleSession.getNearestSupportAlly(actor)` (L2316) — Find nearest alive ally that has a non-self-only heal or shield skill,
-  * `BattleSession.canKillFocusTargetThisTurn(actor, reach, foes)` (L2343) — Check whether actor can kill the squad's primary focus target this tur
-  * `BattleSession.tryCriticalSurvivalRetreat(actor, reach, foes, occ)` (L2379) — Pure survival retreat when HP <= 20% and cannot execute primary focus 
-  * `BattleSession.tryFlankRetreat(actor, foes)` (L2414) — Built-in post-attack retreat driven by squad tempo + personal behavior
-  * `BattleSession.hasAnyAilment(u)` (L2469)
-  * `BattleSession.hasDispellableBuff(u)` (L2473)
-  * `BattleSession.hasAnyStance(u)` (L2477)
-  * `BattleSession.hasPurifiableDebuff(u)` (L2481)
-  * `BattleSession.evaluateGambitRuleCondition(rule, actor, target, foes, allies, sk = null)` (L2485)
-  * `BattleSession.checkGambitCondition(cond, actor, target, foes, allies, sk = null, params = {})` (L2494)
-  * `BattleSession.pickGambitTarget(targetRule, actor, foes, allies, sk = null)` (L2791)
-  * `BattleSession.makeSummonSprite(kind)` (L3016)
-  * `BattleSession.summonCompanion(actor, sk)` (L3029)
-  * `BattleSession.castSelfBuff(actor, sk)` (L3140)
-  * `BattleSession.runUnitAI(actor)` (L3465)
-  * `BattleSession.isEnemyThunderJail(coord, myFaction)` (L4203)
-  * `BattleSession.isInSmokeFor(actor, coord)` (L4210) — True if coord is inside an active smoke zone not owned by actor.
-  * `BattleSession.pickBestTileInRange(actor, target, reach, baseRange, ignoreLoS, returnObj = false)` (L4217)
-  * `BattleSession.findPath(startCoord, endCoord, occ)` (L4398) — Reconstruct shortest walkable hex path for smooth step-by-step walking
-  * `BattleSession.getTileByColRow(col, row)` (L4434)
-  * `BattleSession.shatterIcePrism(prism, shooter, baseMult = 1.15)` (L4441)
-  * `BattleSession.detonateCrystalWall(obj)` (L4484)
-  * `BattleSession.placeGroundZone(actor, kind, centerCoord, radius, baseCycles, power = 1)` (L4501)
-  * `BattleSession.getShieldWallTiles(tank)` (L4524)
-  * `BattleSession.activateShieldWall(actor, targetAlly, skill, aimCoord = null)` (L4556)
-  * `BattleSession.moveUnit(u, newCoord, occ = null, isForced = false)` (L4611)
-  * `BattleSession.castHeal(actor, target, skill)` (L4867)
-  * `BattleSession.executeAttack(actor, target, skill, isAoeSplash = false)` (L5322)
-  * `BattleSession.executeBossChargeRelease(boss, ch)` (L9110)
-  * `BattleSession.applyGroundCollapseFall(victim, dropH, source)` (L9152) — Unified ground-collapse fall damage when a skill violently lowers a ti
-  * `BattleSession.applyKnockback(target, dirIdx, dist, source, reflected = false, kbOpts = {})` (L9163)
-  * `BattleSession.applyRawDamage(target, dmg, label, color, source = null, isLinked = false, isAoe = false)` (L9300)
-  * `BattleSession.getBattleReport()` (L9438)
+  * `BattleSession.stepTurn()` (L1125)
+  * `BattleSession.executeActorTurn(actor)` (L1221)
+  * `BattleSession.finishTurn(actor, spentAp)` (L2161)
+  * `BattleSession.getSweepArcKeys(originCoord, dirIdx, is360 = false)` (L2241) — Compute 3-hex front arc keys (center + left/right 60 deg at distance 1
+  * `BattleSession.getCrescentWaveKeys(originCoord, dirIdx, depth = 2)` (L2256)
+  * `BattleSession.countAoeHits(centerCoord, radius, pool)` (L2271)
+  * `BattleSession.buildBasicAttackSkill(actor)` (L2277)
+  * `BattleSession.isReadyForBattle(u)` (L2295)
+  * `BattleSession.canFollowUpBasic(actor, tgt, basicSk)` (L2301)
+  * `BattleSession.getUnitIdealRange(actor)` (L2314)
+  * `BattleSession.getNearestSupportAlly(actor)` (L2329) — Find nearest alive ally that has a non-self-only heal or shield skill,
+  * `BattleSession.canKillFocusTargetThisTurn(actor, reach, foes)` (L2356) — Check whether actor can kill the squad's primary focus target this tur
+  * `BattleSession.tryCriticalSurvivalRetreat(actor, reach, foes, occ)` (L2392) — Pure survival retreat when HP <= 20% and cannot execute primary focus 
+  * `BattleSession.tryFlankRetreat(actor, foes)` (L2427) — Built-in post-attack retreat driven by squad tempo + personal behavior
+  * `BattleSession.hasAnyAilment(u)` (L2482)
+  * `BattleSession.hasDispellableBuff(u)` (L2486)
+  * `BattleSession.hasAnyStance(u)` (L2490)
+  * `BattleSession.hasPurifiableDebuff(u)` (L2494)
+  * `BattleSession.evaluateGambitRuleCondition(rule, actor, target, foes, allies, sk = null)` (L2498)
+  * `BattleSession.checkGambitCondition(cond, actor, target, foes, allies, sk = null, params = {})` (L2507)
+  * `BattleSession.pickGambitTarget(targetRule, actor, foes, allies, sk = null)` (L2804)
+  * `BattleSession.makeSummonSprite(kind)` (L3029)
+  * `BattleSession.summonCompanion(actor, sk)` (L3042)
+  * `BattleSession.castSelfBuff(actor, sk)` (L3153)
+  * `BattleSession.runUnitAI(actor)` (L3478)
+  * `BattleSession.isEnemyThunderJail(coord, myFaction)` (L4216)
+  * `BattleSession.isInSmokeFor(actor, coord)` (L4223) — True if coord is inside an active smoke zone not owned by actor.
+  * `BattleSession.pickBestTileInRange(actor, target, reach, baseRange, ignoreLoS, returnObj = false)` (L4230)
+  * `BattleSession.findPath(startCoord, endCoord, occ)` (L4411) — Reconstruct shortest walkable hex path for smooth step-by-step walking
+  * `BattleSession.getTileByColRow(col, row)` (L4447)
+  * `BattleSession.shatterIcePrism(prism, shooter, baseMult = 1.15)` (L4454)
+  * `BattleSession.detonateCrystalWall(obj)` (L4497)
+  * `BattleSession.placeGroundZone(actor, kind, centerCoord, radius, baseCycles, power = 1)` (L4514)
+  * `BattleSession.getShieldWallTiles(tank)` (L4537)
+  * `BattleSession.activateShieldWall(actor, targetAlly, skill, aimCoord = null)` (L4569)
+  * `BattleSession.moveUnit(u, newCoord, occ = null, isForced = false)` (L4624)
+  * `BattleSession.castHeal(actor, target, skill)` (L4880)
+  * `BattleSession.executeAttack(actor, target, skill, isAoeSplash = false)` (L5335)
+  * `BattleSession.executeBossChargeRelease(boss, ch)` (L9123)
+  * `BattleSession.applyGroundCollapseFall(victim, dropH, source)` (L9165) — Unified ground-collapse fall damage when a skill violently lowers a ti
+  * `BattleSession.applyKnockback(target, dirIdx, dist, source, reflected = false, kbOpts = {})` (L9176)
+  * `BattleSession.applyRawDamage(target, dmg, label, color, source = null, isLinked = false, isAoe = false)` (L9313)
+  * `BattleSession.getBattleReport()` (L9451)
 
 ## `web/js/vfx_engine.js`（6）
 - `class VfxManager` (L16)

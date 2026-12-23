@@ -2268,6 +2268,7 @@ function makeEnemyFromDb(mid, col, row, idx) {
     maxHp: derived.max_hp,
     curMp: derived.max_mp,
     movePoints: derived.move_points,
+    isMonster: true,
     boss: isBoss,
     elite: isElite,
     sprite: m.sprite,
@@ -2715,10 +2716,10 @@ async function startNodeBattle(node) {
         au.derived.move_points = Math.max(4, (au.derived.move_points || 6) + (snap.movePointsDelta || 0));
       }
       if (wMult < 1.0) {
-        const prevRatio = au.maxHp > 0 ? au.hp / au.maxHp : 1.0;
         au.maxHp = Math.max(50, Math.round((au.maxHp || 300) * wMult));
-        au.hp = Math.max(1, Math.min(au.maxHp, Math.round(au.maxHp * prevRatio)));
       }
+      const hpPctRatio = Math.max(0.01, Math.min(1.0, Number(snap.hpPct ?? 100) / 100));
+      au.hp = Math.max(1, Math.min(au.maxHp, Math.round(au.maxHp * hpPctRatio)));
       au.movePoints = au.derived?.move_points || au.movePoints || 6;
       au.grievous = 0; // Hard L4/L2 firewall
     });
@@ -3386,7 +3387,7 @@ function updateBattleAndAnimations() {
       turnWaitFrames -= speedMult;
       return;
     }
-    const alive = battle.units.filter(u => u.alive);
+    const alive = battle.units.filter(u => u.alive && !u.inStandby);
     if (alive.length > 0) {
       let minTicks = Infinity;
       for (const u of alive) {
@@ -3920,18 +3921,26 @@ function showPostBattleModal(report, matGain, growthSummary = [], winMeta = null
       const avgHpPct = allyUnits.length
         ? Math.round((allyUnits.reduce((s, u) => s + Math.max(0, u.hp) / Math.max(1, u.maxHp), 0) / allyUnits.length) * 100)
         : (isWin ? 75 : 20);
-      const koIds = allyUnits.filter((u) => u.hp <= 0).map((u) => u.id);
+      const koIds = allyUnits.filter((u) => u.hp <= 0 || !u.alive).map((u) => u.id);
+      const memberHpPctMap = Object.fromEntries(
+        allyUnits.map((u) => [
+          u.id,
+          u.alive && u.hp > 0 ? Math.max(1, Math.round((u.hp / Math.max(1, u.maxHp)) * 100)) : 15,
+        ])
+      );
       if (isWin) {
         for (const h of playerSquad) h.merit = Number(h.merit || 0) + (isOwBoss ? 8 : 2);
       } else if (allyUnits.length > 0 && koIds.length >= allyUnits.length) {
         guildHallBridge?.recordDemoProgress?.({ wipe: true });
       }
       saveGameProgress();
-      openTown('🔮 戰棋演武結束，已切回界門水晶球！');
+      stopBattleLoop();
+      showScene('town');
       overworldBridge?.onRealBattleFinished({
         squadId: owCtx.squadId,
         victory: isWin,
         endHpPct: avgHpPct,
+        memberHpPctMap,
         koIds,
         encounterSpec: owCtx.encounterSpec || null,
       });

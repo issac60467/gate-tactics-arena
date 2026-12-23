@@ -1,0 +1,46 @@
+====================================================================
+版本：v0.9.59
+日期：2026-12-23
+對照規格：docs_wiki/books/01_world_and_expedition.md、02_core_stats_and_combat_rules.md、04_tactical_ai_and_monster_rules.md
+====================================================================
+
+【本次更新主題：修復【待命】無限迴圈卡死 ＆ 水晶球跨戰血量繼承 ＋ 魔物禁後撤求援 ＋ 大地圖鄰格追擊進戰 ＆ AGI 四階移動力】
+
+一、變更明細
+1. 修復【待命（Standby）】0 秒無限插隊死鎖 Bug（`web/js/combat_engine.js`、`web/js/app.js`）：
+   - `stepTurn()` 自待命池插隊喚醒或全場死鎖喚醒時，強制標記 `justLeftStandby = true`，杜絕喚醒當輪未放招又以 `0 CTB` 時間流逝二度重入待命池之無限迴圈。
+   - `hasReadyGambit()` 完整對齊 `normalizeGambitRule`、`evaluateGambitRuleCondition`（支援 Gambit 2.0 雙條件 `AND/OR` 與參數）及自身同類態勢／增益已生效防重放檢核；前端 `ctbGlide` 動畫排除 `inStandby` 單位。
+2. 修復水晶球大地圖跨場戰鬥血量被偷補滿問題（`web/js/app.js`、`web/js/overworld_engine.js`、`web/js/overworld_ui.js`）：
+   - 戰場結算點擊「🔮 返回界門水晶球繼續探索」改為僅停止戰鬥迴圈並切回場景，不再誤呼叫會將全名冊回滿 100% HP 之 `openTown()`。
+   - `finishSquadBattle` 與 `startNodeBattle` 新增逐員 `memberHpPctMap` 精準寫回與讀取（後備隊勝場回 `+10% HP`，主力真實繼承殘餘血量百分比並與帳篷紮營／公用休息處回血無縫連動）。
+3. 裂隙魔物全面禁止「殘血後撤求援」（`web/js/app.js`、`web/js/combat_engine.js`）：
+   - `makeEnemyFromDb()` 正式補掛 `isMonster: true`，並於 `combat_engine.js` 強制鎖定魔物 `seekSupportHpPct = 0` 與跳過 `tryCriticalSurvivalRetreat`（「殘血找補師求援」僅保留予我方冒險者與敵方 NPC 公會幽靈隊）。
+4. 大地圖魔物移速分流 ＋ 周圍 1 格 `❗` 追擊進戰（`web/js/overworld_engine.js`、`web/js/overworld_ui.js`）：
+   - 魔物移速按習性分流：潛獵型 `0.90h/格`、巡邏型 `1.05h/格`、領地型 `1.70h/格`（大幅縮短巡邏／潛獵原地發呆時間）。
+   - 當我方小隊進入魔物周圍 `1` 格（潛獵怪對採集／紮營隊為 `2` 格），魔物立即解除駐留並亮起 `❗追擊` 紅光標記，以 `0.75h/格` 朝我方衝刺；一旦追上同格立即中斷挖礦／紮營並直接觸發遭遇戰鬥（拉開 `> 3` 格、跨生態帶或進入公用休息處安全區即脫戰）。
+5. 角色 `AGI` 四階移動力與大地圖平均 `AGI` 行軍加成（`web/js/formulas.js`、`web/js/overworld_engine.js`）：
+   - 15×13 戰場 `move_points` 由舊二段（`6 / 8`）升級為平滑四階梯：`AGI < 30` 為 `6` 點、`30 ~ 54` 為 `7` 點、`55 ~ 84` 為 `8` 點、`AGI >= 85` 為 `9` 點。
+   - 60° 大地圖主力平均 `AGI > 20` 提供最高 `+20%` 行軍移速加成。
+6. 即時同步百科：`wiki:01:sec_01`、`wiki:02:sec_02`、`wiki:04:sec_03`（並重產總百科合併母本）。
+
+二、異動檔案
+- web/js/combat_engine.js
+- web/js/formulas.js
+- web/js/app.js
+- web/js/overworld_engine.js
+- web/js/overworld_ui.js
+- web/js/cloud_sync.js
+- web/index.html
+- tests/test_v0959_standby_chase_agi.mjs
+- docs_wiki/books/01_world_and_expedition.md
+- docs_wiki/books/02_core_stats_and_combat_rules.md
+- docs_wiki/books/04_tactical_ai_and_monster_rules.md
+- upload_box/01_總百科母本_merged_all_books.md
+- 實作確認書.txt
+- UPDATE/0.9.59.txt
+
+三、驗證結果
+- `web/js/*.js` 全數模組 `node --check`：PASS
+- `node tests/test_v0959_standby_chase_agi.mjs`（5/5）：PASS
+- 既有公會／節奏／90 招實戰／Gambit AND-OR 回歸測試：全數 PASS
+- `Zone_00`～`Zone_06` 全 7 分區雜湊驗證鎖定 `[VERIFIED]`：PASS

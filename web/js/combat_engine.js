@@ -1088,7 +1088,8 @@ export class BattleSession {
       levitate: this.hasAffix(actor, 'aff_levitate_boots'),
       acrobat: this.hasAffix(actor, 'aff_acrobat_boots'),
     });
-    for (const rule of (actor.gambits || [])) {
+    for (const rawRule of (actor.gambits || [])) {
+      const rule = normalizeGambitRule(rawRule);
       if (!rule.enabled) continue;
       const rawSk = (actor.skills || []).find(s => s.id === rule.skillId);
       if (!rawSk) continue;
@@ -1099,8 +1100,18 @@ export class BattleSession {
       if (!this.canAffordAp(actor, needAp, sk) || actor.cds[sk.id] > 0) continue;
       const tgt = this.pickGambitTarget(rule.target, actor, foes, allies, sk);
       if (!tgt) continue;
-      if (resTarget === 0 && !this.checkGambitCondition(rule.condition, actor, tgt, foes, allies, sk)) continue;
+      if (resTarget === 0) {
+        if (!this.evaluateGambitRuleCondition(rule, actor, tgt, foes, allies, sk)) continue;
+      } else if (rule.condLogic === 'and' && rule.condition2) {
+        const tgt2 = rule.target2 ? (this.pickGambitTarget(rule.target2, actor, foes, allies, sk) || tgt) : tgt;
+        if (!this.checkGambitCondition(rule.condition2, actor, tgt2, foes, allies, sk, rule.params2 || {})) continue;
+      }
       if (sk.self_only) {
+        if (sk.id === 'sk_400_guard' && actor.stance === 'guard') continue;
+        if (sk.stance && actor.stance === sk.stance) continue;
+        if (sk.flame_blade && actor.flameBladeTurns > 0) continue;
+        if (sk.stealth_turns && actor.stealth > 0) continue;
+        if (sk.aim_range_bonus && actor.aimBonusRange > 0) continue;
         if (sk.summon_kind && this.units.some(u => u.alive && u.isSummon && u.ownerId === actor.id && u.summonKind === sk.summon_kind)) continue;
         return true;
       }
@@ -1138,6 +1149,7 @@ export class BattleSession {
       if (readyStandby.length > 0) {
         const chosen = readyStandby[0];
         chosen.inStandby = false;
+        chosen.justLeftStandby = true;
         this.standbyPool = this.standbyPool.filter(id => id !== chosen.id);
         this.addPopup(chosen, '⚡待命插隊!', '#91d5ff');
         return this.executeActorTurn(chosen);
@@ -1148,6 +1160,7 @@ export class BattleSession {
       if (aliveAll.length > 0 && aliveAll.every(u => u.inStandby)) {
         const fastest = [...aliveAll].sort((a, b) => this.effectiveSpeed(b) - this.effectiveSpeed(a))[0];
         fastest.inStandby = false;
+        fastest.justLeftStandby = true;
         fastest.ctb = CTB_TRACK;
         this.standbyPool = this.standbyPool.filter(id => id !== fastest.id);
       }
@@ -4110,7 +4123,7 @@ export class BattleSession {
 
       const isRangedMode = actor.behaviorMode === 'snipe' || actor.behaviorMode === 'kite' || actor.behaviorMode === 'support';
       const idealRangedD = isRangedMode ? this.getUnitIdealRange(actor) : 5;
-      const seekPct = Number(actor.seekSupportHpPct ?? 0);
+      const seekPct = actor.isMonster ? 0 : Number(actor.seekSupportHpPct ?? 0);
       const wantSup = seekPct > 0 && (actor.hp / Math.max(1, actor.maxHp) <= seekPct / 100) ? this.getNearestSupportAlly(actor) : null;
       let bestTile = actor.coord;
       let bestScore = -1e9;
@@ -4236,7 +4249,7 @@ export class BattleSession {
     const backAlly = allies.length > 0
       ? [...allies].sort((a, b) => (a.maxHp || 0) - (b.maxHp || 0))[0]
       : null;
-    const seekPct = Number(actor.seekSupportHpPct ?? 0);
+    const seekPct = actor.isMonster ? 0 : Number(actor.seekSupportHpPct ?? 0);
     const wantSup = seekPct > 0 && (actor.hp / Math.max(1, actor.maxHp) <= seekPct / 100) ? this.getNearestSupportAlly(actor) : null;
     const rangedAllies = (baseRange === 1 && flags.los_courtesy_and_cover)
       ? this.units.filter(a => a.alive && a.faction === actor.faction && a.id !== actor.id && (a.behaviorMode === 'snipe' || a.behaviorMode === 'kite'))

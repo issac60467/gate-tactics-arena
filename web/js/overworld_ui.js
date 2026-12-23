@@ -522,7 +522,13 @@ function renderCanvases() {
     const { x, y, size } = hexToPixel(hexCanvas, mon.q, mon.r);
     const mKey = mon.frenzied ? 'monster_frenzied' : 'monster_normal';
     const mSz = Math.max(16, Math.round(size * (mon.frenzied ? 1.48 : 1.25)));
+    if (mon.chasingSquadId) {
+      drawWarmLightGlow(ctx, x, y, size * 1.15, 'rgba(239,68,68,0.52)', pulsePhase * 3);
+    }
     pixelAtlas.drawSprite(ctx, mKey, x, y, mSz, { pulsePhase });
+    if (mon.chasingSquadId && size >= 18) {
+      drawTinyPillLabel(ctx, '❗追擊', x, y - size * 0.68, 'rgba(153,27,27,0.92)', '#fef2f2');
+    }
     if (mon.state === 'in_battle') {
       drawWarmLightGlow(ctx, x, y, size * 1.2, 'rgba(255,159,28,0.55)', pulsePhase * 2);
     }
@@ -1415,7 +1421,7 @@ export async function initOverworldBridge(bridgeCallbacks) {
   return {
     isExpeditionDispatched: () => Boolean(expeditionDispatched && world && world.squads[0]?.state !== 'returned'),
     exportOverworldSnapshot,
-    onRealBattleFinished({ squadId, victory, endHpPct, koIds, encounterSpec = null }) {
+    onRealBattleFinished({ squadId, victory, endHpPct, memberHpPctMap = null, koIds, encounterSpec = null }) {
       if (!world) return;
       const sq = world.squads.find((s) => s.id === squadId) || getFocusedSquad();
       const bandId = encounterSpec?.bandId || 'F1';
@@ -1441,7 +1447,13 @@ export async function initOverworldBridge(bridgeCallbacks) {
       finishSquadBattle(
         world,
         sq,
-        { victory, endHpPct, koIds, crystalReward: victory ? { tier: rewardTier, qty: rewardQty } : null },
+        {
+          victory,
+          endHpPct,
+          memberHpPctMap,
+          koIds,
+          crystalReward: victory ? { tier: rewardTier, qty: rewardQty } : null,
+        },
         owConfig
       );
       setOverworldSpeed(1);

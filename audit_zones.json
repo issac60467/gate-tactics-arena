@@ -13,11 +13,11 @@
       "status": "VERIFIED",
       "hashes": {
         "docs_wiki/books/00_system_overview.md": "54c647b2152626ca",
-        "docs_wiki/books/02_core_stats_and_combat_rules.md": "747b66a7fc7d2b7b",
+        "docs_wiki/books/02_core_stats_and_combat_rules.md": "3d5ca1763d64bc46",
         "engine/schemas.py": "ef12e9bb3e393681",
         "engine/constants.py": "2828561d3f83385f"
       },
-      "verified_at": "2026-12-23T19:58:05"
+      "verified_at": "2026-12-23T22:54:17"
     },
     "Zone_01": {
       "name": "L1 空間數學層（Hex、彈道、視線、尋路）",
@@ -35,7 +35,7 @@
         "engine/hex_math.py": "47f2572a25fb1436",
         "engine/los_pathing.py": "130feb75140ccebc"
       },
-      "verified_at": "2026-12-23T17:53:13"
+      "verified_at": "2026-12-23T22:54:18"
     },
     "Zone_02": {
       "name": "L2 數值公式、鍛造與合法性層",
@@ -51,12 +51,12 @@
       ],
       "status": "VERIFIED",
       "hashes": {
-        "web/js/formulas.js": "4cbef913b433144c",
+        "web/js/formulas.js": "ef6f67d36332f2ae",
         "web/js/forge_engine.js": "ea3cd10df0261a8d",
         "web/js/player_legality.js": "685d76ab5c37d211",
         "docs_wiki/books/03_gear_forging_and_affixes.md": "ae67b90a912ae396"
       },
-      "verified_at": "2026-12-23T17:53:13"
+      "verified_at": "2026-12-23T22:54:18"
     },
     "Zone_03": {
       "name": "L2/L3 技能天賦與 90 招資料層",
@@ -79,7 +79,7 @@
         "docs_wiki/books/06_dual_stat_skills.md": "7938fbb123071a43",
         "docs_wiki/books/07_personalities_mods_and_keystones.md": "146c3f51cc05af1b"
       },
-      "verified_at": "2026-12-23T17:53:13"
+      "verified_at": "2026-12-23T22:54:18"
     },
     "Zone_04": {
       "name": "L2/L3 戰鬥引擎與 AI 戰術層",
@@ -98,13 +98,13 @@
       ],
       "status": "VERIFIED",
       "hashes": {
-        "web/js/combat_engine.js": "f3145a21171d6a35",
+        "web/js/combat_engine.js": "9fc08bf60df55c89",
         "web/js/combat_pools.js": "fc53a91fdeef4ed0",
         "web/js/combat_ai_eval.js": "bd9485a8132d20ee",
         "web/js/dispatch_engine.js": "52723e41afb6d675",
-        "docs_wiki/books/04_tactical_ai_and_monster_rules.md": "429b0784c1dad1b3"
+        "docs_wiki/books/04_tactical_ai_and_monster_rules.md": "f44effdf7f26244a"
       },
-      "verified_at": "2026-12-23T17:53:14"
+      "verified_at": "2026-12-23T22:54:19"
     },
     "Zone_05": {
       "name": "L3 魔物、探索事件與幽靈隊資料層",
@@ -128,7 +128,7 @@
         "docs_wiki/books/08_area1_dark_forest_bestiary.md": "392174cce0a2087a",
         "docs_wiki/books/09_exploration_events.md": "11ed03dbd478e99f"
       },
-      "verified_at": "2026-12-23T17:53:14"
+      "verified_at": "2026-12-23T22:54:19"
     },
     "Zone_06": {
       "name": "L4 前端表現層、VFX 與主殼層",
@@ -157,7 +157,7 @@
       ],
       "status": "VERIFIED",
       "hashes": {
-        "web/js/app.js": "017fafacab86e936",
+        "web/js/app.js": "1597bfeb9b6dfa41",
         "web/js/guild_sim_engine.js": "55db43fa516337d0",
         "web/js/guild_hall_ui.js": "d23acfbd4c3cbed1",
         "web/js/hero_loadout_ui.js": "09b3f2b263303d8c",
@@ -165,15 +165,15 @@
         "web/js/dummy_sandbox_ui.js": "c169cb6f1253b31f",
         "web/js/crystal_wallet_ui.js": "817e27c1040a36d0",
         "web/js/codex_ui.js": "b9c73d3ae9bcaf10",
-        "web/js/cloud_sync.js": "79d5b4cdddeaa83b",
-        "web/js/overworld_ui.js": "338296b155d0adea",
+        "web/js/cloud_sync.js": "118452f02d51ae33",
+        "web/js/overworld_ui.js": "58ba65b9e4b16122",
         "web/js/pixel_renderer.js": "8b5088f070871ef4",
         "web/js/vfx_engine.js": "1af157fdbeaa10b7",
         "web/js/skill_vfx_map.js": "a94aef1fb2231e26",
         "web/js/paperdoll.js": "db97564a5175c69a",
-        "web/index.html": "af79df2f969a8143"
+        "web/index.html": "109adb0095909215"
       },
-      "verified_at": "2026-12-23T22:15:37"
+      "verified_at": "2026-12-23T22:54:19"
     }
   }
 }

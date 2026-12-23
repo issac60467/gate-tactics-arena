@@ -1189,18 +1189,18 @@
       "kind": "md_section",
       "file": "docs_wiki/books/02_core_stats_and_combat_rules.md",
       "start_line": 15,
-      "end_line": 60,
+      "end_line": 61,
       "heading": "六大基礎素質與戰鬥衍生公式",
-      "title": "六大基礎素質與戰鬥衍生公式 (L15-L60)"
+      "title": "六大基礎素質與戰鬥衍生公式 (L15-L61)"
     },
     "wiki:02:sec_03": {
       "id": "wiki:02:sec_03",
       "kind": "md_section",
       "file": "docs_wiki/books/02_core_stats_and_combat_rules.md",
-      "start_line": 61,
-      "end_line": 349,
+      "start_line": 62,
+      "end_line": 350,
       "heading": "通用基礎指令與狀態位移規則",
-      "title": "通用基礎指令與狀態位移規則 (L61-L349)"
+      "title": "通用基礎指令與狀態位移規則 (L62-L350)"
     },
     "wiki:03:sec_00": {
       "id": "wiki:03:sec_00",
@@ -1252,18 +1252,18 @@
       "kind": "md_section",
       "file": "docs_wiki/books/04_tactical_ai_and_monster_rules.md",
       "start_line": 199,
-      "end_line": 277,
+      "end_line": 278,
       "heading": "魔物系統總則與 24 條通用異變庫",
-      "title": "魔物系統總則與 24 條通用異變庫 (L199-L277)"
+      "title": "魔物系統總則與 24 條通用異變庫 (L199-L278)"
     },
     "wiki:04:sec_04": {
       "id": "wiki:04:sec_04",
       "kind": "md_section",
       "file": "docs_wiki/books/04_tactical_ai_and_monster_rules.md",
-      "start_line": 278,
-      "end_line": 280,
+      "start_line": 279,
+      "end_line": 281,
       "heading": "探索事件系統索引",
-      "title": "探索事件系統索引 (L278-L280)"
+      "title": "探索事件系統索引 (L279-L281)"
     },
     "wiki:05:sec_00": {
       "id": "wiki:05:sec_00",

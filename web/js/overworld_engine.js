@@ -1335,12 +1335,21 @@ export function finishSquadBattle(world, squad, battleResult, config) {
   squad.state = 'moving';
   squad.actionLabel = '';
 
-  // Apply per-battle trauma + stamina cost to every member
+  // Apply per-battle HP% persistence, trauma + stamina cost to every member
   for (const m of squad.members) {
+    if (m.role === 'reserve') {
+      if (battleResult.victory) {
+        m.hpPct = clamp(Math.round((m.hpPct ?? 100) + 10), 1, 100);
+      }
+    } else if (battleResult.memberHpPctMap && typeof battleResult.memberHpPctMap[m.id] === 'number') {
+      m.hpPct = clamp(Math.round(battleResult.memberHpPctMap[m.id]), 1, 100);
+    } else if (typeof battleResult.endHpPct === 'number') {
+      m.hpPct = clamp(Math.round(battleResult.endHpPct), 1, 100);
+    }
     applyPostBattleOverworldTrauma(
       m,
       {
-        endHpPct: battleResult.endHpPct ?? 75,
+        endHpPct: m.hpPct ?? battleResult.endHpPct ?? 75,
         ko: Boolean(battleResult.koIds?.includes(m.id)),
         wipe: Boolean(battleResult.wipe),
       },
@@ -1798,7 +1807,15 @@ export function stepOverworldHours(world, deltaHours, config) {
     }
   }
 
-  // 1. Living Monsters tick (moving / staying / in_battle)
+  // 1. Living Monsters tick (behavior-differentiated speed + 1-hex aggro chase -> battle!)
+  const isSafeLandmarkForMonster = (q, r) => {
+    const t = world.tiles.get(hexKey(q, r));
+    return !t || t.landmark === 'public_rest' || t.landmark === 'gate_entrance';
+  };
+  const activeFieldSquads = (world.squads || []).filter(
+    (s) => s.state !== 'in_battle' && s.state !== 'returned' && !isSafeLandmarkForMonster(s.q, s.r)
+  );
+
   for (const mon of world.monsters) {
     if (!mon.alive) {
       mon.respawnHours -= deltaHours;
@@ -1806,34 +1823,142 @@ export function stepOverworldHours(world, deltaHours, config) {
         mon.alive = true;
         mon.hpPct = 100;
         mon.state = 'moving';
+        mon.chasingSquadId = null;
       }
       continue;
     }
     if (mon.state === 'in_battle') continue;
 
+    // 1-Hex Aggro Detection & 3-Hex Leash Disengage
+    let chaseTarget = mon.chasingSquadId
+      ? activeFieldSquads.find((s) => s.id === mon.chasingSquadId)
+      : null;
+    if (
+      chaseTarget &&
+      (world.tiles.get(hexKey(chaseTarget.q, chaseTarget.r))?.bandId !== mon.bandId ||
+        hexDistance(mon, chaseTarget) > 3)
+    ) {
+      chaseTarget = null;
+      mon.chasingSquadId = null;
+    }
+    if (!chaseTarget) {
+      const aggroRadius = mon.behavior === 'stalker' ? 2 : 1;
+      const nearby = activeFieldSquads
+        .filter((s) => {
+          const st = world.tiles.get(hexKey(s.q, s.r));
+          if (!st || st.bandId !== mon.bandId) return false;
+          const d = hexDistance(mon, s);
+          if (d <= 1) return true;
+          return aggroRadius >= 2 && d <= 2 && (s.state === 'gathering' || s.state === 'camping');
+        })
+        .sort((a, b) => hexDistance(mon, a) - hexDistance(mon, b))[0];
+      if (nearby) {
+        chaseTarget = nearby;
+        mon.chasingSquadId = nearby.id;
+        mon.state = 'moving';
+        mon.stateTimer = 4;
+      }
+    }
+
+    const stepHours = chaseTarget
+      ? 0.75
+      : mon.behavior === 'stalker'
+      ? 0.90
+      : mon.behavior === 'patrol'
+      ? 1.05
+      : 1.70;
+
     mon.stateTimer -= deltaHours;
-    if (mon.state === 'staying') {
+    if (!chaseTarget && mon.state === 'staying') {
       if (mon.stateTimer <= 0) {
         mon.state = 'moving';
-        mon.stateTimer = 3 + Math.floor(rng() * 5);
+        mon.stateTimer = mon.behavior === 'patrol' ? 6 + Math.floor(rng() * 4) : 3 + Math.floor(rng() * 4);
       }
     } else if (mon.state === 'moving') {
-      mon.moveProgress += deltaHours / 2.2;
+      mon.moveProgress += deltaHours / stepHours;
       if (mon.moveProgress >= 1) {
         mon.moveProgress -= 1;
         const nbs = getNeighborsInSector(mon.q, mon.r, rMax, world.tiles).filter(
-          (nb) => world.tiles.get(hexKey(nb.q, nb.r))?.bandId === mon.bandId
+          (nb) =>
+            world.tiles.get(hexKey(nb.q, nb.r))?.bandId === mon.bandId &&
+            !isSafeLandmarkForMonster(nb.q, nb.r)
         );
         if (nbs.length > 0) {
-          const pick = nbs[Math.floor(rng() * nbs.length)];
-          mon.q = pick.q;
-          mon.r = pick.r;
-          mon.s = pick.s;
+          let pick;
+          if (chaseTarget) {
+            if (mon.q === chaseTarget.q && mon.r === chaseTarget.r) {
+              pick = { q: mon.q, r: mon.r, s: mon.s };
+            } else {
+              const sorted = [...nbs].sort(
+                (a, b) => hexDistance(a, chaseTarget) - hexDistance(b, chaseTarget)
+              );
+              const bestD = hexDistance(sorted[0], chaseTarget);
+              const bestPool = sorted.filter((x) => hexDistance(x, chaseTarget) === bestD);
+              pick = bestPool[Math.floor(rng() * bestPool.length)];
+            }
+          } else {
+            pick = nbs[Math.floor(rng() * nbs.length)];
+          }
+          mon.q = pick.q || 0;
+          mon.r = pick.r || 0;
+          mon.s = pick.s || 0;
+
+          // If chasing/roaming monster stepped directly onto an active squad -> trigger battle immediately!
+          const caughtSq = activeFieldSquads.find((s) => s.q === mon.q && s.r === mon.r);
+          if (caughtSq) {
+            mon.chasingSquadId = null;
+            if (caughtSq.state === 'gathering' || caughtSq.state === 'camping') {
+              caughtSq.miniMap = null;
+              caughtSq.state = 'moving';
+            }
+            if (
+              world.enableInteractiveMonsterDecision &&
+              !world.autoHandleAllAlerts &&
+              caughtSq.id === world.focusedSquadId &&
+              !world.pendingDecision
+            ) {
+              const opts = mon.frenzied
+                ? [
+                    { id: 'fight_monster_tactical', label: '⚔️ 迎戰【狂化魔物群】（15×13 戰棋｜1.5× 豐厚結晶）' },
+                    { id: 'burn_beacon', label: '🌀 緊急燒毀傳送信標撤離' },
+                  ]
+                : [
+                    { id: 'fight_monster_tactical', label: '⚔️ 迎戰追擊魔物（進入 15×13 戰棋實戰）' },
+                    { id: 'quick_skim_monster', label: '⚡ 大地圖戰術速決（耗時 1.5h）' },
+                  ];
+              const mode = raiseSquadAlertOrDecision(
+                world,
+                {
+                  type: 'monster_encounter',
+                  squadId: caughtSq.id,
+                  monster: mon,
+                  title: `❗ 遭魔物追上突襲：${mon.name}`,
+                  body: '附近警戒的裂隙魔物群已追上我方小隊並發起突襲，即將展開戰鬥！',
+                  options: opts,
+                },
+                true
+              );
+              world.logs.unshift(`[遭怪追上] ${mon.name} 追上了 ${caughtSq.name}，觸發遭遇戰！`);
+              if (mode === 'modal') return world;
+            } else {
+              caughtSq.state = 'in_battle';
+              caughtSq.actionRemainingHours = config.time.battle_duration_hours;
+              caughtSq.actionLabel = `遭 ${mon.name} 追上・緊急迎戰`;
+              mon.alive = false;
+              mon.respawnHours = config.map.monster_respawn_hours;
+              world.logs.unshift(`[遇襲打斷] ${caughtSq.name} 被 ${mon.name} 追上，直接進入戰鬥！`);
+            }
+          }
         }
       }
-      if (mon.stateTimer <= 0) {
+      if (!chaseTarget && mon.stateTimer <= 0) {
         mon.state = 'staying';
-        mon.stateTimer = 2 + Math.floor(rng() * 4);
+        mon.stateTimer =
+          mon.behavior === 'patrol'
+            ? 0.5 + rng() * 1.0
+            : mon.behavior === 'stalker'
+            ? 1.0 + Math.floor(rng() * 2)
+            : 2 + Math.floor(rng() * 3);
       }
     }
   }
@@ -2015,8 +2140,40 @@ export function stepOverworldHours(world, deltaHours, config) {
           (m) => m.alive && m.state !== 'in_battle' && m.q === sq.q && m.r === sq.r
         );
         if (intrudingMon) {
-          sq.state = 'in_battle';
+          intrudingMon.chasingSquadId = null;
           sq.miniMap = null;
+          if (
+            world.enableInteractiveMonsterDecision &&
+            !world.autoHandleAllAlerts &&
+            sq.id === world.focusedSquadId &&
+            !world.pendingDecision
+          ) {
+            sq.state = 'moving';
+            const opts = intrudingMon.frenzied
+              ? [
+                  { id: 'fight_monster_tactical', label: '⚔️ 迎戰【狂化魔物群】（15×13 戰棋｜1.5× 豐厚結晶）' },
+                  { id: 'burn_beacon', label: '🌀 緊急燒毀傳送信標撤離' },
+                ]
+              : [
+                  { id: 'fight_monster_tactical', label: '⚔️ 迎戰突襲魔物（進入 15×13 戰棋實戰）' },
+                  { id: 'quick_skim_monster', label: '⚡ 大地圖戰術速決（耗時 1.5h）' },
+                ];
+            const mode = raiseSquadAlertOrDecision(
+              world,
+              {
+                type: 'monster_encounter',
+                squadId: sq.id,
+                monster: intrudingMon,
+                title: `❗ 作業遇襲：${intrudingMon.name} 撲入營地！`,
+                body: `${sq.name} 正在現場作業時遭外部魔物群追上闖入，立即中斷作業迎戰！`,
+                options: opts,
+              },
+              true
+            );
+            world.logs.unshift(`[遇襲打斷] ${sq.name} 正在現場作業時被 ${intrudingMon.name} 撞上，直接進入戰鬥！`);
+            if (mode === 'modal') return world;
+          }
+          sq.state = 'in_battle';
           sq.actionRemainingHours = config.time.battle_duration_hours;
           sq.actionLabel = '遭巡邏魔物撞見・緊急迎戰';
           intrudingMon.alive = false;
@@ -2122,9 +2279,14 @@ export function stepOverworldHours(world, deltaHours, config) {
       continue;
     }
 
-    // Moving on Overworld Hex Sector
+    // Moving on Overworld Hex Sector (frontline average AGI grants up to +20% march speed)
     const enc = calcSquadEncumbrance(sq, config);
-    const hoursPerHex = config.time.base_hours_per_hex / enc.tier.overworld_speed_mult;
+    const mainsForAgi = (sq.members || []).filter((m) => m.role !== 'reserve');
+    const avgAgi = mainsForAgi.length > 0
+      ? mainsForAgi.reduce((s, m) => s + Number(m.effStats?.AGI ?? m.baseStats?.AGI ?? 20), 0) / mainsForAgi.length
+      : 20;
+    const agiMarchMult = 1 + clamp((avgAgi - 20) * 0.003, 0, 0.20);
+    const hoursPerHex = config.time.base_hours_per_hex / (enc.tier.overworld_speed_mult * agiMarchMult);
     sq.moveProgress += deltaHours / hoursPerHex;
 
     if (sq.moveProgress >= 1) {

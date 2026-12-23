@@ -7,7 +7,7 @@ const SUPABASE_REST_URL = 'https://tyrjnggvyeerzgoupgrn.supabase.co/rest/v1';
 const SUPABASE_ANON_KEY = 'sb_publishable_TO_Ss_-y2mT2GenjGxLXSw_-FGzS7T2';
 const CLIENT_ID_KEY = 'gta_anon_client_id_v1';
 const MY_GHOST_SIGS_KEY = 'gta_my_uploaded_ghost_sigs_v1';
-export const CLOUD_GAME_VERSION = 'v0.9.58';
+export const CLOUD_GAME_VERSION = 'v0.9.59';
 export const CLOUD_SCHEMA_VER = 4;
 
 const STAT_KEYS = ['STR', 'AGI', 'CON', 'PER', 'MAG', 'CHA'];

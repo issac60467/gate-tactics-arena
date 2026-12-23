@@ -1996,7 +1996,7 @@ export function computeCombatStats(s) {
   const mag_pen_pct = 0;
   const heal_sustain_pct = 0;
   const leadership_ally_dmg_pct = Number(Math.min(44.1, ech * 0.42).toFixed(1));
-  const move_points = s.AGI >= 30 ? 8 : 6;
+  const move_points = s.AGI >= 85 ? 9 : (s.AGI >= 55 ? 8 : (s.AGI >= 30 ? 7 : 6));
 
   return {
     phys_atk, mag_atk, phys_def, mag_def, max_hp, max_poise, ctb_speed,
