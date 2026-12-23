@@ -1,0 +1,33 @@
+====================================================================
+版本更新紀錄：v0.9.47
+日期：2026-12-23
+對照規格：docs_wiki/books/01_world_and_expedition.md（第 1 區《幽暗森林》有機方形大區與 F1 約 150 格）
+稽核分區：Zone_06（大地圖升級有機方形大區 × F1 約 150 格 × 古樹關隘與林間古道）
+====================================================================
+
+【一、本次變更明細】
+1. 第 1 區《幽暗森林》升級為【有機邊緣方形六角大區】（取代死板 60° 尖角三角形）：
+   - `26×24` 六角方陣經外緣天然林線鋸齒裁切後約 `600` 格，左下角 `(0,0)` 為界門入口、往右上角層層推進至 F4 區王巢穴。
+   - **F1《密林外圍》擴充至約 `150` 格**（`d = 1..14`，14 座礦脈、10 支魔物群、北翼／東翼雙異變前哨、中段 F1 公用休息處）。
+   - 於 `d = 14` 築起 **天然古樹岩壁關隘**，僅留中央主關口由 **👑 F1 守門層主** 鎮守通往 **F2《密林入侵帶》（`d = 15..21`）**。
+2. 林間古道與宏觀方位導引（`overworld_engine.js` × `overworld_ui.js`）：
+   - 自動由 BFS 鋪設蜿蜒 **林間古道** 連接「界門入口 ➔ F1 休息處 ➔ F1 層主關口與北／東翼異變前哨」。
+   - 地圖上疊加清晰層區浮標（`🌿 F1 密林外圍`、`🔒 F2 密林入侵帶`、`🌫️ F3–F4 瘴氣封鎖區`），迷霧中亦隱約顯示 `👑 F1關口➔F2` 與 `⚠️ 異變前哨` 方位微光。
+   - 同步升級 `demo_milestone_config.json` 邊界參數（F1 `d<=14`、F2 `d<=21`、F3 瘴氣 `d>=22`）與 `overworldSnap` 至 `v: 2`。
+
+【二、異動檔案清單】
+- web/data/overworld_config.json
+- web/data/demo_milestone_config.json
+- web/js/overworld_engine.js
+- web/js/overworld_ui.js
+- web/index.html（升版 app.js?v=0947）
+- docs_wiki/books/01_world_and_expedition.md（經 librarian.py 同步）
+- 實作確認書.txt
+- UPDATE/0.9.47.txt
+
+【三、0-Token 驗證結果】
+- `verifySectorConnectivity`：100% CONNECTED
+- `node tests/test_p1_pacing_retire_inherit_dorm.mjs`：5/5 PASS
+- `node tests/test_batch_e_guild_hall_wiring.mjs`：5/5 PASS
+- `python tools/audit_tracker.py --verify Zone_00` & `Zone_06`：VERIFIED
+====================================================================

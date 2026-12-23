@@ -1,0 +1,490 @@
+{
+  "version": "1.0",
+  "scope": "L4_guild_operations_only",
+  "never_pollute_l2_or_gambit": true,
+  "startup_state": {
+    "initial_gate_materials": 120,
+    "initial_potions": [
+      { "id": "potion_heal", "tier": 1, "qty": 3 },
+      { "id": "potion_injury_painkiller", "tier": 1, "qty": 1 }
+    ],
+    "gear_warehouse_cap": 200,
+    "initial_free_recruit_tickets": 0,
+    "healthy_return_full_hp": true,
+    "founder_staff": [
+      {
+        "id": "founder_butler",
+        "name": "老管家・阿福",
+        "grade": "E",
+        "founder_staff": true,
+        "occupies_bed": false,
+        "exclude_from_recruit_pool": true,
+        "signing_fee": 0,
+        "fixed_weekly_salary_mat": 2,
+        "total_potential_cap": 160,
+        "default_role": "pr",
+        "baseStats": { "STR": 14, "AGI": 18, "CON": 20, "PER": 40, "MAG": 18, "CHA": 50 },
+        "pr_prof": 5
+      },
+      {
+        "id": "founder_medic",
+        "name": "老醫婆・梅姨",
+        "grade": "E",
+        "founder_staff": true,
+        "occupies_bed": false,
+        "exclude_from_recruit_pool": true,
+        "signing_fee": 0,
+        "fixed_weekly_salary_mat": 2,
+        "total_potential_cap": 160,
+        "default_role": "infirmary",
+        "baseStats": { "STR": 12, "AGI": 16, "CON": 42, "PER": 22, "MAG": 24, "CHA": 44 },
+        "medic_prof": 5
+      }
+    ]
+  },
+  "economy": {
+    "currency": "gate_crystal",
+    "payday_cycle_days": 30,
+    "monthly_salary_mult": 3.5,
+    "payday_warning_days_before": 5,
+    "salary_formula": {
+      "base_coeff": 3.0,
+      "exp_base": 1.0265,
+      "cap_offset": 200,
+      "min_weekly_mat": 2,
+      "signing_fee_salary_mult": 1.0,
+      "trait_color_mod": { "gold": 0.25, "purple": 0.12, "blue": 0.05, "white": 0.0, "red": -0.15 }
+    },
+    "expedition_run_mat_by_zone": { "1": 100, "2": 250, "3": 600, "4": 1350, "5": 2800, "6": 5500, "7": 10000 },
+    "expedition_modifiers": {
+      "subfloor_step_bonus": 0.15,
+      "node_weights": [0.12, 0.12, 0.12, 0.26, 0.38],
+      "monster_threat_reward": {
+        "native_units_only": true,
+        "min_mult": 0.85,
+        "max_mult": 2.20,
+        "stat_roll_weight": 1.0,
+        "mutation_bonus": { "normal": 0.0, "universal_mutation": 0.20, "species_mutation": 0.35 },
+        "trait_bonus": { "standard": 0.0, "chosen_one": 0.30 },
+        "frenzied_bonus": 0.50,
+        "frenzied_stat_mult": 1.20
+      }
+    },
+    "evac_and_wipe": {
+      "safe_retreat_keep_ratio": 1.0,
+      "safe_retreat_belligerent_strain": 4,
+      "wipe_keep_ratio": 0.0,
+      "wipe_rescue_fee_ratio_f2_plus": 0.35,
+      "wipe_rescue_fee_f1": 0,
+      "wipe_starter_strain": 15,
+      "wipe_bench_strain": 5,
+      "allow_negative_materials_on_fee": true
+    },
+    "guild_ranks": [
+      { "rank": 1, "title": "見習", "weekly_upkeep_mat": 0,    "never_demote": true,  "promote_points": 100 },
+      { "rank": 2, "title": "銅",   "weekly_upkeep_mat": 60,   "never_demote": false, "promote_points": 100 },
+      { "rank": 3, "title": "鐵",   "weekly_upkeep_mat": 150,  "never_demote": false, "promote_points": 100 },
+      { "rank": 4, "title": "銀",   "weekly_upkeep_mat": 350,  "never_demote": false, "promote_points": 100 },
+      { "rank": 5, "title": "金",   "weekly_upkeep_mat": 750,  "never_demote": false, "promote_points": 100 },
+      { "rank": 6, "title": "秘銀", "weekly_upkeep_mat": 1500, "never_demote": false, "promote_points": 100 },
+      { "rank": 7, "title": "傳說", "weekly_upkeep_mat": 2800, "never_demote": false, "promote_points": 100 }
+    ],
+    "rank_point_deltas": {
+      "floor_boss_clear": 20,
+      "special_commission_clear": 20,
+      "expedition_wipe": -10,
+      "special_commission_fail": -20,
+      "unpaid_upkeep": -25
+    },
+    "commission_daily_mat_by_rank": { "1": 10, "2": 22, "3": 45, "4": 85, "5": 150, "6": 260, "7": 420 },
+    "commission_duration_mult": { "1": 1.0, "2": 2.15, "3": 3.4 },
+    "pr_refresh_base": 20,
+    "pr_refresh_per_rank": 15,
+    "rank1_max_recruit_grade": "A",
+    "first_cycle_upkeep_discount": 0.50,
+    "party_cost_by_rank": { "1": 40, "2": 85, "3": 160, "4": 300, "5": 520, "6": 900, "7": 1450 },
+    "party_pricing_by_rank": {
+      "1": { "base_fee": 10, "per_head": 4 },
+      "2": { "base_fee": 20, "per_head": 8 },
+      "3": { "base_fee": 40, "per_head": 15 },
+      "4": { "base_fee": 75, "per_head": 28 },
+      "5": { "base_fee": 120, "per_head": 50 },
+      "6": { "base_fee": 220, "per_head": 85 },
+      "7": { "base_fee": 330, "per_head": 140 }
+    },
+    "party_min_attendees": 2,
+    "party_cooldown_days": 12,
+    "severance_formula": {
+      "base_salary_mult": 1.0,
+      "max_salary_mult": 4.0,
+      "merit_flat": 1.0,
+      "merit_salary_ratio": 0.03,
+      "unpaid_fire_strain_all": 12,
+      "unpaid_fire_strain_close": 25
+    },
+    "debt_warning": {
+      "trigger_mat_lt": 0,
+      "bankruptcy_gameover_days": 10,
+      "protected_cap_lt": 230,
+      "daily_strain": 3,
+      "consecutive_payday_strain": 15,
+      "resolve_strain_relief": -10
+    }
+  },
+  "growth": {
+    "xp_per_free_stat": 100,
+    "floor_linear_decay_span": 20,
+    "expedition_node_xp": {
+      "normal_1_to_3": 28,
+      "npc_guild_fight": 45,
+      "elite": 60,
+      "boss": 90,
+      "threat_xp_weight": 0.5,
+      "threat_xp_max_mult": 1.5,
+      "wipe_xp_keep_ratio": 0
+    },
+    "commission_growth": {
+      "rank_tiers": {
+        "1": { "req_stat_sum": 150, "base_daily_xp": 20 },
+        "2": { "req_stat_sum": 190, "base_daily_xp": 26 },
+        "3": { "req_stat_sum": 225, "base_daily_xp": 32 },
+        "4": { "req_stat_sum": 255, "base_daily_xp": 38 },
+        "5": { "req_stat_sum": 285, "base_daily_xp": 44 },
+        "6": { "req_stat_sum": 310, "base_daily_xp": 50 },
+        "7": { "req_stat_sum": 340, "base_daily_xp": 55 }
+      },
+      "duration_mult": { "1": 1.0, "2": 2.15, "3": 3.4 },
+      "stat_diff_xp_mult": [
+        { "min_delta": 15,   "mult": 1.40 },
+        { "min_delta": -14,  "mult": 1.00 },
+        { "min_delta": -39,  "mult": 0.60 },
+        { "min_delta": -999, "mult": 0.25 }
+      ]
+    },
+    "mentor_system": {
+      "catchup_tiers": [
+        { "min_gap": 70, "mult": 2.5 },
+        { "min_gap": 36, "mult": 2.0 },
+        { "min_gap": 16, "mult": 1.5 },
+        { "min_gap": 0,  "mult": 1.0 }
+      ],
+      "synergy": {
+        "same_top_stat_bonus": 0.15,
+        "same_weapon_bonus": 0.05,
+        "rel_score_step": 20,
+        "rel_score_bonus_per_step": 0.05,
+        "rel_score_bonus_cap": 0.25
+      },
+      "hall_training": {
+        "max_students_per_mentor": 3,
+        "base_daily_xp": 28,
+        "stat_diff_xp_ratio": 0.5,
+        "stat_diff_xp_cap": 15,
+        "mentor_linear_decay_span": 20,
+        "cap_by_mentor_naked_sum": true,
+        "daily_friendship_gain": 2
+      },
+      "field_mentoring": {
+        "min_naked_stat_lead": 20,
+        "apply_catchup_to_expedition_xp": true,
+        "cap_by_floor_limit": true,
+        "run_friendship_gain": 4,
+        "wipe_friendship_gain": 1
+      },
+      "idle_wish_train_xp": 9
+    }
+  },
+  "injury_medical": {
+    "l4_injury_status_key": "injured",
+    "never_apply_l2_grievous": true,
+    "trauma_score_formula": {
+      "missing_hp_weight": 0.50,
+      "ko_count_points": 50,
+      "forced_deploy_penalty": 40,
+      "forced_deploy_painkiller_penalty": 20,
+      "wipe_bonus": 25,
+      "con_mitigation_ratio": 0.15
+    },
+    "trauma_days_tiers": [
+      { "min_score": 145, "days": 5 },
+      { "min_score": 115, "days": 4 },
+      { "min_score": 90,  "days": 3 },
+      { "min_score": 65,  "days": 2 },
+      { "min_score": 40,  "days": 1 },
+      { "min_score": 0,   "days": 0 }
+    ],
+    "commission_minor_scratch_days": 1,
+    "max_injury_days_cap": 5,
+    "forced_deploy_while_injured": {
+      "allow_backoffice_or_commission": false,
+      "effective_stat_mult": 0.75,
+      "painkiller_stat_mult_by_tier": {
+        "0": 0.84, "1": 0.88, "2": 0.88, "3": 0.92, "4": 0.92, "5": 0.92, "6": 0.96, "7": 0.96, "8": 0.96
+      },
+      "strain_gain": 12,
+      "painkiller_strain_gain": 6,
+      "tick_recovery_day_on_deploy": false,
+      "preserve_naked_stats_for_loadout": true
+    },
+    "infirmary": {
+      "daily_fee_salary_ratio": 0.15,
+      "daily_fee_min_mat": 3,
+      "min_rest_days": 1,
+      "patients_per_medic": 4,
+      "medic_tiers": [
+        { "min_score": 240, "days_reduce": 3, "fee_discount": 0.50 },
+        { "min_score": 160, "days_reduce": 2, "fee_discount": 0.35 },
+        { "min_score": 80,  "days_reduce": 1, "fee_discount": 0.15 },
+        { "min_score": 0,   "days_reduce": 0, "fee_discount": 0.00 }
+      ],
+      "wish_care_strain_relief": -5
+    }
+  },
+  "daily_sim": {
+    "idle_wish_engine": {
+      "daily_trigger_prob": 0.40,
+      "no_wish_hall_idle_strain_relief": -2,
+      "wishes": {
+        "train":    { "xp": 9, "friendship": 3, "strain": -1, "cap": 0 },
+        "confide":  { "min_friendship": 15, "friendship": 4, "strain": -6, "cap": 2 },
+        "care":     { "requires_patient": true, "patient_strain": -5, "friendship": 5, "romance_if_ge_20": 2, "cap": 2 },
+        "date":     { "min_romance_mutual": 25, "romance": 5, "friendship": 2, "strain": -8, "cap": 2 },
+        "solitude": { "strain": -5 }
+      }
+    },
+    "relationships": {
+      "initial_cap": 40,
+      "initial_friendship": 10,
+      "max_score": 100,
+      "hwm_recovery_mult": 1.5,
+      "hwm_rift_drop_threshold": 25,
+      "close_bond_hwm_threshold": 60,
+      "romance_sprout_min_friendship": 30,
+      "romance_sprout_prob": 0.25,
+      "romance_sprout_gain": 3,
+      "expedition_clear_gains": { "cap": 4, "friendship": 3 },
+      "expedition_wipe_gains":  { "cap": 2, "friendship": 1 },
+      "party_all_gains":        { "cap": 3, "friendship": 3, "strain": -15, "jealousy": -10 },
+      "jealousy": { "trigger_romance_min": 30, "rival_gain": 12, "target_gain": 6, "self_strain": 6, "daily_decay": -3 }
+    },
+    "friction_and_peacemaker": {
+      "max_events_per_day": 1,
+      "trigger_strain_min": 45,
+      "trigger_jealousy_min": 40,
+      "prob_min": 0.03,
+      "prob_max": 0.35,
+      "peacemaker_max_strain": 50,
+      "peacemaker_min_cha": 45,
+      "peacemaker_min_friendship": 50,
+      "success_effect": { "pair_strain": 2, "pair_friendship": -2, "peacemaker_friendship": 3 },
+      "fail_effect":    { "pair_strain": 10, "pair_friendship": -10, "jealousy_if_romance": 5 }
+    },
+    "strain_thresholds": { "yellow_card_warning": 80, "auto_quit": 100, "auto_quit_close_bond_strain": 15 },
+    "daily_pr_briefing": {
+      "enabled": true,
+      "handles_p0_red_alerts": true,
+      "presenter_when_manned": "assigned_pr_officer",
+      "presenter_fallback_when_unmanned": "guild_ledger_urgent_notice"
+    },
+    "pr_recon_tiers": [
+      { "tier": 5, "min_score": 180, "label": "隊伍詳細透視" },
+      { "tier": 4, "min_score": 130, "label": "某公會於某區某層" },
+      { "tier": 3, "min_score": 80,  "label": "某公會於某區" },
+      { "tier": 2, "min_score": 40,  "label": "某區有活動跡象" },
+      { "tier": 1, "min_score": 0,   "label": "無顯示（情報迷霧）" }
+    ],
+    "daily_commission_board_base": 4,
+    "daily_commission_board_pr_bonus_score": 120,
+    "daily_commission_board_pr_max": 5,
+    "chronicle_throttle": { "exclude_p0_from_chronicle": true, "target_daily_min": 3, "target_daily_max": 5 }
+  },
+  "alchemy_and_rift": {
+    "bag_hard_cap": 15,
+    "potion_weight": 4,
+    "max_combat_buff_potions_per_battle": 1,
+    "bench_hp_regen_per_win": 0.10,
+    "double_output_over_mag": 30,
+    "bonus_bottle_substat_step": 10,
+    "bonus_bottle_per_step": 0.02,
+    "bonus_bottle_cap": 0.30,
+    "tiers": [
+      { "tier": 0, "rank_req": 0, "mag_req": 0,   "base_cost": 0,    "tier_mult": 0.75 },
+      { "tier": 1, "rank_req": 1, "mag_req": 20,  "base_cost": 8,    "tier_mult": 1.00 },
+      { "tier": 2, "rank_req": 2, "mag_req": 40,  "base_cost": 20,   "tier_mult": 1.20 },
+      { "tier": 3, "rank_req": 3, "mag_req": 60,  "base_cost": 50,   "tier_mult": 1.40 },
+      { "tier": 4, "rank_req": 4, "mag_req": 80,  "base_cost": 110,  "tier_mult": 1.60 },
+      { "tier": 5, "rank_req": 5, "mag_req": 100, "base_cost": 230,  "tier_mult": 1.80 },
+      { "tier": 6, "rank_req": 6, "mag_req": 120, "base_cost": 450,  "tier_mult": 2.00 },
+      { "tier": 7, "rank_req": 7, "mag_req": 140, "base_cost": 850,  "tier_mult": 2.20 },
+      { "tier": 8, "rank_req": 7, "mag_req": 150, "base_cost": 1600, "tier_mult": 2.45 }
+    ],
+    "recipes": {
+      "potion_heal":              { "name": "生命回復藥",     "cost_mult": 1.00, "substat": "CON", "pve_only": false, "heal_pct_by_tier": [0.19, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.61] },
+      "potion_injury_painkiller": { "name": "負傷鎮痛劑",     "cost_mult": 1.25, "substat": "CON", "pve_only": false },
+      "potion_stamina_tonic":     { "name": "提神藥水",       "cost_mult": 1.10, "substat": "CON", "pve_only": false, "stamina_pct_by_tier": [0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.54, 0.57, 0.60], "daily_limit_per_member": 2, "out_of_rift_overdraft": true, "overdraft_strain_per_bottle": 6 },
+      "potion_purify_ward":       { "name": "淨化抗魔合劑",   "cost_mult": 1.00, "substat": "CHA", "pve_only": false, "status_res_by_tier": [11, 15, 18, 21, 24, 27, 30, 33, 37], "cc_res_by_tier": [8, 10, 12, 14, 16, 18, 20, 22, 25] },
+      "potion_aegis_shield":      { "name": "進場微盾藥",     "cost_mult": 1.00, "substat": "CHA", "pve_only": false, "shield_pct_by_tier": [0.06, 0.08, 0.10, 0.11, 0.13, 0.15, 0.16, 0.18, 0.20] },
+      "potion_tactical_surge":    { "name": "戰術濃縮劑",     "cost_mult": 1.25, "substat": "PER", "pve_only": true,  "ctb_pull_by_tier": [60, 80, 96, 112, 128, 144, 160, 175, 195] },
+      "potion_t8_panacea":        { "name": "界門綜合秘藥",   "cost_mult": 1.50, "substat": "CON", "pve_only": false, "t8_only": true, "heal_pct": 0.75, "stamina_pct": 0.60, "suppress_trauma_weight": 0.5 }
+    },
+    "dynamic_guild_insertion": {
+      "max_per_run": 1,
+      "checkpoints": [
+        { "after_node": 2, "phase": "post", "prob": 0.10 },
+        { "after_node": 3, "phase": "post", "prob": 0.10 },
+        { "after_node": 4, "phase": "pre",  "prob": 0.10 },
+        { "after_node": 4, "phase": "post", "prob": 0.10 },
+        { "after_node": 5, "phase": "post", "prob": 0.15 }
+      ],
+      "ambush_ctb_advantage": -190,
+      "pr_counter_scout_per_10": 0.03,
+      "pr_counter_scout_cap": 0.65,
+      "retreat_lose_ratio": 0.30,
+      "counter_win_bonus_mat_ratio": 0.20,
+      "counter_win_bonus_xp": 80,
+      "friendly_heal_pct": 0.15,
+      "friendly_gift_mat_ratio": 0.05,
+      "friendly_gift_mat_cap_by_zone": { "1": 15, "2": 35, "3": 80, "4": 160, "5": 300, "6": 550, "7": 900 }
+    }
+  },
+  "backoffice_proficiency": {
+    "gain_per_active_duty_day": 1,
+    "duty_days_per_prof_gain": 3,
+    "max_proficiency_cap": 20,
+    "decay_on_role_change_or_injury": false,
+    "bypass_hard_unlock_gates": false
+  },
+  "bedroom_rest": {
+    "default_max_auto_days": 14,
+    "wake_on_p0_alert": true,
+    "wake_on_patient_recovered": true,
+    "wake_on_payday": true
+  },
+  "sim_board": {
+    "max_slots": 10,
+    "ignore_injury_and_role_locks": true,
+    "zero_cost_sandbox": true
+  },
+  "early_game_pacing": {
+    "founder_pick_count": 8,
+    "gm_daily_proxy": {
+      "daily_limit": 1,
+      "reset_on_day_advance": true,
+      "allow_override_staffed_room": false,
+      "gain_proficiency": false,
+      "allowed_rooms": ["forge", "alchemy", "infirmary", "pr"],
+      "forbidden_rooms": ["mentor"],
+      "room_fallback_stats": {
+        "forge": { "forge_score": 0, "forge_prof": 0 },
+        "alchemy": { "eff_mag": 20, "alchemy_prof": 0, "sub_stat": 0, "max_tier": 1 },
+        "infirmary": { "eff_med_score": 0, "max_patients": 2 },
+        "pr": { "eff_pr_score": 0, "pr_ratio": 0.0 }
+      }
+    }
+  },
+  "founder_staff_handover": {
+    "targets": ["founder_butler", "founder_medic"],
+    "intro_story_notice": true,
+    "require_confirm_dialog_on_replace": true,
+    "max_service_days": 30,
+    "warning_day": 25,
+    "retire_on_room_staffed": true,
+    "retirement_bonus_required": false,
+    "strain_penalty_on_leave": 0
+  },
+  "career_retirement": {
+    "hidden_from_player": true,
+    "cap": 1000,
+    "daily_wear": {
+      "expedition": 4,
+      "commission": 2,
+      "logistics": 1,
+      "idle": 1
+    },
+    "event_wear": {
+      "wipe": 25,
+      "forced_injured_sortie": 15,
+      "stamina_potion_overdraft_per_bottle": 5
+    },
+    "pr_warning": {
+      "high_pr_score_min": 130,
+      "thresholds": {
+        "pr_staffed_high": 700,
+        "pr_staffed_normal": 750,
+        "pr_empty": null
+      },
+      "template": "【人事觀察】{unit_name}似乎已心生退意。"
+    },
+    "retire_roll": {
+      "min_wear": 800,
+      "hard_force_wear": 1000,
+      "triggers": ["expedition_return", "monthly_settlement"],
+      "base_prob": 0.15,
+      "prob_per_10_wear": 0.03,
+      "max_prob": 0.75
+    },
+    "retirement_settlement": {
+      "bonus_label": "榮退金",
+      "reuse_severance_formula": true,
+      "refuse_bonus_strain_all": 12,
+      "refuse_bonus_strain_close_friend_hwm60": 25,
+      "gear_return_to_storage": true
+    },
+    "retention_actions": {
+      "bonus_stay": { "cost_weekly_wage_mult": [2, 4, 8], "cooldown_days": 30 },
+      "transfer_to_logistics": { "cost": 0, "max_uses": 1, "cooldown_days": 45, "lock_from_combat": true }
+    },
+    "trait_hook": {
+      "status": "TBD_future_discussion",
+      "default_wear_mult": 1.0,
+      "default_retention_cost_mult": 1.0
+    }
+  },
+  "mentor_skill_inheritance": {
+    "max_inherited_skills_per_unit": 1,
+    "allow_overwrite": false,
+    "allow_secondhand_pass": false,
+    "allow_ultimate_skills": true,
+    "threshold_reduction": {
+      "single_stat": 25,
+      "single_stat_min": 1,
+      "dual_stat": 30,
+      "dual_stat_min": 10
+    },
+    "roll_rules": {
+      "require_active_xp_gain": true,
+      "allow_retry_if_unlearned_and_cap_raised": true,
+      "interval_active_days": 5,
+      "base_prob": 0.05,
+      "mentor_excess_stat_rate": 0.005,
+      "mentor_bonus_cap": 0.12,
+      "trainee_excess_stat_rate": 0.005,
+      "trainee_bonus_cap": 0.13,
+      "final_prob_min": 0.05,
+      "final_prob_max": 0.30
+    },
+    "combat_and_blueprint": {
+      "consumes_active_skill_slot": true,
+      "consumes_loadout_budget": true,
+      "respects_weapon_constraints": true,
+      "blueprint_field": "inherited_skill_id"
+    }
+  },
+  "stat_respec_policy": {
+    "allow_naked_stat_respec": false,
+    "allow_free_build_reswap": true
+  },
+  "dormitory": {
+    "hard_cap_beds": 60,
+    "founder_staff_occupies_bed": false,
+    "levels": [
+      { "level": 0, "beds": 12, "cost_mat": 0,    "req_rank": 1, "label": "創始木造通鋪" },
+      { "level": 1, "beds": 18, "cost_mat": 60,   "req_rank": 1, "label": "擴建雙翼寢室" },
+      { "level": 2, "beds": 24, "cost_mat": 140,  "req_rank": 2, "label": "銅級石砌宿舍" },
+      { "level": 3, "beds": 30, "cost_mat": 300,  "req_rank": 3, "label": "鐵級雙層營舍" },
+      { "level": 4, "beds": 38, "cost_mat": 650,  "req_rank": 4, "label": "銀級精銳館舍" },
+      { "level": 5, "beds": 48, "cost_mat": 1400, "req_rank": 5, "label": "金級花園別館" },
+      { "level": 6, "beds": 60, "cost_mat": 2800, "req_rank": 6, "label": "傳說大公會本館" }
+    ]
+  }
+}

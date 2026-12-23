@@ -1,0 +1,28 @@
+====================================================================
+版本更新紀錄：v0.9.49
+日期：2026-12-23
+對照規格：docs_wiki/books/01_world_and_expedition.md（大地圖方針與自主探索掛機閉環）
+稽核分區：Zone_06（方針下拉選單 × 🧭 自動探索真實尋路 × 純掛機免急煞）
+====================================================================
+
+【一、本次變更明細】
+1. 大地圖頂部「方針」按鈕重構為單一清楚的下拉選單（`#selOwPolicy`）：
+   - `方針：⛏️ 邊推邊採`（`gather_and_push`：順路採附近礦脈 ➔ 自動開霧推進）
+   - `方針：⚔️ 專心推進`（`focus_push`：直奔未點亮休息處 ➔ 未拔除異變前哨 ➔ 守門層主）
+   - `方針：💎 專職採礦`（`gather_only`：專挑當前已解鎖層內最近礦脈刷料）
+2. 新增真正的【🧭 自動探索】開關（`#chkOwAutoExplore`）：
+   - 勾選後小隊會在當前已解鎖層區範圍內（自動遵守試玩版 F1/F2 鎖區，絕不撞霧牆）持續依所選方針自動挑目標、自動尋路與自動採礦。
+   - 搭配【🤖 滿載/疲勞自動返城】與【純掛機全自動】（不因視野警訊死停 `0x`），形成完整 0-Token 自動探索刷料閉環。
+
+【二、異動檔案清單】
+- web/index.html（方針改下拉選單、新增 #chkOwAutoExplore，升版 app.js?v=0949）
+- web/js/overworld_engine.js（升級 chooseSquadNextTarget 支援三方針與 maxD 邊界鎖定）
+- web/js/overworld_ui.js（接線 #selOwPolicy、#chkOwAutoExplore 與純掛機不急煞）
+- 實作確認書.txt
+- UPDATE/0.9.49.txt
+
+【三、0-Token 驗證結果】
+- `node --check`（overworld_engine.js / overworld_ui.js）：PASS
+- `node tests/test_p1_pacing_retire_inherit_dorm.mjs`：5/5 PASS
+- `python tools/audit_tracker.py --verify Zone_06`：VERIFIED
+====================================================================

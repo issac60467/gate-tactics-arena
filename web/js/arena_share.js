@@ -55,6 +55,7 @@ export function encodeArenaShareCode({ floor = 2, name = '競技場小隊', poli
       ps: (m.personalities || []).map(p => (typeof p === 'string' ? p : p.name)),
       ks: m.keystones || [],
       sk: m.skillIds || (m.skills || []).map(s => s.id),
+      ih: m.inherited_skill_id || m.inheritedSkillId || undefined,
       br: m.skillBranches || {},
       gb: m.gambits || [],
     })),
@@ -147,6 +148,7 @@ export function decodeAndValidateShareCode(rawCode) {
       personalities: pers,
       keystones,
       skillIds: Array.isArray(x.sk) ? x.sk : [],
+      inherited_skill_id: x.ih || null,
       skillBranches: x.br && typeof x.br === 'object' ? x.br : {},
       gambits: Array.isArray(x.gb) ? x.gb : [],
     };

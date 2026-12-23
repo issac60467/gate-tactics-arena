@@ -1,0 +1,28 @@
+====================================================================
+版本更新紀錄：v0.9.45
+日期：2026-12-23
+對照規格：docs_wiki/books/01_world_and_expedition.md（純單機本地全自動存檔與備份機制）
+稽核分區：Zone_06（單機全狀態自動存檔 × 大地圖中途接關 × JSON 匯出匯入）
+====================================================================
+
+【一、本次變更明細】
+1. 大地圖遠征中途自動存檔與無縫還原（`overworld_ui.js` × `app.js`）：
+   - 新增 `exportOverworldSnapshot()` 與 `restoreOverworldSnapshot()`：以確定性 `seed` ＋ 已探索迷霧格、已拔除異變前哨、已解鎖公用休息處、已討伐層主、小隊座標／行囊結晶／全員精力與負傷度輕量序列化至 `guildVault.overworldSnap`。
+   - 於正式派遣、遠征每 5 秒、返城及 `beforeunload` 自動落盤；按 F5 或重開瀏覽器後直接無縫接關。
+2. 單機手動存檔、本機 `.json` 匯出與匯入（`web/index.html` `#drawerMenu` × `app.js`）：
+   - 右上 `⚙️ 選單` 頂部新增存檔控制列：即時顯示 `💾 已自動存檔 HH:MM:SS`，提供 **【💾 立即存檔】**、**【⬇️ 匯出存檔 (.json)】**（下載 `gate_tactics_save_dayX.json`）與 **【⬆️ 匯入存檔】**（驗證後一鍵還原並重載）。
+   - 順手將選單內「前往邊境酒館」卡同步更名為「🚪 城鎮外出區（酒館／賭場／大街）」。
+
+【二、異動檔案清單】
+- web/index.html（升版 app.js?v=0945）
+- web/js/overworld_ui.js
+- web/js/app.js
+- 實作確認書.txt
+- UPDATE/0.9.45.txt
+
+【三、0-Token 驗證結果】
+- `node --check`（app.js / overworld_ui.js）：PASS
+- `node tests/test_p1_pacing_retire_inherit_dorm.mjs`：5/5 PASS
+- `node tests/test_batch_e_guild_hall_wiring.mjs`：5/5 PASS
+- `python tools/audit_tracker.py --verify Zone_06`：VERIFIED
+====================================================================

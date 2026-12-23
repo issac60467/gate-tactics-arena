@@ -1,0 +1,30 @@
+====================================================================
+版本更新紀錄：v0.9.50
+日期：2026-12-23
+對照規格：docs_wiki/books/01_world_and_expedition.md（野外遠征補給隔離 × 公關室主動招募名簿）
+稽核分區：Zone_06（水晶球野外指令純淨化 × 館內補給採購 × 清除舊版殘留書桌名簿）
+====================================================================
+
+【一、本次變更明細】
+1. 水晶球遠征右側欄純淨化（僅保留 3 顆真實野外指令）：
+   - `⛺ 紮營（庫存帳篷 X）`、`🌀 信標回程（庫存信標 X）`、`🚪 返回界門點`（自動尋路走回 `(0,0)` 界門入口平安返城）。
+   - 徹底移除野外「⚔️ 進入實戰演武」、「🛒 買帳篷(8能)」、「🛒 買信標(25能)」與「➕ 派出第2隊」。
+2. 帳篷／傳送信標採購全數搬回公會館內（`guildVault.tents` / `guildVault.beacons`）：
+   - 於【⚗️ 魔導煉藥房】與水晶球尚未派遣時的【🏠 館內待命整備列】可消耗結晶能量預先補帳篷（8能）與補信標（25能）；出征時攜帶上山，返城時剩餘未使用數量自動歸庫。
+3. 修復舊存檔誤顯「書桌已有 0/5 人才名簿」殘留 Bug：
+   - `loadGameProgress()` 與 `getDeskDossierInfo()` 嚴格檢查 `guildVault.deskDossierMeta`，自動清理舊版酒館殘留的 5 人名單；書桌預設為空，必須至【📣 公關室】付費委託並等待 1 天送達後才出現 15 人名簿。
+
+【二、異動檔案清單】
+- web/index.html（升版 app.js?v=0950）
+- web/js/overworld_ui.js
+- web/js/guild_hall_ui.js
+- web/js/app.js
+- 實作確認書.txt
+- UPDATE/0.9.50.txt
+
+【三、0-Token 驗證結果】
+- `node --check`（overworld_ui.js / guild_hall_ui.js / app.js）：PASS
+- `node tests/test_p1_pacing_retire_inherit_dorm.mjs`：5/5 PASS
+- `node tests/test_batch_e_guild_hall_wiring.mjs`：5/5 PASS
+- `python tools/audit_tracker.py --verify Zone_06`：VERIFIED
+====================================================================

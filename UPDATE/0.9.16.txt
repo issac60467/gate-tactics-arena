@@ -1,0 +1,19 @@
+# v0.9.16 更新紀錄（2026-12-21）
+主題：提案 29 四大營運防呆（A 區）＋ 後備 2 人優先扛重預設分配 ＋ 大地圖返城同刻度負傷銜接
+
+## 1. 提案 29 四大營運防呆（Zone_06 `guild_sim_engine.js` / `guild_sim_config.json`）
+- **區塊一｜多人城鎮素質委託（`evalTeamCommission`）**：主檢定 `100%` ＋ 達個人素質門檻副手協同折減 `38%`；整張委託固定 1 份材料；未達副手門檻者失敗／擦傷不可領 `1.40×` 經驗，小擦傷固定掛 `1` 天 L4【負傷】。
+- **區塊二｜友善公會贈材防提款機（`calcFriendlyGuildGiftMat`）**：5% 友善贈材補上各區單趟絕對值上限（`15 / 35 / 80 / 160 / 300 / 550 / 900`）。
+- **區塊三｜公關室防死鎖與 Rank 1 防囤積（`canUseEmergencyFreeRecruit` / `getMaxRecruitGradeForRank`）**：緊急無償徵召動態比對「健康戰力 `< 5` 且 結晶總能量 `< 當前 Rank 刷新費 (20 + (Rank-1)*15)`」；Rank 1 鎖死最高 A 級不出 S/SS。
+- **區塊四｜手動晉升封頂與首期維持費減半（`applyRankPoints` / `promoteGuildRank`）**：積分滿 `100` 封頂不自動升階，改由玩家手動觸發 `promoteGuildRank()`，並於升階後首次月結自動享 `50%` 維持費減免。
+
+## 2. 大地圖探索升級（Zone_06 `overworld_engine.js`）
+- **預設後備優先扛重（`allocateSquadCarryWeights`）**：出團預設 `reserve_first` 先將後備 2 人塞至 `70%` 輕裝線再分攤給主力 5 人，確保主力進戰前盡量維持輕裝；`buildOverworldCombatSnapshot` 依個人分攤負重比輸出精準懲罰。
+- **返城同刻度負傷與透支結算（`settleExpeditionReturnToInfirmary`）**：返城瞬間直接依同刻度 `trauma`（`<40:0 / 40–64:1 / 65–89:2 / 90–114:3 / 115–144:4 / >=145:5` 天）轉入醫務室 `injury_days`，並同步結算提神藥水出異界透支反噬。
+
+## 3. 驗證結果
+- `node tests/test_proposal29_and_carry.mjs`：PASS
+- `node tests/test_crystals_and_monthly.mjs`：PASS
+- `node tests/test_overworld_m1.mjs`：PASS（6/6 suites）
+- `node tests/test_guild_sim_f1_f5.mjs`：PASS
+- `Zone_06` 已通過 `audit_tracker.py --verify Zone_06` 鎖定。

@@ -1,0 +1,37 @@
+====================================================================
+版本更新紀錄：v0.9.41
+日期：2026-12-23
+對照規格：docs_wiki/books/01_world_and_expedition.md（館內四層站位漏斗、5 大心願與外部酒館／賭場放鬆）
+稽核分區：Zone_06（水晶球正式派遣制 × 活體公會單一實體心理排程）
+====================================================================
+
+【一、本次變更明細】
+1. 界門水晶球正式區分【未派遣待命】與【遠征進行中】：
+   - 未派遣前打開 `[C]` 水晶球僅進入「遠距預覽待命模式」（大地圖時間暫停、禁止移動，頂部顯示【🚀 正式派遣遠征隊出發】按鈕），此時全員仍在公會本館／宿舍。
+   - 點擊【🚀 正式派遣遠征隊出發】後，5 主力＋2 後備才正式踏入界門，並同步從公會大廳與後院宿舍床位消失；待遠征隊返城卸貨後自動回到公會／醫務室。
+2. 活體公會本館 × 後院宿舍接入【單一實體心理行程排程】（徹底消滅影分身）：
+   - 依百科「四層站位漏斗（L1 負傷鎖醫務室 ➔ L2 後勤駐崗 ➔ L3 閒置 5 心願 ➔ L4 大廳待機）」結合即時時鐘晝夜節律與心理壓力（`strain`），每名成員在任意時間僅有唯一物理位置：
+     * `expedition`（遠征中）：不在主本館與宿舍
+     * `infirmary`（醫務室靜養／值班／探病）
+     * `work_room`（日間於鍛造／煉藥／導師／公關房值班，夜間下班回宿舍睡覺）
+     * `dorm_sleep`（宿舍自己床上熟睡／獨處午休）：僅在宿舍館床上繪製本人紙娃娃與 `zZ`，主本館完全消失
+     * `outside_tavern` / `outside_casino`（壓力偏高或傍晚自主溜去外部酒館／賭場放鬆）：主本館與宿舍均不見人影，點開【🍺 酒館與賭場】可即時查看此刻正在小酌／試手氣的名單
+     * `main_hall`（大廳聊天、特訓場切磋、逛鍛造／煉藥房）
+   - 後院宿舍空床仍保留床主名牌與即時去向標記（如 `#1 菲奧(大廳)` / `(酒館)` / `(遠征中)`）。
+3. 保留會長神秘黑影臉造型（依使用者指示不更動）。
+
+【二、異動檔案清單】
+- web/js/overworld_ui.js（新增 expeditionDispatched 與 #owDispatchStagingBar 正式派遣閘門）
+- web/js/app.js（對接 overworldBridge.isExpeditionDispatched）
+- web/js/guild_live_hall.js（單一實體 computeMemberSchedule、防影分身渲染、宿舍去向標記）
+- web/js/guild_hall_ui.js（酒館與賭場即時顯示此刻外出放鬆成員名單）
+- web/index.html（升版 app.js?v=0941）
+- 實作確認書.txt
+- UPDATE/0.9.41.txt
+
+【三、0-Token 驗證結果】
+- `node --check web/js/overworld_ui.js` / `guild_live_hall.js` / `guild_hall_ui.js` / `app.js`：PASS
+- `node tests/test_p1_pacing_retire_inherit_dorm.mjs`：5/5 PASS
+- `node tests/test_batch_e_guild_hall_wiring.mjs`：5/5 PASS
+- `python tools/audit_tracker.py --verify Zone_06`：VERIFIED
+====================================================================

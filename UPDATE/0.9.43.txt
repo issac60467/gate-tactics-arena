@@ -1,0 +1,33 @@
+====================================================================
+版本更新紀錄：v0.9.43
+日期：2026-12-23
+對照規格：docs_wiki/books/01_world_and_expedition.md（戰後黃雀在後、公關情報與雙向 PER 偵察）
+稽核分區：Zone_06（遭遇戰敵情透視按鈕 × 按 E 互動防卡死修復）
+====================================================================
+
+【一、本次變更明細】
+1. 戰後黃雀在後與大地圖遭遇彈窗新增純淨【🔍 查看埋伏敵方情報／🔍 查看敵方情報】展開面板：
+   - 按鈕與介面絕不顯示 `公關 Tier X` 等系統術語，保持沉浸體驗。
+   - 底層情報深度嚴格雙軌分流：
+     * **NPC 競爭公會**：依我方【公關室能力】決定透視深度（空崗僅見規模與威脅感 ➔ 阿福／高階公關揭露各員定位與血量 ➔ 頂級公關透視全技能與均能）。
+     * **魔物巡邏隊／狂化群／異變前哨／守門層主**：依遠征小隊【最高 PER（感知）】決定偵察深度（`<35 / 35–54 / 55–79 / >=80` 四階自然揭露）。
+2. 徹底修復活體公會本館「按交互鍵 E 卡住」問題：
+   - 為 `KeyE / Space / Enter / KeyR / KeyG` 加上 `e.repeat` 防連發鎖。
+   - 於 `triggerInteract()`、開啟彈窗及視窗失焦（`blur`）時自動清空殘留按鍵（`keys.clear()`）與 `gm.moveTarget`、並主動 `blur()` 焦點按鈕防止連帶誤觸。
+   - `Escape` 鍵支援一鍵關閉任何開啟中的公會彈窗與水晶球，杜絕卡鍵感。
+
+【二、異動檔案清單】
+- web/js/overworld_ui.js
+- web/js/guild_hall_ui.js
+- web/js/guild_live_hall.js
+- web/js/app.js
+- web/index.html（升版 app.js?v=0943）
+- 實作確認書.txt
+- UPDATE/0.9.43.txt
+
+【三、0-Token 驗證結果】
+- `node --check`（overworld_ui.js / guild_hall_ui.js / guild_live_hall.js / app.js）：PASS
+- `node tests/test_p1_pacing_retire_inherit_dorm.mjs`：5/5 PASS
+- `node tests/test_batch_e_guild_hall_wiring.mjs`：5/5 PASS
+- `python tools/audit_tracker.py --verify Zone_06`：VERIFIED
+====================================================================

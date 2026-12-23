@@ -152,6 +152,7 @@ export function buildReplayBlueprint(squad, squadTactics = {}, floor = 1) {
       slotTiers,
       personalities: (h.personalities || []).map(p => (typeof p === 'string' ? p : p?.name)).filter(Boolean).slice(0, 2),
       skillIds: (h.skillIds || (h.skills || []).map(s => s.id)).slice(0, 5).filter(Boolean),
+      inherited_skill_id: h.inherited_skill_id || null,
       skillBranches: h.skillBranches && typeof h.skillBranches === 'object' ? h.skillBranches : {},
       keystones: Array.isArray(h.keystones) ? h.keystones.slice(0, 3) : [],
       gambits: Array.isArray(h.gambits) ? h.gambits.slice(0, 6) : [],

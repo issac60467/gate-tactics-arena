@@ -1,0 +1,32 @@
+====================================================================
+版本更新紀錄：v0.9.48
+日期：2026-12-23
+對照規格：docs_wiki/books/01_world_and_expedition.md（第 1 區《幽暗森林》四層均衡有機方形大地圖）
+稽核分區：Zone_06（拿掉迷霧地標暴雷 × 擴大為 30×28 四層均衡大區 × 清晰層區邊界光線）
+====================================================================
+
+【一、本次變更明細】
+1. 恢復純粹自由探索開荒體驗（移除迷霧暴雷點）：
+   - 移除未探索迷霧中的「👑 F1關口➔F2」與「⚠️ 異變前哨」透視標記，玩家須實際憑借小隊 PER 視野探索迷霧、循林間古道尋找前哨與層主關口。
+   - 保留並強化 F1／F2（金黃邊界）與 F2／F3（紫光邊界）的清晰層區分界線與四層浮標（F1／F2／F3／F4）。
+2. 第 1 大區《幽暗森林》擴編為 `30×28` 四層均衡有機方形（總計 ~810 格，BFS 100% 連通）：
+   - `F1 密林外圍`（`d = 1..13`，~150 格）
+   - `F2 密林入侵帶`（`d = 14..20`，~200 格）
+   - `F3 腐化林界`（`d = 21..27`，~230 格）
+   - `F4 黑樹核心`（`d = 28..41`，~210 格，寬敞的區王禁區）
+   - 同步更新 `demo_milestone_config.json` 與 `overworldSnap` 版本至 `v: 3`。
+
+【二、異動檔案清單】
+- web/data/overworld_config.json
+- web/data/demo_milestone_config.json
+- web/js/overworld_engine.js
+- web/js/overworld_ui.js
+- web/index.html（升版 app.js?v=0948）
+- 實作確認書.txt
+- UPDATE/0.9.48.txt
+
+【三、0-Token 驗證結果】
+- `verifySectorConnectivity`：100% CONNECTED
+- `node tests/test_p1_pacing_retire_inherit_dorm.mjs`：5/5 PASS
+- `python tools/audit_tracker.py --verify Zone_06`：VERIFIED
+====================================================================

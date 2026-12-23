@@ -1,0 +1,36 @@
+====================================================================
+《界門裂隙：戰棋遠征 × 即時競技場》版本更新紀錄 — v0.9.31
+====================================================================
+日期：2026-12-22
+版本：v0.9.31（F1 試玩版全局整合 — 批次 C：Gambit 2.0 三態雙條件 NONE / AND / OR 完整實裝與防呆修復）
+對照規格：docs_wiki/books/04_tactical_ai_and_monster_rules.md、engine/schemas.py
+
+一、變更明細
+1. Gambit 2.0 三態第二條件（單一 NONE ／ 且 AND ／ 或 OR）正規化與契約升級：
+   - engine/schemas.py：GambitRule 補齊 cond_logic ("none" | "and" | "or") 契約欄位。
+   - web/js/formulas.js：normalizeGambitRule() 雙向相容 condLogic 與 logicOp，切回 NONE 時自動清除殘留 condition2 / params2。
+2. 修復 combat_engine.js 囤 AP 條件（reserve_ap_*）搭配 AND 第二條件之跳過漏洞：
+   - checkGambitCondition() 正式支援 reserve_ap_2/3/4/skill（無論擺在條件 1 或條件 2 皆可正確判定）。
+   - runUnitAI() 修復原 resTarget > 0 時跳過 evaluateGambitRuleCondition() 導致第二條件失效之漏洞；當搭配 AND 時，僅在另一戰術條件成立下才啟動囤 AP 煞車或施放技能。
+3. 升級 Gambit 2.0 編輯面板 UI（web/js/app.js）：
+   - 每槽直接提供常駐直覺三態下拉選單「單一 ／ 且 (AND) ／ 或 (OR)」。
+   - 防恆真呆：當條件 1 為「無條件」且玩家切換為「或 (OR)」時，自動將條件 1 升級為該招首推戰術條件，避免 always OR X 恆真失效。
+4. 同步第 04 冊百科（wiki:04:sec_01）並新增自動化測試（tests/test_batch_c_gambit_and_or.mjs）：
+   - 完整驗證 AND / OR 2×2 真值表、reserve_ap + AND 聯動防呆、以及 < 3 KB 競技場交流碼編解碼無損保留 condLogic / condition2 / params2。
+
+二、異動檔案
+- engine/schemas.py
+- web/js/formulas.js
+- web/js/combat_engine.js
+- web/js/app.js
+- docs_wiki/books/04_tactical_ai_and_monster_rules.md（透過 librarian.py 更新）
+- tests/test_batch_c_gambit_and_or.mjs（新增）
+- F1試玩版全局整合排程_完成後刪除.txt（完成批次 C）
+- 實作確認書.txt / UPDATE/0.9.31.txt
+
+三、0-Token 驗證結果
+- node --check web/js/formulas.js / combat_engine.js / app.js：PASS
+- python tests/test_hex_math.py：PASS（9/9）
+- node tests/test_batch_c_gambit_and_or.mjs：PASS（4/4）
+- python tools/audit_tracker.py --status：PASS（7/7 VERIFIED）
+====================================================================

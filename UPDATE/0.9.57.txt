@@ -1,0 +1,35 @@
+====================================================================
+版本：v0.9.57
+日期：2026-12-23
+對照規格：docs_wiki/books/01_world_and_expedition.md（第三節：成長、雙軌導師與樓層上限）
+====================================================================
+
+一、變更明細
+1. 實戰遠征 XP 純線性樓層上限衰減（`calcFloorLinearDecayMult`）：
+   - 於 `web/data/guild_sim_config.json` 新增 `growth.floor_linear_decay_span: 20`，並於 `web/js/guild_sim_engine.js` 實作 `calcFloorLinearDecayMult(floorCap, currentStatSum, cfg)`。
+   - 以 `gap = 當前樓層上限 - (裸體六維總和 + 未分配自由點)` 計算：距離上限 `>= 20` 維持 `1.00×`；`1 ~ 19` 採純線性平滑 `clamp(gap / 20, 0, 1)`（每靠近 1 點降 `5%`）；`gap <= 0`（等於或超過上限）倍率直接歸 `0×` 且不累積溢出 XP。
+   - 同步套用於 `settleFieldMentoringXp`（實戰帶團）與 `web/js/app.js` 遠征戰勝結算（統一改走 `100 XP = 1 自由點` 刻度，並於戰報摘要顯示線性倍率）。
+2. 城鎮委託 XP 維持按委託難度（要求素質差）：
+   - `calcCommissionXp` 維持依 `Δ_comm = 委託要求裸體 - 角色裸體` 套用難度差倍率，不重複疊加遠征樓層線性衰減（仍受當前樓層與總潛力硬上限約束）。
+3. 導師特訓 XP 改按「導師與學徒素質差」：
+   - `tickHallTrainingDay` 改以 `mentorGap = 導師裸體 - (學徒裸體 + 未配自由點)` 計算倍率：`mentorGap <= 0` 歸 `0×`、`1 ~ 19` 純線性平滑 `mentorGap / 20`、`>= 20` 套用導師追趕倍率（`1.5× / 2.0× / 2.5×`）。
+   - `guild_hall_ui.js` 同步帶入 `unspent_ev_points`，避免保留未配點時繞過上限計算。
+4. 🍎 界門靈果定案直給自由點 `+1`：
+   - `web/js/app.js` 名冊服用【界門靈果】改為未達當前樓層上限（含未配自由點）時直接給予 `自由點 +1`（並回滿血魔），達上限則鎖住提示留給新人或等解鎖深層。
+5. 即時同步百科：`docs_wiki/books/01_world_and_expedition.md`（`wiki:01:sec_01`）。
+
+二、異動檔案
+- web/data/guild_sim_config.json
+- web/js/guild_sim_engine.js
+- web/js/guild_hall_ui.js
+- web/js/app.js
+- docs_wiki/books/01_world_and_expedition.md（經 librarian.py update）
+- 實作確認書.txt
+- UPDATE/0.9.57.txt
+
+三、驗證結果
+- `node --check web/js/guild_sim_engine.js / app.js / guild_hall_ui.js`：PASS
+- `python -m json.tool web/data/guild_sim_config.json`：PASS
+- `node tests/test_guild_sim_f1_f5.mjs`：PASS
+- `node tests/test_p1_pacing_retire_inherit_dorm.mjs`：PASS
+- 線性樓層衰減（`gap = 20/10/1/0/-5`）與導師素質差（`gap = 10/0`）邊界測試：PASS

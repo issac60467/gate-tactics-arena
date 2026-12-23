@@ -9,23 +9,150 @@
   "rows": 13,
   "front_gap": 5,
   "arena_spawns": {
-    "left_front": [[5, 6], [5, 5], [5, 7], [5, 4], [5, 8]],
-    "left_back": [[4, 6], [4, 5], [4, 7], [4, 4], [4, 8]],
-    "right_front": [[10, 6], [10, 5], [10, 7], [10, 4], [10, 8]],
-    "right_back": [[11, 6], [11, 5], [11, 7], [11, 4], [11, 8]]
+    "left_front": [
+      [
+        5,
+        6
+      ],
+      [
+        5,
+        5
+      ],
+      [
+        5,
+        7
+      ],
+      [
+        5,
+        4
+      ],
+      [
+        5,
+        8
+      ]
+    ],
+    "left_back": [
+      [
+        3,
+        6
+      ],
+      [
+        3,
+        5
+      ],
+      [
+        3,
+        7
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        3,
+        8
+      ]
+    ],
+    "right_front": [
+      [
+        10,
+        6
+      ],
+      [
+        10,
+        5
+      ],
+      [
+        10,
+        7
+      ],
+      [
+        10,
+        4
+      ],
+      [
+        10,
+        8
+      ]
+    ],
+    "right_back": [
+      [
+        12,
+        6
+      ],
+      [
+        12,
+        5
+      ],
+      [
+        12,
+        7
+      ],
+      [
+        12,
+        4
+      ],
+      [
+        12,
+        8
+      ]
+    ]
   },
   "overrides": [
-    {"col": 6, "row": 3, "terrain": "wall"},
-    {"col": 8, "row": 3, "terrain": "wall"},
-    {"col": 6, "row": 9, "terrain": "wall"},
-    {"col": 8, "row": 9, "terrain": "wall"},
-    {"col": 7, "row": 6, "terrain": "wall"},
-
-    {"col": 5, "row": 2, "terrain": "bush"},
-    {"col": 9, "row": 2, "terrain": "bush"},
-    {"col": 5, "row": 10, "terrain": "bush"},
-    {"col": 9, "row": 10, "terrain": "bush"},
-    {"col": 7, "row": 4, "terrain": "bush"},
-    {"col": 7, "row": 8, "terrain": "bush"}
+    {
+      "col": 6,
+      "row": 3,
+      "terrain": "wall"
+    },
+    {
+      "col": 8,
+      "row": 3,
+      "terrain": "wall"
+    },
+    {
+      "col": 6,
+      "row": 9,
+      "terrain": "wall"
+    },
+    {
+      "col": 8,
+      "row": 9,
+      "terrain": "wall"
+    },
+    {
+      "col": 7,
+      "row": 6,
+      "terrain": "wall"
+    },
+    {
+      "col": 5,
+      "row": 2,
+      "terrain": "bush"
+    },
+    {
+      "col": 9,
+      "row": 2,
+      "terrain": "bush"
+    },
+    {
+      "col": 5,
+      "row": 10,
+      "terrain": "bush"
+    },
+    {
+      "col": 9,
+      "row": 10,
+      "terrain": "bush"
+    },
+    {
+      "col": 7,
+      "row": 4,
+      "terrain": "bush"
+    },
+    {
+      "col": 7,
+      "row": 8,
+      "terrain": "bush"
+    }
   ]
 }

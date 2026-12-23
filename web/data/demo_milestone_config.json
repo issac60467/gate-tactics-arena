@@ -1,0 +1,39 @@
+{
+  "demo_mode": true,
+  "version": "0.9.34-demo",
+  "title": "邊境公會首月存亡考（試玩版里程碑）",
+  "max_distance_stage1": 13,
+  "max_distance_stage2": 20,
+  "hard_fog_wall_distance": 21,
+  "hard_fog_wall_notice": "🌫️ 前方為 F3《腐化林界》濃重瘴氣封鎖區（正式版開放）！",
+  "stage1_gate_notice": "🛡️ 需先完成【收官目標 1：討伐 F1 守門層主】，方可突破關隘踏入 F2《密林入侵帶》！",
+  "outposts_per_band": {
+    "F1": 2,
+    "F2": 2
+  },
+  "stage1_f1": {
+    "id": "demo_goal_1_f1",
+    "title": "收官目標 1｜站穩腳跟：完成 F1《外圍帶》全制霸",
+    "target_playtime_minutes": 120,
+    "tasks": [
+      { "id": "f1_rest", "label": "點亮 F1 公用休息處傳送錨點" },
+      { "id": "f1_outposts", "label": "拔除 F1 雙異變前哨（2/2）解除層主護盾" },
+      { "id": "f1_boss", "label": "擊敗 F1《外圍帶》守門層主" },
+      { "id": "f1_handover_or_payday", "label": "完成老後勤專才接班或通過首月 30 日零負債月結" }
+    ]
+  },
+  "stage2_f2": {
+    "id": "demo_goal_2_f2",
+    "title": "收官目標 2｜邊境霸主：完成 F2《密林入侵帶》",
+    "tasks": [
+      { "id": "f2_rest", "label": "點亮 F2 公用休息處傳送錨點" },
+      { "id": "f2_outposts", "label": "拔除 F2 雙異變前哨（2/2）解除層主護盾" },
+      { "id": "f2_boss", "label": "擊敗 F2《密林入侵帶》守門層主" },
+      { "id": "f2_payday", "label": "通過第 30 日月結帳單（零負債）" }
+    ],
+    "honors": [
+      { "id": "honor_inherit", "label": "🏅【薪火相傳】學會 1 招駐館導師親授絕學" },
+      { "id": "honor_arena", "label": "🏅【競技場踢館】擊敗至少 3 支離線競技場強隊" }
+    ]
+  }
+}

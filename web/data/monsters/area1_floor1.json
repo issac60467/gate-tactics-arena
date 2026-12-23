@@ -34,6 +34,45 @@
           "knockback": 1,
           "dash_to_target": true,
           "desc": "直線衝撞並擊退 1 格，撞牆或撞人將造成碰撞傷與失衡。"
+        },
+        {
+          "id": "m_boar_brace",
+          "name": "拱土蓄勢",
+          "kind": "buff_skill",
+          "ap": 1,
+          "mp": 0,
+          "cd": 2,
+          "range": 0,
+          "self_only": true,
+          "stance": "guard",
+          "dmg_red_pct": 18,
+          "desc": "刨土蓄勢進入短期穩態，本輪受物理傷害降低 18%。"
+        }
+      ],
+      "archetype": "tank",
+      "overworld_behavior": "territorial",
+      "watcher_aggro": "low",
+      "mutations": [
+        {
+          "id": "mut_tank_ram",
+          "name": "反衝破陣型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "STR +15%、擊退撞牆傷 +25%"
+        },
+        {
+          "id": "mut_tank_bulwark",
+          "name": "重裝壁壘型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "CON +15%、格擋 +8%"
+        },
+        {
+          "id": "mut_sp_boar_tusk",
+          "name": "暴走獠牙",
+          "kind": "species",
+          "unlock_floor": 2,
+          "desc": "蠻力衝撞改為擊退 2 格並附加【破甲】1 輪"
         }
       ]
     },
@@ -66,6 +105,45 @@
           "mult": 0.95,
           "flank_bleed_turns": 3,
           "desc": "抓擊目標；自側翼或背後命中時附加【流血】（3 輪）。"
+        },
+        {
+          "id": "m_cat_sidestep",
+          "name": "疾步側移",
+          "kind": "buff_skill",
+          "ap": 1,
+          "mp": 0,
+          "cd": 2,
+          "range": 0,
+          "self_only": true,
+          "dodge_pct_bonus": 15,
+          "move_bonus": 1,
+          "desc": "輕盈側步，本輪移動步數 +1 且閃避 +15%。"
+        }
+      ],
+      "archetype": "assassin",
+      "overworld_behavior": "stalker",
+      "watcher_aggro": "high",
+      "mutations": [
+        {
+          "id": "mut_asn_shadow",
+          "name": "影襲疾行型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "AGI +15% / PER +10%、側背暴擊 +12%"
+        },
+        {
+          "id": "mut_asn_mirage",
+          "name": "幻步閃避型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "AGI +15%、閃避 +10% 且閃避成功自拉 -60 CTB"
+        },
+        {
+          "id": "mut_sp_cat_claw",
+          "name": "幽林血爪",
+          "kind": "species",
+          "unlock_floor": 2,
+          "desc": "側襲抓擊流血層數 +1，暴擊時自拉 -40 CTB"
         }
       ]
     },
@@ -99,6 +177,44 @@
           "bleed_bonus_mult": 1.25,
           "bleed_turns": 3,
           "desc": "撕咬造成物理傷並掛【流血】；對已流血目標傷害提升。"
+        },
+        {
+          "id": "m_pup_howl",
+          "name": "呼群低嚎",
+          "kind": "buff_skill",
+          "ap": 1,
+          "mp": 0,
+          "cd": 3,
+          "range": 0,
+          "aoe_radius": 2,
+          "ally_ctb_pull": -45,
+          "desc": "向半徑 2 環內友軍低嚎呼應，小幅拉動友軍 CTB -45。"
+        }
+      ],
+      "archetype": "warrior",
+      "overworld_behavior": "patrol",
+      "watcher_aggro": "high",
+      "mutations": [
+        {
+          "id": "mut_war_berserk",
+          "name": "狂暴撕裂型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "STR +15%、血量 < 50% 傷害 +15%"
+        },
+        {
+          "id": "mut_war_rush",
+          "name": "疾行截殺型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "AGI +15%、搶先手且更難被感知看穿"
+        },
+        {
+          "id": "mut_sp_pup_pack",
+          "name": "群獵嚎叫",
+          "kind": "species",
+          "unlock_floor": 2,
+          "desc": "同場每多 1 隻犬科友軍，自身傷害 +8%"
         }
       ]
     },
@@ -125,7 +241,7 @@
           "name": "水霧療癒",
           "kind": "utility_spell",
           "ap": 2,
-          "mp": 15,
+          "mp": 0,
           "cd": 2,
           "range": 3,
           "heal_max_hp_pct": 0.16,
@@ -136,7 +252,7 @@
           "name": "泥漿彈",
           "kind": "offensive_spell",
           "ap": 1,
-          "mp": 10,
+          "mp": 0,
           "cd": 1,
           "range": 3,
           "arc": true,
@@ -144,6 +260,32 @@
           "slow_pct": 0.15,
           "slow_turns": 2,
           "desc": "曲射泥漿造成魔法傷並使目標減速 15%（2 輪）。"
+        }
+      ],
+      "archetype": "support",
+      "overworld_behavior": "territorial",
+      "watcher_aggro": "low",
+      "mutations": [
+        {
+          "id": "mut_sup_mist",
+          "name": "霧隱護療型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "CHA +15%、治療與護盾效果 +15%"
+        },
+        {
+          "id": "mut_sup_mire",
+          "name": "泥沼控場型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "MAG +10% / CHA +10%、緩速持續 +1 輪"
+        },
+        {
+          "id": "mut_sp_axo_venom",
+          "name": "毒霧分泌",
+          "kind": "species",
+          "unlock_floor": 2,
+          "desc": "泥漿彈命中額外附加 1 層【中毒】"
         }
       ]
     },
@@ -186,6 +328,32 @@
           "range": 0,
           "stance_phys_dr": 0.25
         }
+      ],
+      "archetype": "tank",
+      "overworld_behavior": "territorial",
+      "watcher_aggro": "normal",
+      "mutations": [
+        {
+          "id": "mut_tank_bulwark",
+          "name": "重裝壁壘型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "CON +15%、格擋 +8%"
+        },
+        {
+          "id": "mut_tank_thorns",
+          "name": "荊棘反刺型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "CON +10% / STR +10%、受近戰直擊反彈 12% 物傷"
+        },
+        {
+          "id": "mut_sp_kboar_oath",
+          "name": "誓約重盾",
+          "kind": "species",
+          "unlock_floor": 2,
+          "desc": "重盾戒備期間為相鄰友軍分攤 20% 直擊傷害"
+        }
       ]
     },
     {
@@ -211,7 +379,7 @@
           "name": "奧術飛彈",
           "kind": "offensive_spell",
           "ap": 2,
-          "mp": 15,
+          "mp": 0,
           "cd": 1,
           "range": 4,
           "direct": true,
@@ -222,11 +390,37 @@
           "name": "微風推力",
           "kind": "utility_spell",
           "ap": 2,
-          "mp": 15,
+          "mp": 0,
           "cd": 3,
           "range": 3,
           "mult": 0.6,
           "knockback": 1
+        }
+      ],
+      "archetype": "mage",
+      "overworld_behavior": "patrol",
+      "watcher_aggro": "normal",
+      "mutations": [
+        {
+          "id": "mut_mag_amp",
+          "name": "奧術增幅型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "MAG +15%、法術傷害 +12%"
+        },
+        {
+          "id": "mut_mag_gale",
+          "name": "疾風推斥型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "MAG +10% / AGI +10%、法術擊退距離 +1"
+        },
+        {
+          "id": "mut_sp_mcat_wind",
+          "name": "林風共鳴",
+          "kind": "species",
+          "unlock_floor": 2,
+          "desc": "微風推力射程 +1 並附加緩速 1 輪"
         }
       ]
     },
@@ -268,6 +462,32 @@
           "range": 1,
           "mult": 1.15,
           "guaranteed_crit_stealth_or_rear": true
+        }
+      ],
+      "archetype": "assassin",
+      "overworld_behavior": "stalker",
+      "watcher_aggro": "high",
+      "mutations": [
+        {
+          "id": "mut_asn_shadow",
+          "name": "影襲疾行型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "AGI +15% / PER +10%、側背暴擊 +12%"
+        },
+        {
+          "id": "mut_asn_reaper",
+          "name": "殘血收割型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "AGI +10% / STR +10%、對血量 < 40% 目標傷害 +20%"
+        },
+        {
+          "id": "mut_sp_rcat_step",
+          "name": "暗影連步",
+          "kind": "species",
+          "unlock_floor": 2,
+          "desc": "擊殺或背刺暴擊後免費回復 2 步移動"
         }
       ]
     },
@@ -326,7 +546,33 @@
           "stance_counter_dr": 0.3
         }
       ],
-      "hp_mult": 1.3
+      "hp_mult": 1.3,
+      "archetype": "warrior",
+      "overworld_behavior": "patrol",
+      "watcher_aggro": "high",
+      "mutations": [
+        {
+          "id": "mut_war_pierce",
+          "name": "破甲猛擊型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "STR +10% / PER +10%、普攻無視 15% 物防"
+        },
+        {
+          "id": "mut_war_leech",
+          "name": "嗜血續戰型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "STR +10% / CON +10%、近戰傷害 12% 轉為自身回血"
+        },
+        {
+          "id": "mut_sp_scissor_prune",
+          "name": "利剪修枝",
+          "kind": "species",
+          "unlock_floor": 2,
+          "desc": "命中破甲或流血目標時額外 +15% 破勢"
+        }
+      ]
     },
     {
       "id": "elite_scissor_hand",
@@ -383,7 +629,33 @@
           "stance_counter_dr": 0.3
         }
       ],
-      "hp_mult": 1.35
+      "hp_mult": 1.35,
+      "archetype": "warrior",
+      "overworld_behavior": "patrol",
+      "watcher_aggro": "high",
+      "mutations": [
+        {
+          "id": "mut_war_pierce",
+          "name": "破甲猛擊型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "STR +10% / PER +10%、普攻無視 15% 物防"
+        },
+        {
+          "id": "mut_war_leech",
+          "name": "嗜血續戰型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "STR +10% / CON +10%、近戰傷害 12% 轉為自身回血"
+        },
+        {
+          "id": "mut_sp_scissor_prune",
+          "name": "利剪修枝",
+          "kind": "species",
+          "unlock_floor": 2,
+          "desc": "命中破甲或流血目標時額外 +15% 破勢"
+        }
+      ]
     },
     {
       "id": "boss_oathwood_mad_dog",
@@ -444,7 +716,33 @@
           "vulnerable_turns": 2
         }
       ],
-      "hp_mult": 1.05
+      "hp_mult": 1.05,
+      "archetype": "boss",
+      "overworld_behavior": "territorial",
+      "watcher_aggro": "low",
+      "mutations": [
+        {
+          "id": "mut_war_berserk",
+          "name": "狂暴撕裂型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "STR +15%、血量 < 50% 傷害 +15%"
+        },
+        {
+          "id": "mut_war_leech",
+          "name": "嗜血續戰型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "STR +10% / CON +10%、近戰傷害 12% 轉為自身回血"
+        },
+        {
+          "id": "mut_sp_maddog_tide",
+          "name": "誓木狂潮",
+          "kind": "species",
+          "unlock_floor": 2,
+          "desc": "半血以下施放嗜血咆哮額外賦予自身 1 輪霸體"
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,42 @@
+====================================================================
+《界門裂隙：戰棋遠征 × 即時競技場》版本更新紀錄 — v0.9.29
+====================================================================
+日期：2026-12-22
+版本：v0.9.29（F1 試玩版全局整合 — 批次 A：公式與技能封口、第 05/06/07 冊 [待定] 全面清零）
+對照規格：docs_wiki/books/01, 05, 06, 08 冊、web/js/combat_engine.js、guild_sim_engine.js
+
+一、變更明細
+1. 4 招差異技能正式定案與引擎／JSON／百科三方封口：
+   - 401【鐵山靠】(sk_401_2)：擊退對齊 2 格，並補實裝基礎「靈動態勢」（stance='agile'，dodge_pct +18%，屬態勢圖層免疫驅散、可被破勢／暈眩解除；裝質變【閃擊】時取消）。
+   - 401【新月斬・質變：裸衣血戰】(sk_401_3_b1)：進入 500 蓄力瞬間快照並歸零四防（phys_def/mag_def/dodge_pct/block_pct），揮斬追加額外基礎物傷 = min(round(phys_atk*1.20), round((phys_def+mag_def)*0.75 + (dodge+block)*2.0))，結算或中斷時立即恢復原四防；同時修正物理蓄力具防斷招霸體與 0 受擊退條。
+   - 405【結晶壁壘】(sk_405_4)：定案瞬發（0 詠唱），並回填第 05 冊【晶爆破甲】與【結晶掩體】正式名稱。
+   - 420【全軍出擊】(sk_420_4)：定案融合版——修正 AI 進入真實 750 中蓄力軌距；蓄力期間半徑 5 環我軍享號角掩護受擊減傷 min(20%, 8% + CHA*0.12%)；蓄力完成瞬間半徑 5 環全額【淨化】(K=1.20x) ＋ 集體拉條 -120 CTB ＋ 2 輪激勵增傷 min(25%, 10% + CHA*0.15%)。
+2. C-1 大地圖【身心負荷（Wear Index）＋個人行囊負重】實戰注入 15×13 戰場（overworld_ui.js & app.js）：
+   - 啟動大地圖實戰時傳遞 buildOverworldCombatSnapshot()，真實套用四階 Wear 六維折減（1.00 / 0.90 / 0.78 / 0.65）與行囊負重（跑速/步數/閃避/攻擊倍率）至我方參戰單位（嚴格維持 grievous = 0 防火牆），並將公式寫入第 01 冊。
+3. C-2 城鎮素質擲骰委託平滑機率與純戰鬥個性加值公式（guild_sim_engine.js & 第 01 冊）：
+   - 隊長 100% ＋ 達標副手 38% ＋ 契合委託之純戰鬥個性每人 +8%（全隊上限 +16%）；R >= 1.00 保證 0% 擦傷，R > 1.05 線性開啟大成功（上限 45%），R < 1.00 線性開啟擦傷（上限 60%）。
+4. 百科第 05／06／07 冊 [待定] 與 [待討論] 全面歸零，第 08 冊與 formulas.js 註解統一 28 層裸體硬上限（第 1 區 165 / 180 / 192 / 204）。
+
+二、異動檔案
+- web/js/combat_engine.js
+- web/js/skills_talents.js
+- web/js/guild_sim_engine.js
+- web/js/overworld_ui.js
+- web/js/app.js
+- web/js/formulas.js
+- web/data/skills/all_90_skills.json
+- docs_wiki/books/01_world_and_expedition.md
+- docs_wiki/books/05_single_stat_skills.md
+- docs_wiki/books/06_dual_stat_skills.md
+- docs_wiki/books/08_area1_dark_forest_bestiary.md
+- tests/test_batch_a_formulas_and_skills.mjs（新增）
+- F1試玩版全局整合排程_完成後刪除.txt（新增並完成批次 A）
+- 實作確認書.txt / UPDATE/0.9.29.txt
+
+三、0-Token 驗證結果
+- node --check web/js/*.js：PASS（0 errors）
+- node tests/test_batch_a_formulas_and_skills.mjs：PASS（5/5）
+- 既定全 7 套自動化測試：全數 PASS
+- 第 05 / 06 / 07 冊掃描：[待定] = 0、[待討論] = 0
+- python tools/audit_tracker.py --status：PASS（7/7 VERIFIED）
+====================================================================

@@ -1,0 +1,13 @@
+# v0.9.19 更新紀錄（2026-12-21）
+主題：第 1 層《密林外圍》魔物結構重構（補第 2 招、2+1 異變、大地圖習性）＋ 大地圖【狂化魔物群】
+
+## 1. F1 魔物結構重構（`web/data/monsters/area1_floor1.json`，原六維素質維持不動、留待討論）
+- 前段 3 怪各補齊第 2 招 1 AP 輕量戰術小招（狂野豬【拱土蓄勢】、林間野貓【疾步側移】、誓木幼犬【呼群低嚎】）。
+- 全 10 隻 F1 魔物補齊 `archetype`、`overworld_behavior`（`patrol / territorial / stalker`）、`watcher_aggro`（`high / normal / low`）與 `mutations`（F1 登場 `2` 條通用異變 ＋ 預埋 `unlock_floor: 2` 之 `1` 條生物專屬異變）。
+
+## 2. 大地圖【狂化魔物群（Frenzied）】與習性差異
+- `overworld_engine.js`：各生態帶深處（`d >= 6`）生成【狂化魔物群】（戰力 `×1.20`、獎勵 `×1.50`），`territorial` 守礦怪不主動當戰後蹲點怪、`patrol / stalker` 保持高黃雀傾向。
+- `overworld_ui.js` & `overworld_prototype.html`：狂化魔物群以紅紫發光外框繪製於六角大地圖。
+
+## 3. 驗證與同步
+- 全部語法檢查、JSON 檢查與 4 大測試套件 ALL PASS；`wiki:08:sec_02` 已透過 `librarian.py` 同步（六維難度微調標註 `[待討論]`）；`Zone_05` 與 `Zone_06` 已 `VERIFIED`。

@@ -1,0 +1,36 @@
+====================================================================
+《界門裂隙：戰棋遠征 × 即時競技場》版本更新紀錄 — v0.9.24
+====================================================================
+日期：2026-12-22
+版本：v0.9.24（高消耗必做清單 — 項目 1：重產 30 支合法分層幽靈隊 ＋ 第 10 冊一鍵同步綠燈修復）
+對照規格：docs_wiki/books/10_arena_and_ghost_roster.md、web/js/player_legality.js
+
+一、變更明細
+1. 修正分層幽靈隊生成器樓層素質硬上限對齊（tools/generate_tiered_ghost_squads.mjs）：
+   - 依 player_legality.js 現行硬上限（F1 = 165、F2 = 180），調整各檔位裸體總和生成區間：
+     * F1：低檔 140–150（T0+T1）、中檔 151–159（T1）、高檔與獵手 160–165（T1 max）
+     * F2：低檔 163–169（T1 max）、中檔 170–175（T1/T2 混裝）、高檔與獵手 176–180（T2 peak）
+   - 產出版本標記升至 v0.9.24-tiered30。
+2. 4 核心重新演算 30 支分層 NPC 幽靈隊（web/data/ghosts/npc_ghost_squads.json）：
+   - F1 15 支（7 低／5 中／2 高 PvE 全部殘血 PvE 3/3 通過 ＋ 1 支高檔 PvP 獵手 [法坦/重坦/刺客/魔劍/重坦] 對 14 隊 14/14 = 100% 勝率）。
+   - F2 15 支（7 低／5 中／2 高 PvE 全部殘血 PvE 4/4 通過 ＋ 1 支高檔 PvP 獵手 [砲法/刺客/砲法/射手/長柄] 對 14 隊 14/14 = 100% 勝率）。
+   - 全數 30 支幽靈隊 ＋ 15 支 F2 競技場隊伍（共 45 隊）100% 通過 assertPlayerLegality() 6 條紅線檢核。
+3. 修復並執行第 10 冊一鍵同步（docs_wiki/books/10_arena_and_ghost_roster.md）：
+   - node tools/sync_squads_to_wiki.mjs 0 錯誤綠燈通過並自動回寫第 10 冊。
+   - 執行 python tools/librarian.py reindex 重建 195 筆館藏索引。
+
+二、異動檔案
+- tools/generate_tiered_ghost_squads.mjs
+- web/data/ghosts/npc_ghost_squads.json
+- docs_wiki/books/10_arena_and_ghost_roster.md
+- docs_wiki/CATALOG.md
+- 實作確認書.txt
+- 高消耗必做事項清單.txt
+- UPDATE/0.9.24.txt
+
+三、0-Token 驗證結果
+- node tools/generate_tiered_ghost_squads.mjs：PASS（total=30, 142.0s, 0 violations）
+- node tools/sync_squads_to_wiki.mjs：PASS（specialists=5, allRounders=10, ghosts=30）
+- python -m json.tool web/data/ghosts/npc_ghost_squads.json：PASS
+- python tools/librarian.py reindex：PASS（195 items）
+====================================================================

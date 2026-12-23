@@ -1,0 +1,29 @@
+# v0.9.14 更新紀錄（2026-12-21）
+主題：L4 大地圖即時探索 × RimWorld 小地圖現場 × 身心負荷（Milestone 1 引擎與獨立原型頁）
+
+## 1. 對照規格與核心定案
+- 對照 `docs_wiki/books/01_world_and_expedition.md`（`wiki:01:sec_01` 第八節）與子體討論定案，100% 封裝於 Zone_06（L4），零改動 L0–L3。
+- **三層鏡頭結構**：
+  1. **外層｜六角格《鬼谷八荒》式活體大地圖**：60° 扇形（`q >= 0 && r <= 0 && s <= 0 && q <= 32`，561 格、BFS 100% 連通）、四生態帶（F1–F4）合一、方案 A 時間流速（1x = 4 分鐘/日、月薪 ×3.5、負債寬限 10 天）、下一區採「區王 ＋ 公會 Rank 雙門檻」。
+  2. **中層｜《RimWorld》式小地圖現場**：隊伍採集、搭單次帳篷紮營、進公用休息處時進入 7 人小地圖自主作業與即時人物互動，同時外部怪物與 NPC 公會持續依目標移動／駐留／交戰。
+  3. **內層｜純 5v5 戰棋免疫亂入 ＋ 戰後黃雀在後**：任何 `in_battle` 實體免疫第三者中途插隊；場外目擊之怪物或敵對公會記為 `postBattleWatchers`，戰後立即觸發二次遭遇抉擇；我方目擊 NPC 公會交戰亦可選蹲點待戰。
+- **精力 × 每場負傷度 ➔ 合併單一【身心負荷（`wear_index`）】**：
+  - 裸體 `base_CON` 精力上限 `round(80 + clamp(base_CON, 0, 100) * 1.2)`；每場戰後即時累計 L4 `trauma`（絕不寫入 L2 `grievous`）。
+  - 合併四階負荷（狀態良好／身心俱疲／強弩之末／瀕臨極限），統一輸出戰前快照 `statMult` 並隨時間累積 `strain`；返城每日自然回復 65% 精力，搭配外部酒館／賭場自主放鬆（花個人零用錢，0 經濟漏洞）。
+- **雙向 `PER` 系統與道具規則**：
+  - 統一串接視野（4–10 格）、迷霧識破（揭露真實血量／結晶負重）、內外先手意圖權（外面偷襲／交易／離去 vs 裡面埋伏／收攤／交易 vs 對方先手）與伏擊 CTB 加成。
+  - 帳篷定案為**單次消耗品**（重 12，獨立探索道具格）；緊急棄貨保險絲嚴格由低階結晶丟起，絕不誤丟藥水／信標／帳篷。
+
+## 2. 新增與異動檔案
+- 新增 `web/data/overworld_config.json`（純資料驅動設定檔）
+- 新增 `web/js/overworld_engine.js`（L4 0-Token 大地圖與小地圖核心引擎）
+- 新增 `tests/test_overworld_m1.mjs`（6 大測試套件）
+- 新增 `web/overworld_prototype.html`（獨立簡約可試玩 Canvas 原型頁，零污染 `app.js`）
+- 同步更新 `docs_wiki/books/01_world_and_expedition.md`（透過 `librarian.py`）、`docs_wiki/WORKSPACE_MAP.md`、`docs_wiki/API_STUBS.md`、`實作確認書.txt`
+- 清理 `參考資料  看完若不再需要只刪除內部文件/` 內 10 份舊參考檔（保留資料夾本體與 `與子體討論結果.txt`）
+
+## 3. 驗證結果
+- `python -m json.tool web/data/overworld_config.json`：PASS
+- `node --check web/js/overworld_engine.js`：PASS
+- `node tests/test_overworld_m1.mjs`：PASS（6/6 suites）
+- `python tools/audit_tracker.py --verify Zone_06`：VERIFIED

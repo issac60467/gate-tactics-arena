@@ -1,0 +1,29 @@
+====================================================================
+版本更新紀錄：v0.9.46
+日期：2026-12-23
+對照規格：docs_wiki/books/01_world_and_expedition.md（大地圖探索極稀有靈果掉落）
+稽核分區：Zone_06（大地圖探索與採集極稀有靈果掉落率 F1 0.01% 起跳）
+====================================================================
+
+【一、本次變更明細】
+1. `web/data/overworld_config.json` 新增 `spirit_fruit_drop_rates` 樓層遞增極稀有掉落表：
+   - `F1: 0.01%`（`0.0001`）、`F2: 0.05%`（`0.0005`）、`F3: 0.15%`（`0.0015`）、`F4: 0.35%`（`0.0035`），日後開放第 2–7 大區將繼續向上遞增。
+2. `web/js/overworld_engine.js` × `overworld_ui.js` × `app.js` 完整串接：
+   - 遠征小隊揭開未知六角格或每完成 1 小時礦點採集時，依所在生態帶進行 0-Token 極稀有靈果判定；命中時寫入行囊並跳出金字日誌「✨【奇蹟發現】摘得極稀有【🍎 界門靈果】×1！」。
+   - 支援遠征中途自動存檔與返城自動入庫至 `guildVault.fruits`。
+
+【二、異動檔案清單】
+- web/data/overworld_config.json
+- web/js/overworld_engine.js
+- web/js/overworld_ui.js
+- web/js/app.js
+- web/index.html（升版 app.js?v=0946）
+- 實作確認書.txt
+- UPDATE/0.9.46.txt
+
+【三、0-Token 驗證結果】
+- `python -m json.tool web/data/overworld_config.json`：PASS
+- `node --check`（overworld_engine.js / overworld_ui.js / app.js）：PASS
+- `node tests/test_p1_pacing_retire_inherit_dorm.mjs`：5/5 PASS
+- `python tools/audit_tracker.py --verify Zone_06`：VERIFIED
+====================================================================

@@ -1,0 +1,37 @@
+{
+  "event_id": "evt_global_weary_rival_squad",
+  "pool": "global",
+  "title": "疲憊的鄰會小隊",
+  "weight": 9,
+  "max_per_run": 1,
+  "story": "一支精力透支的鄰會探索小隊正靠在岩陰下喘息，徽章顯示他們隸屬附近的邊境競爭公會，行囊看起來沉甸甸的。",
+  "options": [
+    {
+      "id": "share_potion",
+      "label": "分贈 1 瓶藥水並指路",
+      "desc": "消耗 1 瓶行囊藥水，該公會外交好感 +12，並獲得附近富礦或狂化魔物群情報。",
+      "effects": [
+        { "type": "consume_overworld_item", "item": "potion", "qty": 1 },
+        { "type": "npc_guild_diplomacy", "delta": 12 },
+        { "type": "reveal_nearby_poi", "radius": 6 }
+      ]
+    },
+    {
+      "id": "raid_weary",
+      "label": "趁其疲憊強行搶奪",
+      "desc": "立刻觸發 5v5 遭遇戰（對方以 60% 殘血入場），勝後奪取大量結晶，但該公會好感 -30 轉為敵對。",
+      "effects": [
+        { "type": "npc_guild_diplomacy", "delta": -30 },
+        { "type": "start_ghost_battle", "enemy_hp_pct": 60, "reward_tier": "large_crystals" }
+      ]
+    },
+    {
+      "id": "pass_peacefully",
+      "label": "點頭致意、各自安好",
+      "desc": "不惹事端，該公會好感 +2。",
+      "effects": [
+        { "type": "npc_guild_diplomacy", "delta": 2 }
+      ]
+    }
+  ]
+}

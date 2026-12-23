@@ -1093,9 +1093,7 @@
             "MAG": 15,
             "CHA": 18
           },
-          "personalities": [
-            "元素親和"
-          ],
+          "personalities": [],
           "keystones": [
             "ks_per"
           ],
@@ -1534,7 +1532,7 @@
             "CHA": 16
           },
           "personalities": [
-            "嗜血成性"
+            "睚眥必報"
           ],
           "keystones": [
             "ks_str"
@@ -1691,7 +1689,7 @@
             "CHA": 18
           },
           "personalities": [
-            "喜新厭舊"
+            "慢熱"
           ],
           "keystones": [
             "ks_per"
@@ -1844,7 +1842,7 @@
             "CHA": 36
           },
           "personalities": [
-            "嗜血成性"
+            "睚眥必報"
           ],
           "keystones": [
             "ks_con"
@@ -2311,7 +2309,6 @@
             "CHA": 22
           },
           "personalities": [
-            "謹慎游擊",
             "天縱奇才"
           ],
           "keystones": [

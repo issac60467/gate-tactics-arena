@@ -1,0 +1,15 @@
+# v0.9.23 更新紀錄（2026-12-22）
+主題：F1 試玩版臨門一腳全接通（20 個真實事件彈窗 × 狂化／殘血戰棋直連 × 補給購買 × 多隊頁籤 × 會長房躺床加速）
+
+## 1. 20 個真實事件 JSON 全面接入水晶球（`overworld_engine.js` / `overworld_ui.js`）
+- `overworld_ui.js` 自動載入 `web/data/events/manifest.json` 全 20 個探索事件進入 `world.eventPool`。
+- `pickOverworldEvent()` ＋ `applyOverworldEventOption()` 支援全數新舊事件效果（`gain_overworld_item` 帳篷／藥水／信標、`gain_crystals`、`heal_party` 含 `stamina_pct`、`party_strain_delta`、`reduce_highest_trauma`、`reveal_fog_radius`、`npc_guild_diplomacy`、`start_ghost_battle` 含 `enemy_hp_pct` 與 `require_max_per` 選項過濾）。
+
+## 2. 狂化 ×1.20 與殘血 NPC 公會直連 15×13 真實戰棋（`web/js/app.js`）
+- `startNodeBattle()` 接通 `node.overworldBattleCtx.encounterSpec`：狂化魔物群自動套用 `statMult: 1.2` 與 `【狂化】` 前綴；蹲點 NPC 公會遭遇真實繼承大地圖 `enemyHpPct` 殘血入場。
+
+## 3. 公會補給購買、多隊頁籤與會長房躺床加速（`web/index.html` / `web/js/overworld_ui.js`）
+- 水晶球新增「🛒 買帳篷(8能)」「🛒 買信標(25能)」（扣公會倉庫結晶能量）、「➕ 派出第2隊」＋頂部多隊頁籤切換、以及「🛏️ 會長房躺床(4x) ⇄ ☀️ 起床(回1x)」即時流速切換。
+
+## 4. 驗證與同步
+- `node --check`（`app.js` / `overworld_ui.js` / `overworld_engine.js`）PASS；4 大測試套件 ALL PASS（`test_overworld_m1.mjs` 8/8 suites）；`API_STUBS.md`、`DAILY_BRIEFING_LATEST.md` 已更新，`Zone_06` 已 `VERIFIED`。

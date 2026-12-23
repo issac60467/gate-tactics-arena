@@ -1,0 +1,36 @@
+====================================================================
+《界門裂隙：戰棋遠征 × 即時競技場》版本更新紀錄 — v0.9.26
+====================================================================
+日期：2026-12-22
+版本：v0.9.26（高消耗必做清單 — 項目 3：第 05／06／07 冊程式實裝 ↔ 百科對帳清 [待定]）
+對照規格：web/data/skills/all_90_skills.json、web/js/skills_talents.js
+
+一、變更明細
+1. 批次對帳並回填 32 處「已實裝但百科仍標註 [待定]／[待討論]」之精準數值（0 創意杜撰）：
+   - docs_wiki/books/05_single_stat_skills.md（1 處）：
+     * 【躍擊】AP / CD / 射程回填實裝值 3 / 4 / 4。
+   - docs_wiki/books/06_dual_stat_skills.md（21 處）：
+     * 全數 20 條雙修技能（破陣弩、穿甲破陣箭、奔雷閃、奔雷、狂風大作、馭風凌空、乘勢而為、暴風雪、滅殺炮、戰熊夥伴、獵鷹夥伴、鏡花水月、淨水潮汐、過肩摔、雲手牽引、梯雲蹤、裂地飛斧、嗜血狂獵、合擊號令、戒備射擊）回填 all_90_skills.json 實裝 AP / CD / 射程。
+     * 【雷獄】學習條件回填實裝門檻：裸體 AGI + MAG >= 84。
+   - docs_wiki/books/07_personalities_mods_and_keystones.md（10 處）：
+     * 全部 10 顆核心天賦（引力、不動如山、見縫插針、後發先至、借力使力、枕戈待旦、電光石火、搖曳生姿、拒敵千里、寒冬）回填 skills_talents.js 實裝門檻（單系 >= 45、雙系總和 >= 120），並移除過時「（暫名）」標記。
+2. 保留真正待討論／待創作項目（零杜撰）：
+   - 僅剩 6 處細部公式係數 [待定]（靈動態勢閃避%、裸衣血戰換算係數、雷獄雷擊係數、十字連斬處決係數、斬將奪旗回血值、全軍出擊號角係數）與 97 處空白擴充模組／天賦分支 [待填]（05 冊 29、06 冊 58、07 冊 10）。
+   - 全三冊 [待討論] 正式歸零（0 筆）。
+3. 刪除一次性暫存腳本、執行 python tools/librarian.py reindex（195 items），並將 Zone_03～Zone_06 重新驗收鎖回 [VERIFIED]。
+
+二、異動檔案
+- docs_wiki/books/05_single_stat_skills.md
+- docs_wiki/books/06_dual_stat_skills.md
+- docs_wiki/books/07_personalities_mods_and_keystones.md
+- docs_wiki/CATALOG.md
+- audit_zones.json
+- 實作確認書.txt
+- 高消耗必做事項清單.txt
+- UPDATE/0.9.26.txt
+
+三、0-Token 驗證結果
+- 殘留標記掃描：05 冊(待定2/待討論0/待填29)、06 冊(待定4/待討論0/待填58)、07 冊(待定0/待討論0/待填10)
+- python tools/librarian.py reindex：PASS（195 items）
+- python tools/audit_tracker.py --status：PASS（7/7 VERIFIED）
+====================================================================

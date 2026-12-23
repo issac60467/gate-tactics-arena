@@ -1,0 +1,33 @@
+====================================================================
+版本更新紀錄：v0.9.40
+日期：2026-12-23
+對照規格：docs_wiki/books/01_world_and_expedition.md（RimWorld 沉浸雙工時鐘與會長房躺床純加速模式）
+稽核分區：Zone_06（前端公會本館時鐘、流速控制與晝夜光影）
+====================================================================
+
+【一、本次變更明細】
+1. 活體公會本館左上單行 HUD 接入 RimWorld 即時時鐘與流速控制：
+   - 顯示 `🌅/☀️/🌇/🌙 HH:MM`（依 `1x = 8 分鐘/遊戲日` 基準每秒推進 3 遊戲分鐘），旁邊附極簡 `⏸ / 1x / 2x / 4x` 流速按鈕。
+   - 開啟任何房間彈窗、名冊或模擬棋盤時自動暫停計時，避免閱覽時偷跑時間。
+   - 時鐘自然跨過 `24:00` 時自動觸發 `advanceSingleDay()`，無縫結算導師特訓、傷患靜養、月結與公關室 15 人名簿送達會長書桌。
+2. 會長房躺床純加速模式（對齊百科規格）：
+   - 走近會長床鋪按 `E` 躺床後，時鐘自動切入 **`💤 8x`** 快轉，隨時按 `E` 或移動方向鍵即可立刻起床恢復原流速。
+3. 活體公會與宿舍館晝夜氛圍光影：
+   - 清晨微暖金光、黃昏橘紅夕陽、深夜深藍夜色搭配各房間暖燭光暈，增強 RimWorld 生活沉浸感。
+4. 美術備忘紀錄：
+   - 於 `00_常用與文件中心/開發工具與免費素材清單.md` 紀錄「開場繪本第三幕之後重繪為富二代在房間看著阿福遞交人才名簿」。
+
+【二、異動檔案清單】
+- web/index.html（新增 #hudClockBadge 與 #hudClockSpeedBar，升版 app.js?v=0940）
+- web/js/guild_hall_ui.js（新增 advanceSingleDay 跨日橋接）
+- web/js/guild_live_hall.js（即時時鐘、流速控制、躺床 8x、晝夜氛圍光影）
+- 00_常用與文件中心/開發工具與免費素材清單.md
+- 實作確認書.txt
+- UPDATE/0.9.40.txt
+
+【三、0-Token 驗證結果】
+- `node --check web/js/guild_live_hall.js` / `guild_hall_ui.js`：PASS
+- `node tests/test_p1_pacing_retire_inherit_dorm.mjs`：5/5 PASS
+- `node tests/test_batch_e_guild_hall_wiring.mjs`：5/5 PASS
+- `python tools/audit_tracker.py --verify Zone_06`：VERIFIED
+====================================================================

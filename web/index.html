@@ -29,12 +29,13 @@
     <div class="tavern-panel">
       <div class="tavern-top">
         <div>
-          <h2>🍺 邊境酒館</h2>
+          <h2>📜 人才應徵名簿</h2>
           <div id="tavernOddsBar" style="font-size:12px; color:#b8c7b3; margin-top:3px;"></div>
         </div>
-        <div class="tavern-actions" style="display:flex; gap:8px;">
-          <button id="btnTavernBackTown" class="pixel-btn" style="display:none;">← 返回公會</button>
-          <button id="btnRefreshTavern" class="pixel-btn">🔄 重新物色冒險者（剩 2 次）</button>
+        <div class="tavern-actions" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <div id="dossierPagerBar" style="display:flex; gap:5px; align-items:center;"></div>
+          <button id="btnTavernBackTown" class="pixel-btn" style="display:none;">← 返回會長房</button>
+          <button id="btnRefreshTavern" class="pixel-btn" style="display:none;">🔄 重新物色冒險者</button>
         </div>
       </div>
 
@@ -50,117 +51,142 @@
     </div>
   </section>
 
-  <!-- ================= SCENE 2.5: BORDER TOWN / GUILD HUB ================= -->
+  <!-- ================= SCENE 2.5: FULLSCREEN LIVE GUILD HALL + CORNER HUD ================= -->
   <section id="sceneTown" class="scene">
     <div class="town-panel">
-      <div class="town-header">
-        <div>
-          <h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span id="townGuildTitle">🏰 邊境冒險者公會</span>
-            <button id="btnRenameGuild" class="pixel-btn sm" style="font-size:11px;padding:2px 7px;" title="自訂你的公會名稱（將顯示於戰報信箱、幽靈派遣與好友房碼）">✏️ 公會改名</button>
-          </h2>
-          <div id="townBanner" class="town-banner">公會運作中——整補小隊、調配戰術，準備好就再次踏入界門裂隙！</div>
+      <!-- 100% Fullscreen Interactive Pixel Guild Hall Canvas -->
+      <canvas id="guildLiveCanvas" width="960" height="540"></canvas>
+
+      <!-- Top-Left Collapsible Minimal Status HUD (default compact 1-line, click ▼ to expand) -->
+      <div id="hudTopLeft" class="hud-corner hud-tl">
+        <div class="hud-tl-summary">
+          <b id="townGuildTitle" style="color:#ffd980;font-size:13px;">🏰 邊境冒險者公會</b>
+          <span id="hudClockBadge" style="color:#ffe58f;font-weight:bold;background:rgba(43,33,24,0.85);padding:1px 6px;border-radius:4px;border:1px solid #8c6d46;">☀️ 08:00</span>
+          <span id="hudClockSpeedBar" style="display:inline-flex;gap:2px;align-items:center;">
+            <button class="pixel-btn sm hud-spd-btn" data-speed="0" style="font-size:10px;padding:1px 5px;" title="暫停公會時間">⏸</button>
+            <button class="pixel-btn sm hud-spd-btn gold" data-speed="1" style="font-size:10px;padding:1px 5px;" title="1x 標準流速（8 分鐘/遊戲日）">1x</button>
+            <button class="pixel-btn sm hud-spd-btn" data-speed="2" style="font-size:10px;padding:1px 5px;" title="2x 加速">2x</button>
+            <button class="pixel-btn sm hud-spd-btn" data-speed="4" style="font-size:10px;padding:1px 5px;" title="4x 快轉">4x</button>
+          </span>
+          <span id="hudCompactSummary" style="color:#e5d3b3;">📅 第 1 天 ｜ 🛏️ 8/12床 ｜ 👤 代班 1/1</span>
+          <span id="vaultMatBadge" class="status-pill" style="font-size:11px;padding:1px 6px;">💎 0 能</span>
+          <button id="btnToggleHudTl" class="pixel-btn sm" style="font-size:10px;padding:1px 6px;" title="展開／收合公會詳細資訊">▼ 詳細</button>
         </div>
-        <div class="town-vault">
-          <span id="vaultRepBadge" class="status-pill" style="cursor:help;">🏅 聲望 Lv.1</span>
-          <span id="vaultMatBadge" class="status-pill">📦 公會倉庫：0 界門材料</span>
-          <span id="vaultFruitBadge" class="status-pill">🍎 庫存靈果：0</span>
-          <button class="pixel-btn btn-open-codex">📖 冒險者手冊</button>
-          <button id="btnResetSave" class="pixel-btn" title="清除目前存檔，重新開始開局劇情">🔄 新局</button>
-        </div>
-      </div>
-
-      <div class="town-actions-grid">
-        <button id="btnTownEnterGate" class="town-card primary">
-          <div class="town-card-icon">🚪</div>
-          <div class="town-card-title">踏入界門</div>
-          <div class="town-card-desc">選擇已開放之界門關卡與小節，全隊滿血滿魔出征 16 階爬塔</div>
-        </button>
-
-        <button id="btnTownRoster" class="town-card">
-          <div class="town-card-icon">👥</div>
-          <div id="townRosterTitle" class="town-card-title">公會成員與編隊（5 / 30）</div>
-          <div class="town-card-desc">查看成員、編組 5 人、改名、自由配點、穿戴裝備與餵果</div>
-        </button>
-
-        <button id="btnTownForge" class="town-card">
-          <div class="town-card-icon">🔨</div>
-          <div id="townForgeTitle" class="town-card-title">魔導作坊（鍛造裝備）</div>
-          <div class="town-card-desc">消耗界門材料打造 T1–T5 武器防具，穿戴即時改變外觀與流派</div>
-        </button>
-
-        <button id="btnTownGambit" class="town-card">
-          <div class="town-card-icon">⚙️</div>
-          <div class="town-card-title">小隊戰術整備</div>
-          <div class="town-card-desc">調整出戰隊員的走位傾向、技能條件與目標優先順序</div>
-        </button>
-
-        <button id="btnTownTavern" class="town-card">
-          <div class="town-card-icon">🍺</div>
-          <div class="town-card-title">前往邊境酒館</div>
-          <div class="town-card-desc">物色新一批流浪冒險者加入公會名冊（最多 30 人）</div>
-        </button>
-
-        <button id="btnTownArena" class="town-card">
-          <div class="town-card-icon">🏟️</div>
-          <div class="town-card-title">公會競技場（RL 16 強／房碼）</div>
-          <div class="town-card-desc">5 張對稱賽場自由切磋：挑戰 RL 16 強或貼上好友幽靈房碼對戰（不損爬塔狀態）</div>
-        </button>
-      </div>
-
-      <div class="town-squad-section">
-        <div class="town-section-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <span>現行出戰 5 人小隊（已於公會休養恢復至最佳狀態）</span>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button id="btnOpenDispatch" class="pixel-btn sm gold" title="派遣 5 人駐守已通關樓層 8 小時：85% 血量百場實測頭目勝率決定每小時材料產出，並自動登錄為該層幽靈隊">🚀 幽靈派遣・準備出發</button>
-            <button id="btnOpenMailbox" class="pixel-btn sm" style="background:#3a2d4c;border-color:#9e82c8;color:#f5edff;" title="查看派遣小隊收到的遭遇戰報並進行 0-Token 本地重播">📬 戰報信箱 <span id="mailboxBadge" style="display:none;background:#d94b4b;color:#fff;padding:0 5px;border-radius:8px;font-size:10px;margin-left:3px;">0</span></button>
+        <div id="hudP0AlertStrip"></div>
+        <div class="hud-tl-details">
+          <div class="town-header" style="margin-bottom:5px;">
+            <button id="btnRenameGuild" class="pixel-btn sm" style="font-size:10px;padding:1px 6px;" title="自訂公會名稱">✏️ 改名</button>
+            <div class="town-vault">
+              <span id="vaultRepBadge" class="status-pill" style="cursor:help;font-size:11px;">🏅 Lv.1</span>
+              <span id="vaultFruitBadge" class="status-pill" style="font-size:11px;">🍎 0</span>
+            </div>
           </div>
+          <div id="guildSimStatusBar"></div>
+          <div id="townBanner" class="town-banner">WASD 或點擊房間走動（按 E 互動），隨時按 C 掏出隨身水晶球！</div>
+        </div>
+      </div>
+
+      <!-- Top-Right Collapsible Drawer Buttons -->
+      <div class="hud-corner hud-tr">
+        <button class="pixel-btn sm gold" data-hud-drawer="drawerGoals" title="檢視試玩版 F1/F2 收官目標、執照證書與新手導覽">🎯 目標/導覽</button>
+        <button class="pixel-btn sm" data-hud-drawer="drawerSquad" title="檢視現行 5 人出戰小隊配置">⚔️ 出戰小隊</button>
+        <button class="pixel-btn sm btn-open-codex">📖 手冊</button>
+        <button class="pixel-btn sm" data-hud-drawer="drawerMenu" title="系統選單、推進1日與傳統快捷選單">⚙️ 選單</button>
+      </div>
+
+      <!-- Drawer 1: Goals & Tutorial -->
+      <div id="drawerGoals" class="hud-drawer">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <b style="color:#ffd980;">🎯 試玩版雙階段目標與新手導覽</b>
+          <button class="pixel-btn sm hud-drawer-close">✕</button>
+        </div>
+        <div id="hudDemoMilestoneBox" style="margin-bottom:10px;padding:9px 11px;background:#1e1710;border:1px solid #8c6d46;border-radius:6px;"></div>
+        <div id="townTutorialCard" style="display:none;padding:10px 12px;background:linear-gradient(135deg,#fff7df,#f7e8c3);border:2px solid #d49b2a;border-radius:8px;color:#3a2812;"></div>
+      </div>
+
+      <!-- Drawer 2: Active 5-Hero Squad -->
+      <div id="drawerSquad" class="hud-drawer" style="width:min(760px,94vw);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <b style="color:#ffd980;">⚔️ 現行出戰 5 人小隊（於公會休養整補後隨時按 C 踏入界門）</b>
+          <button class="pixel-btn sm hud-drawer-close">✕</button>
         </div>
         <div id="townSquadGrid" class="town-squad-grid"></div>
       </div>
 
-      <div id="localGhostTestBar" style="display:none;margin-top:12px;padding:10px 14px;background:rgba(40,30,52,0.82);border:1.5px dashed #9b7fd1;border-radius:8px;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span style="color:#e6d5ff;font-weight:bold;font-size:13px;">🧪 本機專屬測試｜對陣幽靈隊伍：</span>
-        <select id="localGhostSelect" class="pixel-select" style="flex:1;min-width:220px;background:#231b30;color:#f3ebff;border-color:#8a6bc2;font-size:12px;"></select>
-        <button id="btnLocalGhostTest" class="pixel-btn gold sm">⚔️ 立即開打幽靈測試戰</button>
-        <button id="btnOpenSandbox" class="pixel-btn sm" style="background:#3c2a5a;border-color:#9e7ce0;color:#f5ecff;">🧪 假人技能測試場</button>
+      <!-- Drawer 3: System, Day Advance, Legacy Shortcut Grid & Local Test Bar -->
+      <div id="drawerMenu" class="hud-drawer" style="width:min(640px,94vw);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <b style="color:#ffd980;">⚙️ 公會系統選單與快捷直達</b>
+          <button class="pixel-btn sm hud-drawer-close">✕</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:7px 9px;margin-bottom:9px;background:rgba(28,36,28,0.85);border:1px solid #4c6b4c;border-radius:6px;">
+          <span id="saveStatusStamp" style="font-size:11.5px;color:#b8f3b8;font-weight:bold;">💾 本機自動存檔就緒</span>
+          <div style="margin-left:auto;display:flex;gap:5px;flex-wrap:wrap;">
+            <button id="btnManualSaveNow" class="pixel-btn sm gold">💾 立即存檔</button>
+            <button id="btnExportSaveJson" class="pixel-btn sm">⬇️ 匯出存檔 (.json)</button>
+            <button id="btnImportSaveJson" class="pixel-btn sm">⬆️ 匯入存檔</button>
+            <input id="inputImportSaveJson" type="file" accept=".json,application/json" style="display:none;" />
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button id="btnQuickNextDay" class="pixel-btn sm">⏭️ 推進 1 日</button>
+          <button id="btnQuickBedroomRest" class="pixel-btn sm">🛏️ 會長房躺床快轉</button>
+          <button id="btnQuickOpenHall" class="pixel-btn sm gold">🏛️ 後勤與月結廳</button>
+          <button id="btnResetSave" class="pixel-btn sm" style="margin-left:auto;">🔄 重新開局</button>
+        </div>
+        <div class="town-actions-grid" style="grid-template-columns:repeat(2,1fr);margin-bottom:10px;">
+          <button id="btnTownCrystalBall" class="town-card primary" style="border-color:#58a6ff;padding:10px;">
+            <div class="town-card-title">🔮 界門水晶球（大地圖出征）</div>
+            <div class="town-card-desc">5 主力＋2 後備踏入 60° 扇形大地圖</div>
+          </button>
+          <button id="btnTownGuildHall" class="town-card" style="border-color:#c9922c;padding:10px;">
+            <div class="town-card-title">🏛️ 五大後勤與月結廳</div>
+            <div class="town-card-desc">導師／鐵匠／煉藥／醫務／公關／宿舍擴建</div>
+          </button>
+          <button id="btnTownRoster" class="town-card" style="padding:10px;">
+            <div id="townRosterTitle" class="town-card-title">👥 公會成員與編隊</div>
+            <div class="town-card-desc">編組 5 主力＋2 後備、配點、裝備與技能</div>
+          </button>
+          <button id="btnTownForge" class="town-card" style="padding:10px;">
+            <div id="townForgeTitle" class="town-card-title">🔨 魔導作坊（鍛造裝備）</div>
+            <div class="town-card-desc">消耗界門結晶打造 T1–T7 武器防具</div>
+          </button>
+          <button id="btnTownGambit" class="town-card" style="padding:10px;">
+            <div class="town-card-title">⚙️ 小隊戰術整備</div>
+            <div class="town-card-desc">調整出戰隊員走位、技能條件與優先序</div>
+          </button>
+          <button id="btnTownTavern" class="town-card" style="padding:10px;">
+            <div class="town-card-title">🚪 城鎮外出區（酒館／賭場／大街）</div>
+            <div class="town-card-desc">舉辦自選名單酒會與查看團員放鬆動態</div>
+          </button>
+          <button id="btnTownArena" class="town-card" style="padding:10px;grid-column:span 2;">
+            <div class="town-card-title">🏟️ 公會競技場（F2 16 強／好友房碼）</div>
+            <div class="town-card-desc">5 張對稱賽場自由切磋與好友藍圖對戰</div>
+          </button>
+        </div>
+        <div id="localGhostTestBar" style="display:none;padding:9px 10px;background:rgba(40,30,52,0.88);border:1.5px dashed #9b7fd1;border-radius:8px;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="color:#e6d5ff;font-weight:bold;font-size:12px;">🧪 本機測試：</span>
+          <select id="localGhostSelect" class="pixel-select" style="flex:1;min-width:180px;background:#231b30;color:#f3ebff;border-color:#8a6bc2;font-size:11.5px;"></select>
+          <button id="btnLocalGhostTest" class="pixel-btn gold sm">⚔️ 幽靈測試戰</button>
+          <button id="btnOpenSandbox" class="pixel-btn sm" style="background:#3c2a5a;border-color:#9e7ce0;color:#f5ecff;">🧪 假人測試場</button>
+        </div>
       </div>
-    </div>
-  </section>
 
-  <!-- ================= SCENE 3: HORIZONTAL 13-STAGE TOWER MAP ================= -->
-  <section id="sceneMap" class="scene">
-    <div class="map-shell">
-      <header class="map-topbar">
-        <div class="map-title">🌲 第 1 區《幽暗森林》・第 1 層《密林外圍》</div>
-        <div class="map-status">
-          <span id="mapStepBadge" class="status-pill">第 0 / 13 階</span>
-          <span id="bagMatBadge" class="status-pill">📦 界門材料：0</span>
-          <span id="bagFruitBadge" class="status-pill" style="display:none;">🍎 界門靈果：0</span>
-          <span id="bagBuffBadge" class="status-pill buff" style="display:none;"></span>
-          <button id="btnOpenBag" class="pixel-btn">🎒 背包</button>
-          <button class="pixel-btn btn-open-codex">📖 手冊</button>
-          <button id="btnMapGambit" class="pixel-btn">⚙️ 調整小隊戰術</button>
-        </div>
-      </header>
-
-      <div class="map-viewport">
-        <div id="towerMapCanvas" class="tower-map-canvas">
-          <svg id="towerMapSvg" class="tower-map-svg"></svg>
-          <div id="towerMapNodes" class="tower-map-nodes"></div>
-        </div>
+      <!-- Bottom-Left 3-Stage Pace Switcher -->
+      <div class="hud-corner hud-bl">
+        <button class="pixel-btn sm" data-gm-pace="slow">🐢 慢走</button>
+        <button class="pixel-btn sm gold" data-gm-pace="walk">🚶 走路</button>
+        <button class="pixel-btn sm" data-gm-pace="run">🏃 奔跑</button>
+        <span id="gmPaceLabel" style="font-size:11px;color:#ffd980;">步速：🚶 走路（R 切換）</span>
       </div>
 
-      <footer class="map-footer">
-        <div id="mapSquadStrip" class="map-squad-strip"></div>
-        <div class="map-legend">
-          <span>⚔️ 普通魔物</span>
-          <span>💀 菁英強敵</span>
-          <span>❓ 未知遭遇</span>
-          <span>🔥 營火休整</span>
-          <span>👑 層主頭目</span>
-        </div>
-      </footer>
+      <!-- Bottom-Right Portable Guild Master Items -->
+      <div class="hud-corner hud-br">
+        <span style="font-size:11px;color:#9ad1ff;">隨身：</span>
+        <button id="btnPortableCrystal" class="pixel-btn sm gold" style="border-color:#58a6ff;" title="會長隨身攜帶的界門水晶球：任何位置（含躺床中）按 C 隨時觀看前線">🔮 水晶球 [C]</button>
+        <button id="btnPortableRoster" class="pixel-btn sm" title="隨時翻閱公會名冊、5+2 編隊、配點與裝備">📋 名冊 [Tab]</button>
+        <button id="btnPortableGambit" class="pixel-btn sm" title="隨時調整出戰小隊 Gambit 戰術規則">⚙️ 戰術 [G]</button>
+      </div>
     </div>
   </section>
 
@@ -174,6 +200,7 @@
       <button id="btnStartBattle" class="pixel-btn gold">▶ 開始戰鬥</button>
       <button id="btnPauseBattle" class="pixel-btn" style="display:none;">⏸ 暫停</button>
       <button id="btnSpeedBattle" class="pixel-btn">⏩ 速度 1×</button>
+      <button id="btnFastResolveBattle" class="pixel-btn" style="display:none;" title="略過剩餘動畫，本地高速演算直接結算本場">⚡ 直接結算</button>
       <button id="btnSandboxSaveExit" class="pixel-btn gold" style="display:none;">💾 結束並存檔測試戰報</button>
     </div>
   </header>
@@ -267,75 +294,6 @@
     </div>
   </div>
 
-  <!-- Campfire Rest Modal -->
-  <div id="campfireModal" class="modal-backdrop">
-    <div class="event-book" style="width:min(520px, 92vw);">
-      <div class="event-header">
-        <div id="campTitle" class="event-title">⛺ 休息處</div>
-      </div>
-      <div id="campDesc" class="event-story" style="margin-bottom:14px;">
-        溫暖的營火驅散了密林的寒意。你可以在這裡包紮傷口、調整小隊戰術規則，再繼續深入界門。
-      </div>
-      <div class="event-options">
-        <button id="btnCampRest" class="event-opt">
-          <div class="opt-title">▸ 紮營休整（回復全隊 30% HP / 20% MP）</div>
-          <div class="opt-desc">穩妥恢復體力與魔力，為接下來的戰鬥做準備。（與潛心修練二選一）</div>
-        </button>
-        <button id="btnCampTrain" class="event-opt">
-          <div class="opt-title">▸ 潛心修練（全隊獲得 +2 點 8:2 實戰成長）</div>
-          <div class="opt-desc">放棄本次回血，在營火旁演武磨練直接提升素質與累積自由配點。（與紮營休整二選一）</div>
-        </button>
-        <button id="btnCampGambit" class="event-opt">
-          <div class="opt-title">▸ 調整小隊戰術規則（免費）</div>
-          <div class="opt-desc">檢查或重新安排各隊員的技能觸發條件與目標優先順序。</div>
-        </button>
-        <button id="btnCampFruit" class="event-opt" style="display:none;">
-          <div class="opt-title">▸ 現場服用【界門靈果】</div>
-          <div class="opt-desc">立即強化一名隊員的基礎素質（+3 點）。</div>
-        </button>
-      </div>
-      <div id="campResult" class="event-result"></div>
-      <div style="margin-top:12px; text-align:right;">
-        <button id="btnCampLeave" class="pixel-btn gold" style="display:none;">收拾行囊，繼續前行 ▸</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Ghost Squad Campfire Encounter Modal (Prisoner's Dilemma) -->
-  <div id="ghostModal" class="modal-backdrop">
-    <div class="event-book" style="width:min(560px, 92vw);">
-      <div class="event-header">
-        <div id="ghostTitle" class="event-title">⚠️ 營火遭遇・陌生冒險小隊</div>
-      </div>
-      <div id="ghostStory" class="event-story" style="margin-bottom:14px;"></div>
-      <div id="ghostOptions" class="event-options"></div>
-      <div id="ghostResult" class="event-result"></div>
-      <div style="margin-top:12px; text-align:right;">
-        <button id="btnGhostProceed" class="pixel-btn gold" style="display:none;">繼續 ▸</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Clean Event Modal -->
-  <div id="eventModal" class="modal-backdrop">
-    <div class="event-book">
-      <div class="event-header">
-        <div id="evTitle" class="event-title">❓ 事件</div>
-      </div>
-      <div class="event-body">
-        <div id="evSpriteBox" class="event-sprite" style="display:none;">
-          <img id="evSpriteImg" alt="event sprite" />
-        </div>
-        <div id="evStory" class="event-story"></div>
-      </div>
-      <div id="evOptions" class="event-options"></div>
-      <div id="evResult" class="event-result"></div>
-      <div style="margin-top:12px; text-align:right;">
-        <button id="btnCloseEvent" class="pixel-btn gold" style="display:none;">繼續前行 ▸</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Post-Battle Summary Modal (Player-Facing Stats Only) -->
   <div id="resultModal" class="modal-backdrop">
     <div class="event-book" style="width:min(580px, 94vw);">
@@ -372,6 +330,7 @@
             <option value="desc">由高到低 ▼</option>
             <option value="asc">由低到高 ▲</option>
           </select>
+          <button id="btnRosterAutoEquip" class="pixel-btn gold" title="依各隊員武器類型與主屬性，從倉庫自動穿上最高階合規裝備">⚡ 主力5人一鍵穿裝</button>
           <button id="btnCloseRoster" class="pixel-btn">✕ 完成</button>
         </div>
       </div>
@@ -398,6 +357,9 @@
         <label>裝備部位：<select id="forgeSlotSel" class="pixel-select"></select></label>
         <label id="forgeSubWrap">細分類型：<select id="forgeSubSel" class="pixel-select"></select></label>
         <label>鍛造檔位：<select id="forgeTierSel" class="pixel-select"></select></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#7a4b12;cursor:pointer;" title="投入高 1 階界門結晶（能量 1.5× 確認扣款）：白字鎖定滿階後半段、稀有衍生詞權重 0.55、特殊詞綴機率 +10%">
+          <input type="checkbox" id="forgeLuxuryChk" /> ✨ 奢華鍛造（高階結晶）
+        </label>
         <button id="btnDoForge" class="pixel-btn gold">🔨 開始鍛造</button>
       </div>
       <div id="forgeOutput" class="event-result" style="margin-bottom:12px;"></div>
@@ -427,21 +389,6 @@
         <button id="btnCloseBuild" class="pixel-btn">✕ 完成</button>
       </div>
       <div id="buildBody"></div>
-    </div>
-  </div>
-
-  <!-- Dual-Tab In-Run Backpack Modal (Loot Bag vs. Exploration Satchel) -->
-  <div id="bagModal" class="modal-backdrop">
-    <div class="event-book" style="width:min(620px, 94vw);">
-      <div class="event-header">
-        <div class="event-title">🎒 局內行囊背包</div>
-        <button id="btnCloseBag" class="pixel-btn">✕ 關閉</button>
-      </div>
-      <div id="bagTabs" class="gambit-tabs">
-        <button class="gambit-tab active" data-btab="loot">📦 戰利品袋（撤離帶回公會）</button>
-        <button class="gambit-tab" data-btab="satchel">🧭 探索行囊（局內消耗品）</button>
-      </div>
-      <div id="bagBody" class="equip-slots-list"></div>
     </div>
   </div>
 
@@ -614,91 +561,125 @@
     </div>
   </div>
 
-  <!-- 8H Ghost Squad Dispatch & Async Replay Mailbox Modal -->
-  <div id="dispatchModal" class="modal-backdrop">
-    <div class="modal-card" style="max-width:860px; max-height:90vh; overflow-y:auto;">
-      <div class="modal-header">
-        <span>👻 8 小時幽靈隊派遣 ＆ 📬 戰報信箱（0-Token 確定性重播）</span>
-        <button id="btnCloseDispatch" class="pixel-btn sm">✕ 關閉</button>
-      </div>
-      <div style="padding:12px 16px; display:flex; flex-direction:column; gap:10px;">
-        <div style="display:flex; gap:6px; border-bottom:1.5px solid #cbb692; padding-bottom:8px;">
-          <button id="tabDispatchBtn" class="pixel-btn sm gold">👻 8 小時樓層派遣（限 1 隊 5 人）</button>
-          <button id="tabMailboxBtn" class="pixel-btn sm">📬 戰報信箱（<span id="mailboxTabCount">0</span>）</button>
-          <button id="btnSyncMailbox" class="pixel-btn sm" style="margin-left:auto;">🔄 同步雲端信箱</button>
-          <button id="btnSimLocalReport" class="pixel-btn sm" style="display:none;background:#44315e;border-color:#9e7ce0;color:#f5ecff;">🧪 模擬收到遭遇戰報</button>
-        </div>
+  <!-- Floating 10-Second Duplex Red-Alert Banner (when player is in Guild Hall) -->
+  <div id="overworldRedAlertBar" style="display:none; position:fixed; top:14px; right:16px; z-index:9999; background:rgba(48,14,18,0.96); border:2px solid #f85149; border-radius:10px; padding:10px 14px; gap:12px; align-items:center; color:#ffe6e6; box-shadow:0 6px 24px rgba(0,0,0,0.65); font-size:13px;">
+    <span id="owRedAlertText">🔴 遠征隊紅燈通知</span>
+    <button id="btnOwRedAlertOpen" class="pixel-btn gold sm">🔮 立即切入處理</button>
+  </div>
 
-        <!-- Tab 1: 8H Dispatch -->
-        <div id="dispatchTabPanel" style="display:flex; flex-direction:column; gap:10px;">
-          <div id="dispatchStatusBox" style="background:#f8f0dc; border:1.5px solid #bfa47a; border-radius:7px; padding:10px 12px; font-size:12.5px; color:#2f2214;"></div>
-          <div id="dispatchSetupWrap" style="display:flex; flex-direction:column; gap:8px;">
-            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:#faf4e6; border:1px solid #cbb692; border-radius:6px; padding:8px 10px; font-size:12.5px;">
-              <label>駐守樓層：
-                <select id="dispatchFloorSelect" class="pixel-select" style="font-size:12px; padding:2px 6px;"></select>
-              </label>
-              <label>營火預設方針：
-                <select id="dispatchDoctrineSelect" class="pixel-select" style="font-size:12px; padding:2px 6px;">
-                  <option value="scout">偵查自決（依雙方血量動態判斷）</option>
-                  <option value="guard">戒備（穩健反制突襲、與合作共享 +3%）</option>
-                  <option value="cooperate">合作（自信共享 +10% 材料）</option>
-                  <option value="ambush">突襲（主動搶劫、克制合作）</option>
-                </select>
-              </label>
-              <span id="dispatchPickCount" style="margin-left:auto; font-weight:bold; color:#5a3d1c;">已選 0 / 5 人</span>
+  <!-- L4 Overworld Crystal Ball Modal (Hex Sector + RimWorld Mini-Map + Duplex Control) -->
+  <div id="overworldModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:1280px; width:96vw; height:90vh; display:flex; flex-direction:column; background:#11151c; border:2px solid #58a6ff; color:#e6edf7; overflow:hidden; padding:0;">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; background:#1a212d; border-bottom:1px solid #2c374b; font-size:12px;">
+        <strong id="owClockText" style="color:#ffd866;">第 1 天 06:00</strong>
+        <button class="pixel-btn sm" data-ow-speed="0">暫停</button>
+        <button class="pixel-btn sm gold" data-ow-speed="1">1x (8分/日)</button>
+        <button class="pixel-btn sm" data-ow-speed="2">2x</button>
+        <button class="pixel-btn sm" data-ow-speed="4">4x</button>
+        <button class="pixel-btn sm" data-ow-speed="8">8x 巡航</button>
+        <label style="display:inline-flex; align-items:center; gap:4px; color:#ffd866; cursor:pointer; background:#252f40; padding:2px 7px; border-radius:4px; border:1px solid #415370;" title="開啟後停用點選移動／採礦時的自動 8x 巡航快轉">
+          <input type="checkbox" id="chkOwLock1x" /> 🔒 鎖定 1x
+        </label>
+        <span style="color:#556;">|</span>
+        <select id="selOwPolicy" class="pixel-select" style="font-size:11.5px;padding:2px 6px;background:#252f40;color:#e6edf7;border-color:#415370;" title="選擇遠征隊的自動探索方針">
+          <option value="gather_and_push">方針：⛏️ 邊推邊採</option>
+          <option value="focus_push">方針：⚔️ 專心推進</option>
+          <option value="gather_only">方針：💎 專職採礦</option>
+        </select>
+        <label style="display:inline-flex; align-items:center; gap:4px; color:#79c0ff; font-weight:bold; cursor:pointer; background:#1c2d42; padding:2px 8px; border-radius:4px; border:1px solid #4878a8;" title="開啟後遠征隊將依所選方針自動尋路開圖、採礦與推進">
+          <input type="checkbox" id="chkOwAutoExplore" /> 🧭 自動探索
+        </label>
+        <button id="btnOwGodEye" class="pixel-btn sm">透視迷霧：關</button>
+        <label style="display:inline-flex; align-items:center; gap:4px; color:#93a3ba; cursor:pointer;">
+          <input type="checkbox" id="btnOwAutoAll" /> 純掛機全自動
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:4px; color:#7ee787; cursor:pointer;" title="開啟後行囊負重 ≥90% 或隊員疲勞達強弩之末時，自動尋路回最近休息處／界門入口返城卸貨">
+          <input type="checkbox" id="chkOwAutoReturn" /> 🤖 滿載/疲勞自動返城
+        </label>
+        <span id="owBedStatusBadge" style="display:none; padding:2px 8px; border-radius:4px; background:#3d2b14; border:1px solid #cfa04c; color:#ffd866; font-weight:bold; font-size:11.5px;">🛏️ 會長躺床加速中(4x)</span>
+        <div id="owSquadTabs" style="display:inline-flex; gap:4px;"></div>
+        <div style="margin-left:auto;">
+          <button id="btnOwBackToGuild" class="pixel-btn gold sm">🏰 退回公會（背景持續跑）</button>
+        </div>
+      </div>
+
+      <div style="flex:1; display:grid; grid-template-columns:1fr 350px; overflow:hidden; position:relative;">
+        <div style="position:relative; background:#0b0e14; overflow:hidden;">
+          <div id="owBrakeToast" style="display:none; position:absolute; top:10px; left:50%; transform:translateX(-50%); z-index:9; background:rgba(36,20,14,0.94); border:1.5px solid #ffb347; color:#ffe9c4; padding:6px 14px; border-radius:8px; font-size:12.5px; box-shadow:0 4px 16px rgba(0,0,0,0.6); pointer-events:none; white-space:nowrap;"></div>
+          <canvas id="owHexCanvas" style="width:100%; height:100%; display:block;"></canvas>
+          <div id="owMiniOverlay" style="display:none; position:absolute; right:12px; bottom:12px; width:300px; height:215px; background:rgba(18,25,34,0.94); border:2px solid #58a6ff; border-radius:10px; flex-direction:column; overflow:hidden;">
+            <div style="padding:5px 9px; background:#1f2b3d; font-size:11.5px; display:flex; justify-content:space-between; color:#a8d1ff;">
+              <span id="owMiniTitle">小地圖現場</span>
+              <span style="color:#7ee787;">外部流動中</span>
             </div>
-            <div id="dispatchRosterGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(175px, 1fr)); gap:6px; max-height:260px; overflow-y:auto; padding:4px; background:#f5ecd8; border:1px solid #cbb692; border-radius:6px;"></div>
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-              <span style="font-size:11.5px; color:#6b5234;">※ 僅派遣中隊伍會成為雲端幽靈隊；出發前以 <b>85% 血魔實戰模擬 100 場該層頭目戰</b>，依勝率換算每小時材料（0 實戰成長點，可隨時提前召回）。</span>
-              <button id="btnStartDispatch" class="pixel-btn gold">🚀 準備出發（百場實測並派遣 8H）</button>
+            <canvas id="owMiniCanvas" style="flex:1; width:100%; height:100%;"></canvas>
+          </div>
+          <div id="owDecisionBackdrop" style="display:none; position:absolute; inset:0; background:rgba(5,8,13,0.75); align-items:center; justify-content:center; z-index:10;">
+            <div style="width:390px; background:#18202c; border:1px solid #58a6ff; border-radius:10px; padding:14px;">
+              <h3 id="owDecTitle" style="margin:0 0 6px; color:#ffcf70; font-size:15px;">遭遇抉擇</h3>
+              <p id="owDecBody" style="margin:6px 0 12px; font-size:12.5px; color:#d5dfec;"></p>
+              <div id="owDecActions" style="display:flex; flex-direction:column; gap:7px;"></div>
             </div>
           </div>
         </div>
 
-        <!-- Tab 2: Mailbox Replay -->
-        <div id="mailboxTabPanel" style="display:none; flex-direction:column; gap:8px;">
-          <div style="font-size:12px; color:#5a452e;">點選任一遭遇戰報即可啟動 <b>0-Token 本地確定性重播</b>（完全還原 Seed、入場血魔% 與營火先手），播畢直接顯示公會競技場同款數據面板。</div>
-          <div id="mailboxList" style="display:flex; flex-direction:column; gap:8px; max-height:380px; overflow-y:auto;"></div>
+        <div style="background:#1a212d; border-left:1px solid #2c374b; padding:10px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; font-size:12px;">
+          <div style="background:#141a24; border:1px solid #2c374b; border-radius:8px; padding:8px;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+              <strong style="color:#58a6ff;">遠征狀態與行囊</strong>
+              <span id="owStateBadge" style="color:#7ee787;">行軍中</span>
+            </div>
+            <div style="margin:2px 0;">負重：<strong id="owEncText">0/0</strong></div>
+            <div id="owInvText" style="font-size:11.5px; color:#b8c7dc; margin:4px 0 8px;"></div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button id="btnOwCamp" class="pixel-btn sm">⛺ 紮營（庫存帳篷 0）</button>
+              <button id="btnOwBeacon" class="pixel-btn sm">🌀 信標回程（庫存信標 0）</button>
+              <button id="btnOwReturnGate" class="pixel-btn sm">🚪 返回界門點</button>
+            </div>
+            <div style="font-size:10.5px; color:#8b9bb4; margin-top:5px;">（帳篷與傳送信標須於公會館內提前採購補給）</div>
+            <div id="owRestTeleportBox" style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;"></div>
+          </div>
+          <div style="background:#141a24; border:1px solid #2c374b; border-radius:8px; padding:8px;">
+            <strong style="color:#58a6ff; display:block; margin-bottom:4px;">公關情報（NPC 公會動向）</strong>
+            <div id="owRumorBox"></div>
+          </div>
+          <div style="background:#141a24; border:1px solid #2c374b; border-radius:8px; padding:8px;">
+            <strong style="color:#58a6ff; display:block; margin-bottom:4px;">5+2 身心負荷（精力＋每場負傷）</strong>
+            <div id="owMemberList"></div>
+          </div>
+          <div style="background:#141a24; border:1px solid #2c374b; border-radius:8px; padding:8px; flex:1;">
+            <strong style="color:#58a6ff; display:block; margin-bottom:4px;">《公會編年史》即時紀錄</strong>
+            <div id="owLogList" style="max-height:150px; overflow-y:auto; font-size:11.5px; color:#c9d5e6; display:flex; flex-direction:column; gap:3px;"></div>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Gate Chapter & Bird's-Eye Overworld Map Selector Modal -->
-  <div id="gateSelectModal" class="modal-backdrop">
-    <div class="modal-card" style="max-width:960px; width:95vw; max-height:92vh; overflow-y:auto; background:#191410; border:2px solid #9c7b48; color:#f4e9d3;">
-      <div class="modal-header" style="background:rgba(20,16,12,0.92); border-bottom:1px solid #6b5230; color:#f7e4b8;">
-        <span id="gateModalTitle">🚪 踏入界門・選擇界門關卡</span>
-        <div style="display:flex; gap:6px;">
-          <button id="btnGateBackChapters" class="pixel-btn sm" style="display:none;">← 返回界門總覽</button>
-          <button id="btnCloseGateSelect" class="pixel-btn sm">✕ 關閉</button>
+  <!-- Guild Hall 5-Logistics, Commissions, 30-Day Payday & 10-Slot Sim Board Modal -->
+  <div id="guildHallModal" class="modal-backdrop">
+    <div class="event-book" style="width:min(960px, 95vw); max-height:90vh; display:flex; flex-direction:column;">
+      <div class="event-header" style="flex-wrap:wrap;gap:8px;">
+        <div class="event-title">🏛️ 公會五大後勤・城鎮委託・30 日月結與模擬棋盤</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap;">
+          <div id="guildHallWalletBar"></div>
+          <button id="btnCloseGuildHall" class="pixel-btn">✕ 返回大廳</button>
         </div>
       </div>
-
-      <!-- View 1: Portal Hub + 7 Area Cards -->
-      <div id="gateChaptersView" style="padding:16px; min-height:420px; background:linear-gradient(rgba(16,12,10,0.52), rgba(14,10,8,0.78)), url('assets/bg/bg_gate_portal_hub.webp') center/cover no-repeat;">
-        <div style="font-size:13px; color:#f2dfba; margin-bottom:12px; text-shadow:0 1px 3px #000;">選擇要踏入的界門大區（點選已開放關卡進入鳥瞰大地圖挑選節次）：</div>
-        <div id="gateChapterGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px;"></div>
+      <div id="guildHallTabs" class="gambit-tabs" style="flex-wrap:wrap;">
+        <button class="gambit-tab active" data-ghtab="logistics">🏛️ 五大後勤與15瓶煉藥</button>
+        <button class="gambit-tab" data-ghtab="commissions">📜 城鎮素質委託</button>
+        <button class="gambit-tab" data-ghtab="payday">💰 30日月結與手動晉升</button>
+        <button class="gambit-tab" data-ghtab="social">💬 人際羈絆與編年史</button>
+        <button class="gambit-tab" data-ghtab="simboard">♟️ 會長房10槽模擬棋盤</button>
       </div>
-
-      <!-- View 2: Area Bird's-Eye Map + Interactive Section Pins -->
-      <div id="gateOverworldView" style="display:none; padding:12px 16px; background:#1b1510;">
-        <div id="gateOverworldCanvasWrap" style="position:relative; width:100%; aspect-ratio:16/9; border-radius:8px; overflow:hidden; border:2px solid #8a6c3e; box-shadow:0 6px 20px rgba(0,0,0,0.55); background:#14100c;">
-          <img id="gateOverworldImg" src="" alt="關卡大地圖" style="width:100%; height:100%; object-fit:cover; display:block;" />
-          <svg id="gateOverworldSvg" viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute; inset:0; width:100%; height:100%; pointer-events:none;"></svg>
-          <div id="gateOverworldPins" style="position:absolute; inset:0;"></div>
-        </div>
-        <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; background:rgba(38,29,20,0.92); border:1px solid #755b34; border-radius:7px; padding:10px 14px;">
-          <div id="gateSelectedInfo" style="flex:1; min-width:260px;"></div>
-          <button id="btnConfirmEnterGate" class="pixel-btn gold" style="padding:8px 18px; font-size:14px;">⚔️ 出征此節（16 階爬塔）</button>
-        </div>
-      </div>
+      <div id="guildHallBody" style="flex:1;overflow-y:auto;padding:6px 2px;"></div>
     </div>
   </div>
 
   <!-- Global Floating Skill Tooltip -->
   <div id="skillTooltip" class="skill-tooltip"></div>
 
-  <script type="module" src="js/app.js?v=0913"></script>
+  <script type="module" src="js/app.js?v=0956b"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 {
-  "count": 16,
+  "count": 20,
   "events": [
     {
       "event_id": "evt_global_crystal_frog",
@@ -96,6 +96,30 @@
       "pool": "zone_1_f2",
       "title": "失控的違建工地",
       "path": "data/events/zone1_f2/evt_z1f2_rogue_construction.json"
+    },
+    {
+      "event_id": "evt_global_overturned_cart",
+      "pool": "global",
+      "title": "翻覆的商隊推車",
+      "path": "data/events/global/evt_global_overturned_cart.json"
+    },
+    {
+      "event_id": "evt_global_weary_rival_squad",
+      "pool": "global",
+      "title": "疲憊的鄰會小隊",
+      "path": "data/events/global/evt_global_weary_rival_squad.json"
+    },
+    {
+      "event_id": "evt_z1_warm_spring_pool",
+      "pool": "zone_1",
+      "title": "林間溫熱水窪",
+      "path": "data/events/zone1/evt_z1_warm_spring_pool.json"
+    },
+    {
+      "event_id": "evt_z1f1_pioneer_signpost",
+      "pool": "zone_1_f1",
+      "title": "前人刻痕路標",
+      "path": "data/events/zone1_f1/evt_z1f1_pioneer_signpost.json"
     }
   ]
 }

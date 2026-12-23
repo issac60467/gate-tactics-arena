@@ -1,0 +1,21 @@
+# v0.9.15 更新紀錄（2026-12-21）
+主題：界門結晶 T1–T8 × 奢華鍛造 × 貪婪找零（C）＋ 30 天月結 × 成長防倒掛 × 提神藥水透支（B）
+
+## 1. 界門結晶（T1–T8）× 貪婪找零 × 奢華鍛造（Zone_02 `web/js/forge_engine.js`）
+- 新增 `GATE_CRYSTAL_ENERGY`（`T1:1 / T2:3 / T3:8 / T4:20 / T5:45 / T6:100 / T7:200 / T8:400`）、`normalizeCrystalWallet`、`calcCrystalWalletEnergy`、`planCrystalPayment`、`executeCrystalPayment`、`calcDismantleCrystalReturn`。
+- **純度門檻**：打造 `T_k` 裝／信標／藥水嚴格限制 `Tier >= k`（禁低打高）；高打低時標記 `needsConfirm: true` 並以不高於 `T_k` 且低於最高消耗階之貪婪面額找零（能量守恆、0 洗料套利）。
+- **奢華鍛造（`luxuryLevel = 1 / 2`）**：
+  - Lv.1（100% 投入 `Tier >= k+1`）：白字鎖定滿階且取 `baseRange` 後半段、稀有詞權重 `0.35 ➔ 0.55`、特殊詞綴機率 `+10%`（T1 加至 `weakChance` 保 `strongChance = 0`）。
+  - Lv.2（100% 投入 `Tier >= k+2`）：不加隨機衍生槽數，改鎖衍生詞滿階 `affixTier = tier` 且取上半區數值。
+- **拆解防套利鎖**：拆解任何 `T_k` 裝固定返還 `30%` 同階 `T_k` 結晶（25 顆返還 7 顆）。
+
+## 2. 30 天月結 × 成長防倒掛 × 15 瓶行囊與提神藥水（Zone_06 `guild_sim_config.json` / `guild_sim_engine.js`）
+- 通貨統一對齊 `gate_crystal`；`tickPaydayAndUpkeep` 升級為 30 天月結（倍率 `×3.5`、每月 25 日 P0 預警、最低階結晶優先扣款、負債破產寬限 `10` 天）。
+- 成長防倒掛下修：委託日 XP `20–55`、軌 A 導師基礎日 XP `28`、閒置切磋 XP `9`、心願觸發率 `0.40`、酒會冷卻 `12` 天、後勤熟練度改每 `3` 次業務 `+1`。
+- 行囊上限放寬至 `15` 瓶（每瓶重 `4`，維持單場增益藥上限 `1` 瓶）；新增 `potion_stamina_tonic`【提神藥水】（`drinkStaminaTonic` 每日限 2 瓶 ＋ `settleOutOfRiftOverdraft` 出異界返城透支精力歸 `0` 並每瓶 `strain +6`）與 T8 限定 `potion_t8_panacea`【界門綜合秘藥】。
+
+## 3. 驗證結果
+- `node tests/test_crystals_and_monthly.mjs`：PASS
+- `node tests/test_guild_sim_f1_f5.mjs`：PASS
+- `node tests/test_overworld_m1.mjs`：PASS（6/6 suites）
+- `Zone_02` & `Zone_06` 均通過 `audit_tracker.py --verify` 鎖定。

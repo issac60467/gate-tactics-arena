@@ -1,0 +1,29 @@
+====================================================================
+版本更新紀錄：v0.9.44
+日期：2026-12-23
+對照規格：docs_wiki/books/01_world_and_expedition.md（單機自動存檔與日曆時間持久化）
+稽核分區：Zone_06（修復 F5 重整回檔至第 1 天 08:00 重大存檔漏載 Bug）
+====================================================================
+
+【一、本次變更明細】
+1. 修復 `loadGameProgress()` 重大漏載 Bug（導致每次按 F5 都會重置回第 1 天 08:00）：
+   - 原 `web/js/app.js` 讀檔時重建 `guildVault` 物件漏抄了 `guildSim`（包含 `day`、`clock_minutes`、宿舍等級、床位指派、人際關係、編年史、公關招募委託、藥水行囊、試玩進度）與 `crystals` 結晶錢包。
+   - 現已改為先完整保留 `...(data.vault || {})` 並顯式回載 `guildSim` 與 `crystals`，徹底根治 F5 回檔問題。
+2. 強化時鐘即時存檔保護：
+   - 活體公會即時時鐘每 5 秒自動寫入 `localStorage`（`bridge.saveNow()`）。
+   - 新增 `window.beforeunload` 離頁／F5 瞬間自動存檔鉤子，確保精準保留當下天數與 `HH:MM` 分鐘數。
+
+【二、異動檔案清單】
+- web/js/app.js
+- web/js/guild_hall_ui.js
+- web/js/guild_live_hall.js
+- web/index.html（升版 app.js?v=0944）
+- 實作確認書.txt
+- UPDATE/0.9.44.txt
+
+【三、0-Token 驗證結果】
+- `node --check`（app.js / guild_hall_ui.js / guild_live_hall.js）：PASS
+- `node tests/test_p1_pacing_retire_inherit_dorm.mjs`：5/5 PASS
+- `node tests/test_batch_e_guild_hall_wiring.mjs`：5/5 PASS
+- `python tools/audit_tracker.py --verify Zone_06`：VERIFIED
+====================================================================

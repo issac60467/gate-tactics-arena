@@ -705,36 +705,126 @@ body {
   border-radius: 3px;
 }
 
-/* ================= SCENE 2.5: BORDER TOWN HUB ================= */
+/* ================= SCENE 2.5: FULLSCREEN LIVE GUILD HALL + CORNER HUD ================= */
 #sceneTown {
-  background:
-    linear-gradient(rgba(18, 15, 12, 0.56), rgba(14, 12, 10, 0.72)),
-    url('../assets/bg/bg_tavern.webp') center / cover no-repeat;
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  padding: 0;
+  overflow: hidden;
+  background: #14100c;
 }
 .town-panel {
-  width: min(1120px, 96vw);
-  background: rgba(26, 33, 27, 0.90);
-  backdrop-filter: blur(2px);
-  border: 3px solid var(--panel-border);
-  border-radius: 6px;
-  padding: 20px 24px;
-  box-shadow: 0 18px 50px rgba(0,0,0,0.75);
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  background: #14100c;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  display: block;
+  overflow: hidden;
 }
-.town-header {
+#guildLiveCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  cursor: pointer;
+}
+.hud-corner {
+  position: fixed;
+  z-index: 40;
+  pointer-events: auto;
+}
+.hud-tl {
+  top: 8px;
+  left: 10px;
+  max-width: calc(100vw - 340px);
+  background: rgba(20, 16, 12, 0.88);
+  backdrop-filter: blur(4px);
+  border: 1.5px solid #8c6d46;
+  border-radius: 8px;
+  padding: 5px 9px;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.55);
+}
+.hud-tl-summary {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
+  gap: 6px;
   flex-wrap: wrap;
-  gap: 12px;
-  border-bottom: 2px solid var(--panel-border);
-  padding-bottom: 12px;
+  font-size: 11.5px;
+  color: #f5e6c8;
 }
-.town-header h2 { margin: 0 0 4px; color: var(--accent-gold); font-size: 21px; }
-.town-banner { font-size: 13px; color: #cfe0cc; }
-.town-vault { display: flex; gap: 8px; flex-wrap: wrap; }
+.hud-tl-details {
+  display: none;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(207, 160, 76, 0.35);
+}
+.hud-tl.expanded .hud-tl-details {
+  display: block;
+}
+.hud-tr {
+  top: 10px;
+  right: 12px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.hud-bl {
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(20, 16, 12, 0.88);
+  backdrop-filter: blur(4px);
+  border: 1.5px solid #8c6d46;
+  border-radius: 8px;
+  padding: 6px 10px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.55);
+}
+.hud-br {
+  bottom: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(20, 16, 12, 0.90);
+  backdrop-filter: blur(4px);
+  border: 1.5px solid #58a6ff;
+  border-radius: 8px;
+  padding: 6px 10px;
+  box-shadow: 0 4px 18px rgba(0,0,0,0.6);
+}
+.hud-drawer {
+  display: none;
+  position: fixed;
+  top: 52px;
+  right: 12px;
+  z-index: 45;
+  width: min(520px, 92vw);
+  max-height: calc(100vh - 125px);
+  overflow-y: auto;
+  background: rgba(24, 20, 16, 0.96);
+  backdrop-filter: blur(6px);
+  border: 2px solid #cfa04c;
+  border-radius: 10px;
+  padding: 12px 14px;
+  color: #f5e6c8;
+  box-shadow: 0 12px 36px rgba(0,0,0,0.75);
+}
+.hud-drawer.open { display: block; }
+.town-header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; }
+.town-header h2 { margin: 0; color: var(--accent-gold); font-size: 15px; display: inline-flex; align-items: center; gap: 6px; }
+.town-banner { font-size: 11px; color: #cfe0cc; margin-top: 4px; max-width: 680px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.town-vault { display: inline-flex; gap: 5px; flex-wrap: wrap; align-items: center; }
 
 .town-actions-grid {
   display: grid;

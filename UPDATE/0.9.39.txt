@@ -1,0 +1,36 @@
+====================================================================
+版本更新紀錄：v0.9.39
+日期：2026-12-23
+對照規格：docs_wiki/books/01_world_and_expedition.md（wiki:01:sec_01 已同步更新）
+稽核分區：Zone_06（前端公會本館／招募名簿與紙娃娃渲染）
+====================================================================
+
+【一、本次變更明細】
+1. 開局創始招募升級為【20 人 4 頁自由翻頁名簿】：
+   - 開局由老管家阿福直接呈交 20 名創始應徵者（保底 1 名 A 級），分為第 1 / 2 / 3 / 4 頁（每頁 5 人），支援 `◀ 上一頁`、頁碼直跳與 `下一頁 ▶` 自由前後比對，挑滿 8 名創始班底後入駐公會。
+2. 公關室付費委託招募（15 人名簿）➔ 1 天後送達會長房書桌：
+   - 價格依人數 3× 調整為 `60 + (Rank - 1) × 45` 結晶能量（Rank 1 = 60 能、Rank 2 = 105 能…）。
+   - 於【📣 公關室】點擊「委託招募 15 人名簿」扣款後開始 1 天物色；推進 1 日、躺床休整或大世界跨日後，自動將 15 人（3 頁自由翻頁）人才應徵名簿送達【會長房間 ➔ 會長書桌】，書桌上方會跳出閃亮 **`📜 新名簿！`** 提示，點開書桌即可翻閱簽約。
+3. 邊境酒館與賭場純化（徹底與招募脫鉤）：
+   - 主本館【🍺 公會大門 ➔ 酒館與賭場】改為專屬酒館視窗（`roomFocus = 'tavern'`），僅提供「自選名單慶功酒會」與「近期團員自費前往酒館／賭場放鬆動態」，不再承擔招募功能。
+4. 活體公會本館與後院宿舍全體角色升級為真實 `paperdoll.js` 像素紙娃娃：
+   - 所有招募成員皆直接於主本館地板與宿舍床鋪上繪製其 `h.sprite` 紙娃娃真身（含左右移動轉向翻轉與走路微彈跳）。
+   - 會長（富二代少爺）、老管家・阿福與老醫婆・梅姨亦配置專屬 `paperdoll.js` 造型，與招募介面及戰棋盤 100% 視覺統一。
+5. 百科同步：
+   - 已透過 `tools/librarian.py` 同步更新 `wiki:01:sec_01`（`docs_wiki/books/01_world_and_expedition.md`）創始 20 人 4 頁名簿與公關 15 人 1 天送達書桌規格。
+
+【二、異動檔案清單】
+- web/index.html（新增 #dossierPagerBar，升版 app.js?v=0939）
+- web/js/app.js
+- web/js/guild_hall_ui.js
+- web/js/guild_live_hall.js
+- docs_wiki/books/01_world_and_expedition.md（經 librarian.py 同步）
+- 實作確認書.txt
+- UPDATE/0.9.39.txt
+
+【三、0-Token 驗證結果】
+- `node --check web/js/guild_live_hall.js` / `guild_hall_ui.js` / `app.js`：PASS
+- `node tests/test_p1_pacing_retire_inherit_dorm.mjs`：5/5 PASS
+- `node tests/test_batch_e_guild_hall_wiring.mjs`：5/5 PASS
+- `python tools/audit_tracker.py --verify Zone_00` & `Zone_06`：VERIFIED
+====================================================================

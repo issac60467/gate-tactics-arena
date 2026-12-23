@@ -1,9 +1,9 @@
 /**
  * Gate Tactics Arena — 3-Tier Floor NPC Ghost Squad Generator (0-Token, 4-Core Parallel)
  * Generates 15 strictly player-legal ghost squads per floor (F1 & F2 = 30 total):
- *   - 7 Low-Tier Tower Squads  (F1: 145-158 T0+T1 | F2: 163-172 T1 peak)
- *   - 5 Mid-Tier Tower Squads  (F1: 159-168 T1    | F2: 173-178 T1/T2 mixed)
- *   - 2 High-Tier Tower Squads (F1: 169-175 T1max | F2: 179-182 T2 peak)
+ *   - 7 Low-Tier Tower Squads  (F1: 140-150 T0+T1 | F2: 163-169 T1 peak)
+ *   - 5 Mid-Tier Tower Squads  (F1: 151-159 T1    | F2: 170-175 T1/T2 mixed)
+ *   - 2 High-Tier Tower Squads (F1: 160-165 T1max | F2: 176-180 T2 peak)
  *   - 1 High-Tier Anti-Tower PvP Hunter (co-evolved against the 14 Tower squads on campfire map under worn HP/MP!)
  * Every squad is verified under worn campfire entry HP/MP (65-85% HP, 70-90% MP) and 100% passes assertPlayerLegality().
  */
@@ -82,9 +82,9 @@ const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 // 14 diverse Tower-Climbing templates per floor (7 Low, 5 Mid, 2 High)
 function getTowerTemplates(floor) {
   const fTag = `第 ${floor} 層`;
-  const lowRange = floor === 1 ? [145, 158] : [163, 172];
-  const midRange = floor === 1 ? [159, 168] : [173, 178];
-  const highRange = floor === 1 ? [169, 175] : [179, 182];
+  const lowRange = floor === 1 ? [140, 150] : [163, 169];
+  const midRange = floor === 1 ? [151, 159] : [170, 175];
+  const highRange = floor === 1 ? [160, 165] : [176, 180];
   const lowGear = floor === 1
     ? { gearTier: 1, gearMode: 'f1_low_t0_t1', slotTiers: { weapon: 1, armor: 1, helmet: 0, boots: 0, accessory: 0 } }
     : { gearTier: 1, gearMode: 'prev_max', slotTiers: { weapon: 1, armor: 1, helmet: 1, boots: 1, accessory: 1 } };
@@ -434,7 +434,7 @@ if (!isMainThread) {
     }
 
     // Co-evolve 1 High-Tier Anti-Tower PvP Hunter specifically against these 14 Tower squads under worn HP/MP!
-    const highRange = floor === 1 ? [169, 175] : [179, 182];
+    const highRange = floor === 1 ? [160, 165] : [176, 180];
     const highSlotTiers = { weapon: floor, armor: floor, helmet: floor, boots: floor, accessory: floor };
     const makeHunter = id => {
       const rolePool = ['法坦', '戰刃', '重坦', '長柄', '射手', '刺客', '砲法', '聖補', '魔劍'];
@@ -521,7 +521,7 @@ if (!isMainThread) {
 
   const outPath = path.join(DATA_DIR, 'ghosts', 'npc_ghost_squads.json');
   fs.writeFileSync(outPath, JSON.stringify({
-    version: 'v0.9.13-tiered30',
+    version: 'v0.9.24-tiered30',
     updatedAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
     tierPolicy: 'Per floor: 7 Low (PvE) + 5 Mid (PvE) + 2 High (PvE) + 1 High (Anti-Tower PvP Hunter); 100% validate_player_legality verified under worn campfire HP/MP.',
     squads: allSquads,

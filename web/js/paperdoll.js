@@ -35,7 +35,7 @@ export function inferStarterWeapon(stats) {
   const { STR, AGI, CON, PER, MAG, CHA } = stats;
   const maxV = Math.max(STR, AGI, CON, PER, MAG, CHA);
   if (MAG === maxV) return 'staff';
-  if (CHA === maxV) return 'mace';
+  if (CHA === maxV) return 'staff';
   if (PER === maxV) return 'bow';
   if (AGI === maxV) return 'dagger';
   if (CON === maxV) return 'shield_sword';

@@ -1,0 +1,38 @@
+====================================================================
+《界門裂隙：戰棋遠征 × 即時競技場》版本更新紀錄 — v0.9.27
+====================================================================
+日期：2026-12-22
+版本：v0.9.27（高消耗必做清單 — 項目 4：主檔拆模組 ＋ T1–T8 界門結晶錢包 UI ＋ 整合測試補齊）
+對照規格：docs_wiki/books/03_gear_forging_and_affixes.md、web/js/forge_engine.js
+
+一、變更明細
+1. 新增 T1–T8 界門結晶錢包與貪婪找零橋接模組（web/js/crystal_wallet_ui.js）：
+   - syncVaultCrystals / addVaultCrystals / commitVaultCrystalPayment：無痛相容舊存檔 guildVault.materials，自動與結構化 guildVault.crystals（T1–T8）雙向同步，確保 0 掉料。
+   - renderCrystalWalletBarHtml：鍛造作坊頂端即時顯示 T1–T8 分階結晶徽章與總能量。
+   - formatPaymentConfirmText：高打低或奢華鍛造時跳出完整「消耗明細＋能量守恆找零＋Lv.1/Lv.2 紅利」確認視窗。
+2. 鍛造作坊 UI 全面接線（web/js/app.js）：
+   - renderForgeModal 與 btnDoForge 改接 planCrystalPayment / executeCrystalPayment，落實純度門檻（禁低打高）與拆解固定 30% 同階結晶返還（calcDismantleCrystalReturn）。
+3. 抽離遊戲內百科圖鑑模組（web/js/codex_ui.js）：
+   - 將原 app.js L7291–L7530（約 240 行）安全拆為獨立 ES Module，並順手清除舊圖鑑文案中之殘留 MP／回魔舊詞，改為純 AP 現行規格（app.js 淨瘦身 -208 行）。
+4. 新增端到端整合測試套件（tests/test_overworld_and_wallet_integration.mjs）：
+   - 覆蓋結晶錢包雙向同步／純度攔截／貪婪找零能量守恆／奢華 Lv.1 判定。
+   - 覆蓋全 20 條探索事件全部選項執行（0 例外、0 NaN）。
+   - 覆蓋暴走怪群（×1.20 戰力／×1.50 獎勵／高階結晶掉落）、殘血 NPC 公會交戰血量傳遞與 10 秒紅燈非阻塞自動接管倒數。
+
+二、異動檔案
+- web/js/crystal_wallet_ui.js（新增）
+- web/js/codex_ui.js（新增）
+- web/js/app.js（拆模組瘦身 -208 行 ＋ 鍛造結晶錢包／找零確認接線）
+- tests/test_overworld_and_wallet_integration.mjs（新增）
+- docs_wiki/API_STUBS.md（重產）
+- audit_zones.json（Zone_06 重新鎖回 VERIFIED）
+- 實作確認書.txt
+- 高消耗必做事項清單.txt
+- UPDATE/0.9.27.txt
+
+三、0-Token 驗證結果
+- node --check web/js/crystal_wallet_ui.js / codex_ui.js / app.js：PASS
+- node tests/test_overworld_and_wallet_integration.mjs：PASS（3/3）
+- 既定 5 套 JS 測試（crystals_and_monthly / guild_sim_f1_f5 / overworld_m1 / proposal29_and_carry / 90skills_and_combat_regression）：全數 PASS
+- python tools/audit_tracker.py --status：PASS（7/7 VERIFIED）
+====================================================================

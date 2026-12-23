@@ -1,0 +1,35 @@
+《界門裂隙：戰棋遠征 × 即時競技場》版本更新紀錄 — v0.9.35
+日期：2026-12-23
+版本：v0.9.35（未節流人際與經營變遷追蹤除錯包 ＆ 大地圖滿載／疲勞自主返城閉環）
+對照規格：docs_wiki/books/01_world_and_expedition.md
+
+====================================================================
+一、變更明細
+====================================================================
+1. 【人際與隱藏狀態變遷除錯紀錄（logs/guild_sim_trace/ ＋ 一鍵匯出包）】
+   - `guild_sim_engine.js` 新增 `recordSimTrace`（存檔內保留最新 300 筆未節流明細）與 `buildGuildDebugBundle`：完整記錄每次 `applyRelationshipDelta`（配對、前後數值 `cap/friendship/hwm/romance/jealousy/rift` 與觸發原因）及 `advanceGuildDay` 每日快照（結晶能量、P0 警報、心願與摩擦事件、導師親授擲骰、全體成員 `strain` 與隱藏 `career_wear`）。
+   - `dev_server.py` 新增 `/api/guild_trace/list`、`/api/guild_trace/append`（自動追加寫入 `logs/guild_sim_trace/trace_YYYY-MM-DD.jsonl`）與 `/api/guild_trace/export_snapshot`（存完整 JSON 快照）。
+   - `guild_hall_ui.js` 於跨日與返城結算時自動非同步送出本機 trace，並於「💬 人際羈絆與編年史」分頁新增【近期人際變遷明細】預覽、【💾 存本機快照 (logs/)】與【📥 下載人際＆經營除錯包 (.json)】按鈕（純靜態離線網頁版亦可一鍵匯出）。
+
+2. 【大地圖自主探索閉環開關（🤖 滿載/疲勞自動返城）】
+   - `overworld_engine.js`、`overworld_ui.js` 與 `web/index.html` 新增大地圖頂部勾選開關 `[🤖 滿載/疲勞自動返城]`（`autoReturnOnFullOrTired`）。
+   - 開啟後，當行囊負重 `>= 90%` 或任一隊員身心負荷進入 `strained / critical`（`wear >= 70`）時，隊伍自動規劃路線前往最近已解鎖公用休息處（免費傳送返城）或界門入口 `(0,0)` 自動返城卸貨，並即時觸發 `handleSquadReturned` 入庫結晶與銜接醫務室／退休檢定。
+
+====================================================================
+二、異動檔案清單
+====================================================================
+- dev_server.py
+- web/js/guild_sim_engine.js
+- web/js/guild_hall_ui.js
+- web/js/overworld_engine.js
+- web/js/overworld_ui.js
+- web/index.html
+- tests/test_p1_pacing_retire_inherit_dorm.mjs
+- 實作確認書.txt
+
+====================================================================
+三、0-Token 驗證結果
+====================================================================
+- `python -m py_compile dev_server.py` 與 JS 語法檢查：PASS
+- `tests/test_p1_pacing_retire_inherit_dorm.mjs`（含人際變遷 trace 除錯包與滿載自動返城測試）：PASS
+- `tests/test_guild_sim_f1_f5.mjs` & `tests/test_overworld_m1.mjs`：PASS

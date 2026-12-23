@@ -1,0 +1,21 @@
+# v0.9.20 更新紀錄（2026-12-22）
+主題：探索事件純 AP 改寫（0 殘留 `mp_pct`）＋ 新增 4 個大地圖事件 ＋ 低頻暗點／NPC 靜默搶點／公用休息處永久傳送錨點
+
+## 1. 探索事件改寫與擴編（`web/data/events/`，總計 16 ➔ 20 個）
+- **3 個舊事件數值＋中文文本雙同步（0 殘留 `mp_pct`）**：
+  - `evt_global_highground_camp`（高台營地）：`mp_pct: 0.3` ➔ `stamina_pct: 0.3`（回復 30% 遠征精力，並統一「界門結晶」文案）。
+  - `evt_global_lost_adventurer`（落單的受傷冒險者）：`alt_mp_pct: 0.15` ➔ `stamina_cost_pct: 0.15`（消耗 15% 遠征精力包紮）。
+  - `evt_z1_twin_spring`（林間雙色古泉）：`mp_pct` ➔ `stamina_pct: 0.15 / 0.50`，並改寫「魔力充沛」為「異界結晶氣息濃郁」。
+- **新增 4 個新版大地圖事件**：
+  - `evt_global_overturned_cart`（翻覆的商隊推車｜單次帳篷／提神藥水負重取捨 ＋ `PER ≥ 45` 識破）
+  - `evt_global_weary_rival_squad`（疲憊的鄰會小隊｜外交好感 `+12 / -30` ＋ 60% 殘血搶奪）
+  - `evt_z1_warm_spring_pool`（林間溫熱水窪｜耗 2h 泡腳降 `strain` ＋ 極稀有野外降 `trauma -20`）
+  - `evt_z1f1_pioneer_signpost`（前人刻痕路標｜開 6 格迷霧標記公用休息處／巨型母礦 ＋ 機率得 T1 信標）
+
+## 2. 大地圖暗點低頻化、NPC 靜默搶點與休息處傳送（`overworld_config.json` / `overworld_engine.js`）
+- **軌 A 場景暗點**：下修為每生態帶每日 `1` 保底 ＋ `40%` 機率出第 `2` 個（每日 06:00 重刷）；**NPC 競爭公會路過時靜默消費該暗點（絕不通知玩家）**。
+- **軌 B 流動遭遇**：下修為每日行軍 `22%` 低機率偶發（【專心推進】減半，冷卻 `20h`），全趟 3 天遠征平均遇 `0–1` 次奇遇。
+- **公用休息處永久傳送錨點**：隊伍首次踏上 `public_rest` 永久記錄於 `world.unlockedRestPoints`，新增 `teleportSquadToRestPoint()` 供日後出征直接傳送空降。
+
+## 3. 驗證與同步
+- 全 20 個事件 JSON 通過格式檢查且 `mp_pct` 殘留為 `0`；4 大測試套件 ALL PASS；`wiki:09`、`實作確認書.txt`、`CATALOG.md`、`API_STUBS.md` 已同步，`Zone_05` & `Zone_06` 已 `VERIFIED`。

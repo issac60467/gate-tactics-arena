@@ -33,12 +33,12 @@
     {
       "id": "help",
       "label": "包紮並幫助他",
-      "desc": "分出少許精力替他包紮（全隊消耗 10% 當前生命），換取他分享的一處隱密營地位置。",
+      "desc": "分出少許精力替他包紮（全隊消耗 10% 當前生命與 15% 遠征精力），換取他分享的一處隱密營地位置。",
       "effects": [
         {
           "type": "damage_party_current_hp",
           "pct": 0.1,
-          "alt_mp_pct": 0.15
+          "stamina_cost_pct": 0.15
         },
         {
           "type": "set_flag",

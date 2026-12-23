@@ -1,0 +1,38 @@
+====================================================================
+《界門裂隙：戰棋遠征 × 即時競技場》版本更新紀錄 — v0.9.28
+====================================================================
+日期：2026-12-22
+版本：v0.9.28（高消耗必做清單 — 項目 5：現代像素 2D 渲染管線打底）
+對照規格：現代精緻像素 2D 美術定案（Crisp Pixel Sprites + 2D 暖光／陰影／像素粒子）
+
+一、變更明細
+1. 新增像素素材清單與熱替換介面（web/data/pixel_sprite_manifest.json）：
+   - 登錄 14 組核心像素精靈（gate_portal、campfire_rest、tent_camp、crystal_t1/t2/motherlode、monster_normal/frenzied/boss/area_boss、squad_player/npc、actor_main/reserve）與 2D 暖光發光參數。
+   - 日後僅需將正式 PNG 丟入 web/assets/pixel_sprites/ 並開啟 autoProbeExternalPng 即可零改碼熱替換。
+2. 新增現代像素 2D 渲染引擎（web/js/pixel_renderer.js）：
+   - preparePixelContext：鎖定 imageSmoothingEnabled = false 與整數像素對齊。
+   - PIXEL_TEMPLATES + bakePixelSpriteCanvas：內建 14 組 16×16 像素矩陣佔位精靈（離屏快取、支援 NPC 公會陣營動態染色）。
+   - drawGroundShadow + drawWarmLightGlow：落地橢圓陰影 ＋ 呼吸式 2D 暖光／紫紅暴走／魔導晶簇徑向發光層。
+   - PixelParticleSystem：60 FPS 像素粒子系統（營火餘燼、晶脈微光、上限控管與生命週期回收）。
+3. 全面接通三大畫布：
+   - web/js/overworld_ui.js：561 格大地圖與 RimWorld 小地圖改以像素精靈＋暖光＋陰影＋小地圖像素地板網格與上升餘燼粒子繪製。
+   - web/js/app.js：15×13 戰棋主畫布鎖定 preparePixelContext(ctx)。
+4. 新增自動化測試（tests/test_pixel_renderer.mjs）：驗證 14/14 像素矩陣完整性、無抗鋸齒上下文、發光參數與粒子系統物理／回收。
+
+二、異動檔案
+- web/data/pixel_sprite_manifest.json（新增）
+- web/js/pixel_renderer.js（新增）
+- web/js/overworld_ui.js（接通像素渲染管線）
+- web/js/app.js（戰棋主畫布鎖定像素縮放）
+- tests/test_pixel_renderer.mjs（新增）
+- audit_zones.json（Zone_06 VERIFIED）
+- 實作確認書.txt
+- 高消耗必做事項清單.txt
+- UPDATE/0.9.28.txt
+
+三、0-Token 驗證結果
+- node --check web/js/pixel_renderer.js / overworld_ui.js / app.js：PASS
+- python -m json.tool web/data/pixel_sprite_manifest.json：PASS
+- node tests/test_pixel_renderer.mjs：PASS（3/3）
+- python tools/audit_tracker.py --status：PASS（7/7 VERIFIED）
+====================================================================

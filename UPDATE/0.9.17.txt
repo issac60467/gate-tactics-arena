@@ -1,0 +1,17 @@
+# v0.9.17 更新紀錄（2026-12-21）
+主題：Milestone 2 正式接入主程式（界門水晶球雙工公會 × 10 秒紅燈緩衝 × 15×13 真實戰棋直連）
+
+## 1. 核心接入與雙工體驗
+- **獨立掛載模組 `web/js/overworld_ui.js`**：封裝全部水晶球 Canvas 渲染、RimWorld 小地圖現場、4 階礦脈光圈、單次帳篷／燒信標操作與右上角 10 秒紅燈通知條。
+- **低侵入橋接 `web/index.html` ＋ `web/js/app.js`（零破壞舊爬塔）**：
+  - 公會大廳新增 **「🔮 界門水晶球（大地圖探索）」** 入口，讀取公會真實 5 主力＋2 後備編制。
+  - 支援隨時點 **「🏰 退回公會（背景持續跑）」** 回到現實公會鍛造／整備／調招，同時遠征隊在背景以 `1x = 8 分鐘/日` RimWorld 沉浸流速持續跑圖。
+  - **10 秒雙工紅燈緩衝（`raiseSquadAlertOrDecision` / `tickRedAlertBanner` / `acceptRedAlertBanner`）**：在公會館時遇事於右上角滑出 10 秒倒數條；一般遭遇 10 秒未介入自動走保底方針續跑（不卡世界時間），生死關鍵戰（戰後黃雀在後／遭敵對伏擊）10 秒未介入自動凍結彈出（附純掛機全自動開關）。
+  - **直連真實 15×13 六角格戰棋**：遭遇開戰或點「⚔️ 進入實戰演武」直接呼叫 `startNodeBattle`，帶著伏擊先手 CTB 進入真實戰棋；戰畢點「🔮 返回界門水晶球繼續探索」自動將真實剩餘血量% 與陣亡名單回寫 `finishSquadBattle`（即時累計每場負傷度＋檢核戰後黃雀在後）。
+  - **返城自動入庫與醫務銜接**：燒信標返城自動將採得的界門結晶能量入庫 `guildVault.materials` 並存檔，同步執行同刻度負傷轉移與提神藥水透支結算。
+- **軌 B 流動暗雷**：補齊 `overworld_engine.js` 移動／採集累積隱藏遭遇值（`focus_push` 減半，冷卻 10h）。
+
+## 2. 驗證結果
+- `node --check web/js/app.js` / `overworld_ui.js` / `overworld_engine.js`：PASS
+- 4 大測試套件（`test_overworld_m1.mjs`、`test_proposal29_and_carry.mjs`、`test_crystals_and_monthly.mjs`、`test_guild_sim_f1_f5.mjs`）：ALL PASS
+- `Zone_06` 已通過 `audit_tracker.py --verify Zone_06` 鎖定。

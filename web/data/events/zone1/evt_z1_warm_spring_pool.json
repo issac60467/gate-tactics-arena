@@ -1,0 +1,29 @@
+{
+  "event_id": "evt_z1_warm_spring_pool",
+  "pool": "zone_1",
+  "title": "林間溫熱水窪",
+  "weight": 10,
+  "max_per_run": 1,
+  "story": "密林裂縫間滲出一處微溫清澈的地熱水窪，水氣暖而不燥，緊繃多時的隊員們忍不住鬆了口氣。",
+  "options": [
+    {
+      "id": "soak_relax",
+      "label": "全隊泡腳舒壓（耗 2 遊戲小時）",
+      "desc": "全隊回復 35% 遠征精力、strain -8、隊友友情 +2（期間外部大世界持續流動）。",
+      "effects": [
+        { "type": "advance_overworld_hours", "hours": 2 },
+        { "type": "heal_party", "hp_pct": 0.1, "stamina_pct": 0.35 },
+        { "type": "party_strain_delta", "delta": -8 },
+        { "type": "party_friendship_delta", "delta": 2 }
+      ]
+    },
+    {
+      "id": "warm_compress",
+      "label": "替負傷最重的前排溫敷",
+      "desc": "為當前負傷度 trauma 最高的 1 名團員溫敷活血，野外臨時降低 trauma -20。",
+      "effects": [
+        { "type": "reduce_highest_trauma", "amount": 20 }
+      ]
+    }
+  ]
+}

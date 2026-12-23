@@ -1,0 +1,13 @@
+# v0.9.21 更新紀錄（2026-12-22）
+主題：探索道具定價（帳篷 8 能量／信標 25 結晶）＋ 深度信標降級彈射 ＋ 公用休息處雙向免費傳送 ＋ 大地圖戰棋編隊生成器
+
+## 1. 道具定價與雙向傳送（`web/data/overworld_config.json` / `web/js/overworld_engine.js`）
+- **單次帳篷**：定價 `8` 結晶能量（`tent_cost_energy: 8`，8 顆 T1 結晶）。
+- **傳送信標深度連動（`useTeleportBeacon`）**：同階 `25` 顆結晶（F1–F2 需 T1、F3–F4 需 T2，高階向下相容）；若於深層（如 F3/F4）燒毀低階信標（如 T1），觸發**降級緊急彈射**至最近已解鎖公用休息處（或外退 1 生態帶）保命。
+- **公用休息處雙向免費傳送（`returnFromUnlockedRestPoint` / `teleportSquadToRestPoint`）**：首次踏上永久解鎖；日後出征可免費空降至已解鎖休息處，野外走回已解鎖休息處亦可免費傳送返城（0 信標消耗）。
+
+## 2. 大地圖遭遇 ➔ 15×13 戰棋編隊生成器（`buildOverworldBattleEncounter`）
+- 依距離帶（`d:1–3` 3–4 隻前段怪、`d:4–6` 4–5 隻混中段＋15% 菁英、`d:7–9` 滿編 5 隻＋30% 菁英）與習性（`territorial / stalker / patrol`）確定性組隊；狂化魔物群固定滿編 5 隻（必帶菁英、`statMult: 1.2`、`rewardMult: 1.5`）；NPC 競爭公會真實繼承大地圖當前殘血 `hpPct`。
+
+## 3. 驗證與同步
+- 4 大測試套件 ALL PASS（`test_overworld_m1.mjs` 7/7 suites PASS）；`wiki:01:sec_01`、`API_STUBS.md` 已同步，`Zone_06` 已 `VERIFIED`。

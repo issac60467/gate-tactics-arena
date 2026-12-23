@@ -1,0 +1,28 @@
+====================================================================
+版本更新紀錄：v0.9.51
+日期：2026-12-23
+對照規格：docs_wiki/books/01_world_and_expedition.md
+稽核分區：Zone_06（修復後勤五大房間無法開啟致命拼字 Bug × 大地圖滑鼠懸停情報卡）
+====================================================================
+
+【一、本次變更明細】
+1. 修復公關室／醫務室／煉藥房／導師室／酒館按 E 無反應之致命執行期錯誤：
+   - `web/js/guild_hall_ui.js` 中 `canGmUseProxy` 誤拼（正確函式名為 `canUseGmProxy`），導致所有 `activeTab === 'logistics'` 房間於渲染時拋出 `ReferenceError` 中斷開啟彈窗；已全數修正為 `canUseGmProxy`。
+   - 同步強化 `guild_live_hall.js` 中文輸入法（注音 `ㄍ`）相容、`isAnyModalOpen()` 真實可見檢查與底部 `[E]` 提示條點擊互動。
+2. 大地圖滑鼠懸停即時情報提示（`#owHexHoverTip`）：
+   - 滑鼠移至任何六角格即顯示地形／層區、林間古道、地標說明、資源礦脈剩餘量與採集時長、視野內魔物（含狂化標記）與 NPC 公會名稱好感，未揭開區域則顯示迷霧／封鎖提示。
+
+【二、異動檔案清單】
+- web/js/guild_hall_ui.js
+- web/js/guild_live_hall.js
+- web/js/overworld_ui.js
+- web/index.html（升版 app.js?v=0951b）
+- 實作確認書.txt
+- UPDATE/0.9.51.txt
+
+【三、0-Token 驗證結果】
+- `node --check`（guild_hall_ui.js / guild_live_hall.js / overworld_ui.js）：PASS
+- `node tests/test_p1_pacing_retire_inherit_dorm.mjs`：5/5 PASS
+- `node tests/test_batch_e_guild_hall_wiring.mjs`：5/5 PASS
+- `python tools/audit_tracker.py --verify Zone_06`：VERIFIED
+====================================================================

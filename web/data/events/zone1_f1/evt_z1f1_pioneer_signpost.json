@@ -1,0 +1,33 @@
+{
+  "event_id": "evt_z1f1_pioneer_signpost",
+  "pool": "zone_1_f1",
+  "title": "前人刻痕路標",
+  "weight": 10,
+  "max_per_run": 1,
+  "story": "一塊插在樹根間的舊木路標上刻滿了先遣獵人的方位暗記，隱約指向附近的安全據點與富礦脈。",
+  "options": [
+    {
+      "id": "copy_map",
+      "label": "拓印路標方位",
+      "desc": "永久點亮周圍半徑 6 格大地圖迷霧，並標記本帶公用休息處或巨型母礦座標。",
+      "effects": [
+        { "type": "reveal_fog_radius", "radius": 6 },
+        { "type": "reveal_band_landmark", "targets": ["public_rest", "motherlode"] }
+      ]
+    },
+    {
+      "id": "search_roots",
+      "label": "翻找樹根暗格",
+      "desc": "有機會找到前人預留的應急補給（35% 獲得 T1 傳送信標 ×1，否則拾獲 T1 結晶 ×2）。",
+      "effects": [
+        {
+          "type": "weighted_branch",
+          "branches": [
+            { "prob": 0.35, "result_text": "在油布包裹中摸出一顆完好的 T1 傳送信標！", "action": { "type": "gain_overworld_item", "item": "beacon", "qty": 1 } },
+            { "prob": 0.65, "result_text": "暗格早已被人翻過，只剩兩顆散落的 T1 界門結晶。", "action": { "type": "gain_crystals", "tier": "T1", "qty": 2 } }
+          ]
+        }
+      ]
+    }
+  ]
+}

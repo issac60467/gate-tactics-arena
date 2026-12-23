@@ -1,0 +1,40 @@
+====================================================================
+《界門裂隙：戰棋遠征 × 即時競技場》版本更新紀錄 — v0.9.25
+====================================================================
+日期：2026-12-22
+版本：v0.9.25（高消耗必做清單 — 項目 2：全專案 7 大分區回歸體檢與 100% VERIFIED 鎖定）
+對照規格：audit_zones.json（Zone_00 ～ Zone_06）、docs_wiki/API_STUBS.md
+
+一、變更明細
+1. 新增全專案 90 招／21 天賦／45 個性／BOSS／20 事件／VFX 常駐回歸測試套件：
+   - tests/test_90skills_and_combat_regression.mjs
+   - 實戰執行 9 場 5v5 全技能與全天賦混戰 ＋ 3 場 F1/F2 層主實戰（boss_oathwood_mad_dog、boss_pig_duke、boss_wave_bear），驗證 0 例外、0 NaN 血量/CTB。
+   - 驗證 90/90 招純 AP 規格（0 殘留調息）、45 條純戰鬥個性 0 NaN、20 條探索事件 0 殘留 mp_pct、90 筆 SKILL_VFX_MAP 完整無缺。
+2. 全量靜態與單元回歸驗收：
+   - Python L0/L1：tests/test_hex_math.py（9/9 PASS）
+   - Web JS 語法：web/js/*.js 全數 node --check 通過（0 錯誤）
+   - 全量 JSON：web/data/**/*.json 共 51 份 0 錯誤
+   - 既定四大自動化測試套件全過（crystals_and_monthly、guild_sim_f1_f5、overworld_m1、proposal29_and_carry）
+3. 重產 API 簽章地圖與鎖定 7 大分區：
+   - python tools/gen_api_stubs.py ➔ 更新 docs_wiki/API_STUBS.md（315 個函式簽章）
+   - 依相依順序將 Zone_00 ～ Zone_06 全數鎖回 [VERIFIED]（0 DIRTY）
+
+二、異動檔案
+- tests/test_90skills_and_combat_regression.mjs（新增）
+- docs_wiki/API_STUBS.md（重產）
+- audit_zones.json（全 7 區 VERIFIED）
+- 實作確認書.txt
+- 高消耗必做事項清單.txt
+- UPDATE/0.9.25.txt
+
+三、0-Token 驗證結果
+- python tests/test_hex_math.py：PASS（9/9）
+- node --check web/js/*.js：PASS（0 errors）
+- JSON 檢查（web/data/**/*.json）：PASS（51/51）
+- node tests/test_crystals_and_monthly.mjs：PASS
+- node tests/test_guild_sim_f1_f5.mjs：PASS
+- node tests/test_overworld_m1.mjs：PASS（8/8）
+- node tests/test_proposal29_and_carry.mjs：PASS
+- node tests/test_90skills_and_combat_regression.mjs：PASS（5/5）
+- python tools/audit_tracker.py --status：PASS（7/7 VERIFIED）
+====================================================================

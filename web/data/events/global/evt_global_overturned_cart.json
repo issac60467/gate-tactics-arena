@@ -1,0 +1,37 @@
+{
+  "event_id": "evt_global_overturned_cart",
+  "pool": "global",
+  "title": "翻覆的商隊推車",
+  "weight": 10,
+  "max_per_run": 1,
+  "story": "林道轉角處停著一輛翻覆的邊境補給推車，帆布下露出未開封的單次帳篷、提神藥水與數顆界門結晶，車軸旁留有凌亂的靴印。",
+  "options": [
+    {
+      "id": "loot_supplies",
+      "label": "搬走帳篷與補給",
+      "desc": "免費取得 1 頂單次帳篷與 1 瓶提神藥水（立即計入七人負重）。",
+      "effects": [
+        { "type": "gain_overworld_item", "item": "tent", "qty": 1 },
+        { "type": "gain_overworld_item", "item": "potion_stamina_tonic", "qty": 1 }
+      ]
+    },
+    {
+      "id": "take_crystals",
+      "label": "只挑輕巧的界門結晶",
+      "desc": "不扛沉重物資，俐落收走 T1 界門結晶 ×4。",
+      "effects": [
+        { "type": "gain_crystals", "tier": "T1", "qty": 4 }
+      ]
+    },
+    {
+      "id": "per_inspect",
+      "label": "細察靴印與車軸（需全隊最高 PER ≥ 45）",
+      "desc": "高感知識破周遭埋伏氣息，安全帶走單次帳篷 ×1 與 T1 界門結晶 ×4。",
+      "require_max_per": 45,
+      "effects": [
+        { "type": "gain_overworld_item", "item": "tent", "qty": 1 },
+        { "type": "gain_crystals", "tier": "T1", "qty": 4 }
+      ]
+    }
+  ]
+}

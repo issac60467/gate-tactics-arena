@@ -33,7 +33,7 @@
             },
             {
               "prob": 0.3,
-              "result_text": "四下無人，你們順利搬空了石縫裡的界門材料！",
+              "result_text": "四下無人，你們順利搬空了石縫裡的界門結晶！",
               "action": {
                 "type": "gain_materials",
                 "tier": "medium"
@@ -46,12 +46,12 @@
     {
       "id": "rest_safe",
       "label": "放棄線索，留在高台休整",
-      "desc": "留在視野良好的高台安靜休整，全隊回復 25% 生命與 30% 魔力。",
+      "desc": "留在視野良好的高台安靜休整，全隊回復 25% 生命與 30% 遠征精力。",
       "effects": [
         {
           "type": "heal_party",
           "hp_pct": 0.25,
-          "mp_pct": 0.3
+          "stamina_pct": 0.3
         }
       ]
     }

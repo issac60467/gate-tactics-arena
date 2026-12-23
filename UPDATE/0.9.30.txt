@@ -1,0 +1,31 @@
+====================================================================
+《界門裂隙：戰棋遠征 × 即時競技場》版本更新紀錄 — v0.9.30
+====================================================================
+日期：2026-12-22
+版本：v0.9.30（F1 試玩版全局整合 — 批次 B：百科第 00/01/02 冊純淨化大掃除 ＋ Python 契約層定位定調）
+對照規格：docs_wiki/books/00_system_overview.md、01_world_and_expedition.md、02_core_stats_and_combat_rules.md
+
+一、變更明細
+1. 百科第 00、01、02 冊舊制殘詞 100% 純淨化大掃除（0 歷史演進字眼、0 雙軌矛盾）：
+   - 徹底移除舊版「金幣 7 日週薪」「單一通貨 gate_materials」「週維持費」「連續 7 天負債破產」「酒會冷卻 5 天」「後勤熟練度 +1/日」「純 5 戰單線隨機裂隙」「16 階單層節奏」「4 區 × 橫向 12 階爬塔」「重型裝備扣敏」等過時文字。
+   - 全面統一為現行運作規格：
+     * 60° 扇形六角活體大地圖（561 格四生態帶合一）× RimWorld 7 人小地圖現場 × 15×13 戰棋演武 × 右上角 10 秒紅燈非阻塞雙工時鐘。
+     * 界門結晶（gate_crystal，T1–T8 能量制）統一經濟、30 日月結（×3.5 倍率、25 日 P0 預警、最低階結晶優先扣款、10 天負債寬限）、手動晉升評級享首期維持費減半、酒會冷卻 12 天、後勤每累計 3 次當職業務 +1、全裝備 0 扣敏（同步更新 formulas.js L2260 註解）。
+2. 明文界定 Web JS 與 Python engine/ 職責邊界（00_system_overview.md）：
+   - 單機與離線幽靈版唯一權威 0-Token 執行引擎：Web ES Modules（web/js/*.js，涵蓋 L1–L4 全系統）。
+   - Python engine/（schemas.py, constants.py, hex_math.py, los_pathing.py）：專責 L0 資料契約說明書與 L1 幾何數學基準對照（待未來線上即時 BO3 武鬥大會再擴充伺服器端），並將 Audit Zones 總表對齊現行 Zone_00 ～ Zone_06 七大分區。
+
+二、異動檔案
+- docs_wiki/books/00_system_overview.md
+- docs_wiki/books/01_world_and_expedition.md
+- docs_wiki/books/02_core_stats_and_combat_rules.md
+- web/js/formulas.js
+- docs_wiki/CATALOG.md / docs_wiki/API_STUBS.md / audit_zones.json
+- F1試玩版全局整合排程_完成後刪除.txt（完成批次 B）
+- 實作確認書.txt / UPDATE/0.9.30.txt
+
+三、0-Token 驗證結果
+- 舊詞殘留掃描（金幣/週薪/週維持費/7 天發薪/gate_materials/冷卻 5 天/+1/日/橫向 12 階/16 階單層/單線隨機裂隙/重型裝備扣敏）：0 筆殘留
+- python tools/librarian.py reindex：PASS（195 items）
+- python tools/audit_tracker.py --status：PASS（7/7 VERIFIED）
+====================================================================

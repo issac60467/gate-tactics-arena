@@ -1,0 +1,16 @@
+# v0.9.22 更新紀錄（2026-12-22）
+主題：F1 40 趟連續開荒模擬定案 ＋ 水晶球雙向休息處傳送與動態編隊接線 ＋ 魔導鍛造房奢華鍛造 UI 上線
+
+## 1. F1 連續開荒 0-Token 實戰模擬驗證（`tools/sim_f1_exam_progression.mjs`，40 趟/組）
+- 全新開荒（145｜0 件 T1）：`W1 95% / W2 83% / W3 55% / W4 43% / 全通 0%`
+- 成長至 162（14 件 T1）：`W1 88% / W2 83% / W3 65% / W4 63% / W5 幽靈 15% / W6 菁英 10% / W7 王 8%`
+- 滿編 T1（170｜24 件 T1，零藥水）：`W1 93% / W2 80% / W3 73% / W4 65% / 全通 18%`
+- **平衡定案**：補完前 3 怪第 2 招小招後，F1 難度已具顯著養成壓迫感，**維持原六維素質不上調**（正式封口 `wiki:08:sec_02` `[待討論]`）。
+
+## 2. 主程式 UI 接線（`web/index.html` / `web/js/overworld_ui.js` / `web/js/app.js`）
+- **水晶球公用休息處雙向免費傳送（`#owRestTeleportBox`）**：顯示所有已解鎖休息處傳送鈕，且隊伍站在已解鎖休息處時顯示「🏠 從休息處免費返城」（0 信標消耗）。
+- **水晶球動態編隊接線**：遭遇開戰全面呼叫 `buildOverworldBattleEncounter()`，將依距離帶／習性抽出的陣容與殘血 `hpPct` 傳入 `launchRealBattle`。
+- **魔導鍛造房奢華鍛造 UI（`#forgeLuxuryChk`）**：新增「✨ 奢華鍛造（高階結晶）」開關與扣款確認視窗，直接傳遞 `luxuryLevel: 1` 進入 `forgeEquipment()`。
+
+## 3. 驗證與同步
+- `node --check`（`app.js` / `overworld_ui.js` / `overworld_engine.js`）PASS；4 大測試套件 ALL PASS；`wiki:08:sec_02`、`實作確認書.txt`、`DAILY_BRIEFING_LATEST.md` 已同步，`Zone_06` 已 `VERIFIED`。

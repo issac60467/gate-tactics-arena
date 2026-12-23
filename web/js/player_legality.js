@@ -4,7 +4,7 @@
  * arena JSON exports, and wiki synchronization.
  */
 import { STAT_KEYS, getFloorNakedCap } from './formulas.js';
-import { SKILL_LIBRARY, CORE_KEYSTONES } from './skills_talents.js';
+import { SKILL_LIBRARY, CORE_KEYSTONES, UNIVERSAL_422_MODULES, getEligibleUniversalModules } from './skills_talents.js';
 
 export const VALID_SQUAD_POLICIES = ['balanced', 'focus_dps', 'focus_support', 'protect_core', 'aoe_pressure'];
 export const VALID_SQUAD_TEMPOS = ['steady', 'blitz', 'turtle', 'push'];
@@ -83,8 +83,20 @@ export function getSkillReqThreshold(sk) {
   return { mode: 'dual', stats: entries.map(([k]) => k), threshold };
 }
 
-export function meetsStrictSkillReq(nakedStats, sk) {
+export function getReducedSkillReqThreshold(sk) {
   const req = getSkillReqThreshold(sk);
+  if (req.mode === 'single') {
+    return { ...req, rawThreshold: req.threshold, threshold: Math.max(1, req.threshold - 25), inheritedReduced: true };
+  }
+  if (req.mode === 'dual') {
+    return { ...req, rawThreshold: req.threshold, threshold: Math.max(10, req.threshold - 30), inheritedReduced: true };
+  }
+  return req;
+}
+
+export function meetsStrictSkillReq(nakedStats, sk, inheritedSkillId = null) {
+  const isInherited = Boolean(inheritedSkillId && sk && sk.id === inheritedSkillId);
+  const req = isInherited ? getReducedSkillReqThreshold(sk) : getSkillReqThreshold(sk);
   if (req.mode === 'none') return true;
   if (req.mode === 'single') {
     return (nakedStats[req.stats[0]] || 0) >= req.threshold;
@@ -282,24 +294,29 @@ export function validatePlayerLegality(squad, floor = 2, options = {}) {
     const mName = m.role || m.name || `member_${idx + 1}`;
     const naked = getNakedStats(m);
     const nakedSum = getNakedSum(naked);
-    const persNames = (m.personalities || []).map(p => (typeof p === 'string' ? p : p?.name)).filter(Boolean);
-    const hasProdigy = persNames.includes('天縱奇才');
+    const persList = Array.isArray(m.personalities) ? m.personalities : [];
+    const persNames = persList.map(p => (typeof p === 'string' ? p : p?.name)).filter(Boolean);
+    const hasExtremeSkew = persNames.includes('嚴重偏科') || persList.some(p => p?.id === 'extreme_skew');
+    const capBoostObj = persList.find(p => p && (p.mutexGroup === 'stat_cap_boost' || String(p.id || '').startsWith('cap_boost_')));
+    const capBoostMax = capBoostObj ? (100 + (capBoostObj.capBonus || (capBoostObj.tier === 'gold' ? 10 : capBoostObj.tier === 'purple' ? 5 : 3))) : (persNames.includes('天縱奇才') ? 110 : 100);
 
     // === Redline 1: Naked 6-stat sum & single-stat cap ===
     if (nakedSum > maxNakedCap) {
       addV(idx, mName, 'R1_NAKED_SUM', 'stats', `裸體總和 ${nakedSum} 超出第 ${floor} 層硬上限 ${maxNakedCap}`);
     }
+    const minSingle = hasExtremeSkew ? 1 : 10;
     let over100Count = 0;
     for (const k of STAT_KEYS) {
       const v = naked[k];
-      const maxSingle = hasProdigy ? 110 : 100;
-      if (!Number.isFinite(v) || v < 10 || v > maxSingle) {
-        addV(idx, mName, 'R1_SINGLE_STAT', `stats.${k}`, `裸體 ${k}=${v} 超出合法範圍 [10, ${maxSingle}]`);
+      const statCap = m.statCaps?.[k] || (capBoostObj?.targetStat === k ? capBoostMax : (capBoostObj ? 100 : capBoostMax));
+      const maxSingle = Math.max(100, Math.min(110, statCap));
+      if (!Number.isFinite(v) || v < minSingle || v > maxSingle) {
+        addV(idx, mName, 'R1_SINGLE_STAT', `stats.${k}`, `裸體 ${k}=${v} 超出合法範圍 [${minSingle}, ${maxSingle}]`);
       }
       if (v > 100) over100Count++;
     }
     if (over100Count > 1) {
-      addV(idx, mName, 'R1_PRODIGY_CAP', 'stats', `有 ${over100Count} 項素質 > 100（即使持有【天縱奇才】最多僅 1 項可破百）`);
+      addV(idx, mName, 'R1_PRODIGY_CAP', 'stats', `有 ${over100Count} 項素質 > 100（最多僅 1 項可破百）`);
     }
     // Check effective stats <= 150 if available
     const effStats = m.effectiveStats || m.effStats || null;
@@ -313,6 +330,12 @@ export function validatePlayerLegality(squad, floor = 2, options = {}) {
 
     // === Redline 2, 3, 4: Skills, weapon compatibility, loadout weight, branches ===
     const wt = m.weaponType || m.wt || 'greatsword';
+    const inheritedSkillId = m.inherited_skill_id ?? m.inheritedSkillId ?? null;
+    if (inheritedSkillId !== null) {
+      if (typeof inheritedSkillId !== 'string' || !skillLib.some(s => s.id === inheritedSkillId)) {
+        addV(idx, mName, 'R2_INVALID_INHERITED_SKILL', 'inherited_skill_id', `非法或未知的親授絕學 ID：${String(inheritedSkillId)}`);
+      }
+    }
     const skillIds = Array.isArray(m.skillIds)
       ? m.skillIds
       : (Array.isArray(m.skills) ? m.skills.map(s => (typeof s === 'string' ? s : s.id)) : []);
@@ -335,13 +358,13 @@ export function validatePlayerLegality(squad, floor = 2, options = {}) {
         addV(idx, mName, 'R2_UNKNOWN_SKILL', 'skillIds', `未知技能 ID：${sid}`);
         continue;
       }
-      // Redline 2: Naked stat unlock threshold
-      if (!meetsStrictSkillReq(naked, sk)) {
-        const req = getSkillReqThreshold(sk);
+      // Redline 2: Naked stat unlock threshold (with -25/-30 reduction for the 1 inherited_skill_id)
+      if (!meetsStrictSkillReq(naked, sk, inheritedSkillId)) {
+        const req = sid === inheritedSkillId ? getReducedSkillReqThreshold(sk) : getSkillReqThreshold(sk);
         const cur = req.mode === 'single'
           ? naked[req.stats[0]]
           : req.stats.reduce((a, k) => a + (naked[k] || 0), 0);
-        addV(idx, mName, 'R2_SKILL_THRESHOLD', `skillIds.${sid}`, `技能【${sk.name}】(${sid}) 未達裸體門檻：需 ${req.stats.join('+')} >= ${req.threshold}（目前 ${cur}）`);
+        addV(idx, mName, 'R2_SKILL_THRESHOLD', `skillIds.${sid}`, `技能【${sk.name}】(${sid}) 未達${sid === inheritedSkillId ? '親授折減' : ''}裸體門檻：需 ${req.stats.join('+')} >= ${req.threshold}（目前 ${cur}）`);
       }
       // Redline 3: Weapon compatibility & 5 exclusive locks
       if (!isStrictSkillWeaponCompatible(sk, wt)) {
@@ -361,7 +384,8 @@ export function validatePlayerLegality(squad, floor = 2, options = {}) {
           continue;
         }
         seenBr.add(bid);
-        const br = (sk.branches || []).find(b => b.id === bid);
+        const eligibleUni = getEligibleUniversalModules(sk);
+        const br = (sk.branches || []).find(b => b.id === bid) || eligibleUni.find(u => u.id === bid);
         if (!br) {
           addV(idx, mName, 'R4_UNKNOWN_BRANCH', `skillBranches.${sid}`, `技能【${sk.name}】包含無效模組 ID：${bid}`);
           continue;

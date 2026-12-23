@@ -1,0 +1,23 @@
+{
+  "version": "1.0.0",
+  "tileSize": 16,
+  "assetBaseDir": "assets/pixel_sprites",
+  "hotSwapNote": "Place matching <id>.png files inside web/assets/pixel_sprites/ and set enabled=true (or leave autoProbe=false until art files exist) to hot-swap procedural placeholders with final pixel art.",
+  "autoProbeExternalPng": false,
+  "sprites": {
+    "gate_portal": { "png": "gate_portal.png", "size": 16, "glow": "rgba(88,166,255,0.42)", "glowRadius": 1.6 },
+    "campfire_rest": { "png": "campfire_rest.png", "size": 16, "glow": "rgba(251,146,60,0.48)", "glowRadius": 1.9 },
+    "tent_camp": { "png": "tent_camp.png", "size": 16, "glow": "rgba(251,191,36,0.34)", "glowRadius": 1.5 },
+    "crystal_t1": { "png": "crystal_t1.png", "size": 16, "glow": "rgba(121,192,255,0.34)", "glowRadius": 1.2 },
+    "crystal_t2": { "png": "crystal_t2.png", "size": 16, "glow": "rgba(210,168,255,0.42)", "glowRadius": 1.35 },
+    "crystal_motherlode": { "png": "crystal_motherlode.png", "size": 16, "glow": "rgba(255,216,102,0.52)", "glowRadius": 1.7 },
+    "monster_normal": { "png": "monster_normal.png", "size": 16, "glow": null, "glowRadius": 0 },
+    "monster_frenzied": { "png": "monster_frenzied.png", "size": 16, "glow": "rgba(217,70,239,0.55)", "glowRadius": 1.75 },
+    "monster_boss": { "png": "monster_boss.png", "size": 16, "glow": "rgba(249,115,22,0.48)", "glowRadius": 1.8 },
+    "area_boss": { "png": "area_boss.png", "size": 16, "glow": "rgba(244,63,94,0.58)", "glowRadius": 2.1 },
+    "squad_player": { "png": "squad_player.png", "size": 16, "glow": "rgba(255,216,102,0.36)", "glowRadius": 1.45 },
+    "squad_npc": { "png": "squad_npc.png", "size": 16, "glow": null, "glowRadius": 0 },
+    "actor_main": { "png": "actor_main.png", "size": 16, "glow": null, "glowRadius": 0 },
+    "actor_reserve": { "png": "actor_reserve.png", "size": 16, "glow": null, "glowRadius": 0 }
+  }
+}

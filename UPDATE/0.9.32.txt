@@ -1,0 +1,30 @@
+====================================================================
+《界門裂隙：戰棋遠征 × 即時競技場》版本更新紀錄 v0.9.32
+日期：2026-12-23
+對照規格：docs_wiki/books/00_system_overview.md、01_world_and_expedition.md、04_tactical_ai_and_monster_rules.md、docs/02_專案分層架構與分批糾錯SOP.txt
+====================================================================
+
+【本次更新主題：F1 試玩版全局整合・批次 D —— 舊版橫向 16 階爬塔全面退役 ＋ combat_engine.js & app.js 模組化瘦身】
+
+1. 舊版橫向 16 階爬塔與舊 8H/10H 爬塔派遣面板全面退役（唯一出征入口：🔮 界門水晶球）：
+   - `web/index.html`：移除 `#btnTownEnterGate`、`#btnOpenDispatch`、`#btnOpenMailbox`、`#sceneMap`、`#campfireModal`、`#ghostModal`、`#eventModal`、`#bagModal`、`#dispatchModal`、`#gateSelectModal`。
+   - `web/js/app.js`：
+     * 移除舊版橫向選路爬塔圖、舊營火／幽靈對峙／行囊彈窗、舊關卡章節彈窗與舊 8H/10H 派遣信箱邏輯（保留 `pickTerrainTplForNode` 與 `pickMatchedGhostSquad` 供 15×13 戰場及水晶球遭遇調用）。
+     * 新手公會 4 步導覽第 4 步正式對齊 `#btnTownCrystalBall`（🔮 凝視界門水晶球踏入 60° 扇形裂隙）。
+     * 修正 `setupHiDPICanvas()` 呼叫 `preparePixelContext(ctx)` 維持銳利像素採樣，並修正 `initOverworldBridge` 後備隊傳遞參數為 `bench: reserveSquad || []`；舊存檔若有殘留 `dispatch` 鎖定自動解鎖全部成員。
+
+2. `web/js/combat_engine.js` 子系統拆分瘦身（10,429 行 ➔ 9,503 行，0 行為差異）：
+   - 新建 `web/js/combat_pools.js`（462 行）：抽離 3 輪 FIFO 通用 AP 過期桶、六維裸體特供 AP、Gambit 2.0 智慧囤大招 AP、天然架勢／主動態勢池、增益／驅散池、【聖潔護幕】、減益／淨化池與強制破冰（+1 AP）共 20 個方法。
+   - 新建 `web/js/combat_ai_eval.js`（468 行）：抽離 0-Token 小隊集火黑板、風險評估、擊退碰撞預判、敵方威脅矩陣、支援技降險評分、CTB／AP 機會成本與統一行動淨收益共 10 個方法。
+
+3. `web/js/app.js` 前端功能模組拆分瘦身（8,703 行 ➔ 5,362 行，縮減 38.4%）：
+   - 新建 `web/js/hero_loadout_ui.js`（515 行）：抽離角色 5 槽裝備穿脫／一鍵最佳配裝評分、個人技能書（配重上限 30 點＋單招雙模組／質變限一）與 21 顆核心天賦切換彈窗。
+   - 新建 `web/js/arena_ui.js`（283 行）：抽離公會競技場（5 張鏡像對稱賽場、21 支霸主／綜合強隊、兩隊自動觀戰與 `< 3 KB` 好友房碼編解碼）。
+   - 新建 `web/js/dummy_sandbox_ui.js`（358 行）：抽離本機木樁技能測試場與戰報自動存檔介面。
+   - `audit_zones.json`：將新拆出之模組完整納入 `Zone_04` 與 `Zone_06` 雜湊追蹤。
+
+4. 0-Token 驗證結果：
+   - `web/js/*.js` 全模組 `node --check` 語法檢查：PASS（且 `app.js` 65 個非可選鏈 DOM ID 100% 對齊 `web/index.html`）
+   - `python tests/test_hex_math.py`（9/9）：PASS
+   - 9 大 JS 自動化回歸與整合測試套件（結晶月結、公會模擬 F1-F5、大地圖 M1、提案 29 負重、90 招×21 天賦實戰回歸、錢包×20 事件×狂暴整合、像素渲染管線、批次 A 差異技能與公式、批次 C Gambit AND/OR）：全數 PASS
+   - `Zone_00`～`Zone_06` 全 7 分區雜湊驗證鎖定 `[VERIFIED]`：PASS

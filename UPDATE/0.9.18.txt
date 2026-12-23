@@ -1,0 +1,14 @@
+# v0.9.18 更新紀錄（2026-12-21）
+主題：補齊 4 大核心數學公式缺口（第 01/02 冊歸零）＋ 移除【碰撞大師】個性
+
+## 1. 移除【碰撞大師】個性
+- 自 `web/js/formulas.js`、`web/js/combat_engine.js`、`docs_wiki/books/07_personalities_mods_and_keystones.md`（`wiki:07:sec_01`）全面移除【碰撞大師】；同步將 `web/data/ghosts/npc_ghost_squads.json` 中 5 筆舊參考替換為同階藍字【銅牆鐵壁】並重跑 `tools/sync_squads_to_wiki.mjs` 更新第 10 冊。
+
+## 2. 補齊 4 大核心數學公式（引擎＋百科雙向同步）
+1. **公關主動招募機率表（`calcPrRecruitOdds`｜`guild_sim_engine.js` ＋ `wiki:01:sec_01`）**：85% 公會評級基準表（Rank 1–7）＋ 15% 公關官 `pr_ratio = clamp((eff_CHA + eff_PER + min(20, pr_prof)) / 220, 0, 1)` 挪移公式（Rank 1 嚴格鎖死 `S = 0%`）。
+2. **內建鍛造房駐守鐵匠紅利（`calcBlacksmithBonus` / `rollAffixTier`｜`forge_engine.js` ＋ `wiki:01:sec_01`）**：`forge_score = eff_STR + eff_CON + min(20, forge_prof)`，每 20 點減免 `1%` 結晶能量（上限 `-10%`），並依 `forge_prof` 每點將詞綴 `T-2` 機率 `-0.5%`（滿級 `-10%` 挪給本階 `T`）。
+3. **NPC 公會外交好感變動與自然消退表（`applyNpcGuildDiplomacy` / `tickNpcGuildDiplomacyDecay`｜`guild_sim_engine.js` ＋ `wiki:01:sec_01`）**：和平交易 `+5`、送禮 `+8～+15`、和平放行 `+2`、正面開戰 `-18`、偷襲／埋伏／蹲點 `-30`；每 7 天無互動向 `0` 回歸 `3` 點（`<= -75` 深仇僅回 `+1`）。
+4. **平地碰撞傷 ＋ 高台跌落動能傷（回寫 `wiki:02:sec_03`）**：完整同步 `baseCol = 20 + STR × 0.8 + CON × 0.4` 與 `baseFall = 25 + ΔH × 35 + target.maxHp × 0.04 × ΔH`（第 02 冊核心公式缺口歸零）。
+
+## 3. 驗證結果
+- 全語法檢查＋4 大測試套件 ALL PASS；`Zone_02`、`Zone_04`、`Zone_05`、`Zone_06` 均已驗證重鎖。

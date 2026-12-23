@@ -1,0 +1,64 @@
+《界門裂隙：戰棋遠征 × 即時競技場》版本更新紀錄 — v0.9.34
+日期：2026-12-23
+版本：v0.9.34（P1 初期節奏與空窗期改善・隱藏退休值與老後勤交接・導師絕學親授與不可逆配點・自選酒會與宿舍擴建・F1 兩小時試玩里程碑）
+對照規格：docs_wiki/books/00_system_overview.md、docs_wiki/books/01_world_and_expedition.md、00_常用與文件中心/F1_試玩版收官目標.md（試玩版專屬隔離規格，不入百科）
+
+====================================================================
+一、變更明細
+====================================================================
+1. 【初期節奏與會長親理代班（early_game_pacing & gm_daily_proxy）】
+   - 開局創始招募名額由 7 人微調為 8 人（5 主力 ＋ 2 後備出征 ＋ 1 留守接取城鎮素質委託／替補），啟動資金 120 結晶與阿福、梅姨維持不變。
+   - 新增會長每日代班規則（`gm_daily_proxy`）：每日限親自頂替 1 個空後勤崗（跨日重置、專才駐崗優先、0 熟練度成長鎖死、嚴禁代班【駐館導師】）；鍛造房空崗 `forge_score=0, forge_prof=0`（0% 省料／0% 降階保護），煉藥室空崗代理 `eff_MAG=20`（鎖定 T1 單產 1 瓶，品質機率 T0 30% / T1 50% / T2 20%）。
+
+2. 【創始老後勤限期交接與角色隱藏退休值（founder_staff_handover & career_wear）】
+   - 開場繪本新增阿福與梅姨首月 30 天協助說明；標記 `occupies_bed: false` 不佔宿舍床位。指派新專才進駐公關室／醫務室時彈窗確認和平交接離隊，或於第 25 天 P0 預警、第 30 天月結後第 31 天自動告老還鄉（免榮退金、0 離心力）。
+   - 實裝一般冒險者隱藏退休值 `career_wear`（0–1000）：遠征 +4/日、城鎮委託 +2/日、後勤或待機 +1/日；團滅 +25、帶傷強打 +15、提神藥水透支 +5/瓶。
+   - 公關駐守時於 700（高階 `eff_pr_score >= 130`）／750（一般公關）觸發晨報人事觀察預警；達 800–999 於返城／月結依 `clamp(15% + ((wear-800)/10)*3%, 15%, 75%)` 擲骰（滿 1000 強制退役），支援 ① 體面榮退（外層 `4×週薪` 上限榮退金）、② 薄情拒付（全團 `strain +12`／摯友 `+25`）、③ 破財挽留（`2×/4×/8×` 週薪，30 天冷卻）、④ 轉調後勤承諾（終身 1 次，永久禁出戰，45 天冷卻）。
+
+3. 【軌 A 駐館導師「絕學親授」暨取消裸體六維洗點（mentor_skill_inheritance）】
+   - 駐館導師可對隨堂受訓學員指定 1 招導師原生裸體習得技（含單／雙系終極技，嚴禁轉傳二手親授技）；學員達折減裸體門檻（單系 `-25` 保底 1 ／ 雙系 `-30` 保底 10）且當日實際獲得特訓 XP 時累計有效特訓日，每滿 5 日擲骰 `clamp(5% + 導師造詣<=12% + 學員悟性<=13%, 5%, 30%)`，每名角色終身限學 1 招 `inherited_skill_id`。
+   - 同步接通個人技能書、武器相容休眠、`player_legality.js` Redline 2 折減門檻檢核、`arena_share.js` 分享碼短鍵 `ih` 與雲端回放藍圖。
+   - 取消裸體六維免費洗點（移除 `respecEvPoints` 與舊三項退點卸裝防呆），將名冊自由點數分配改為「暫存預覽（支援 `+/-` 與預覽建議配點）＋確認套用不可逆」防手滑機制；技能槽、分支模組、核心天賦、裝備與 Gambit 維持 100% 免費重配。
+
+4. 【外部酒館自選名單酒會 ＆ 公會宿舍漸進擴充床位制（12 ➔ 60 床）】
+   - 酒會改為自選在館成員出席（最少 2 人，沿用 12 天 CD），按 `基礎包場費 + 每人餐酒費 × N` 計費（Rank 1–7：`10+4N` ～ `330+140N`），僅出席者降壓與兩兩增進情誼，未受邀者 0 懲罰。
+   - 以公會宿舍床位（Lv.0 免費 `12` 床 ➔ Lv.1–Lv.6 單次買斷擴建 `18 / 24 / 30 / 38 / 48 / 60` 床）取代固定 30 人名冊上限。
+
+5. 【大地圖 8x 巡航快轉 × 分級自動煞車 ＆ 試玩版雙階段收官目標（F1 滿載 2 小時 ➔ F2）】
+   - 點選移動目標或進礦點採集且視野無威脅時自動切 `8x` 巡航（附 `[🔒 鎖定 1x]` 手動觀賞鎖）；新威脅／NPC 公會進視野與事件觸發自動 `0x` 暫停，負荷惡化跨階／行囊滿載／抵達終點自動降回 `1x` 並彈提示條。
+   - 新增 F1/F2 雙【裂隙異變前哨】層主護盾機制、高密度奇遇與狂化群戰棋決策，並建立與總百科物理隔離之 `00_常用與文件中心/F1_試玩版收官目標.md` 與 `web/data/demo_milestone_config.json`（目標 1 完成 F1 ➔ 目標 2 完成 F2 ＋ S/A/B/C 畢業榮譽證書與代表隊房碼匯出）。
+
+====================================================================
+二、異動檔案清單
+====================================================================
+- web/data/guild_sim_config.json
+- web/data/overworld_config.json
+- web/data/demo_milestone_config.json（新增，試玩版獨立開關，不入百科）
+- 00_常用與文件中心/F1_試玩版收官目標.md（新增，試玩版隔離文件，不入百科）
+- web/js/guild_sim_engine.js
+- web/js/guild_hall_ui.js
+- web/js/overworld_engine.js
+- web/js/overworld_ui.js
+- web/js/player_legality.js
+- web/js/arena_share.js
+- web/js/cloud_sync.js
+- web/js/formulas.js
+- web/js/hero_loadout_ui.js
+- web/js/app.js
+- web/index.html
+- docs_wiki/books/00_system_overview.md
+- docs_wiki/books/01_world_and_expedition.md（經 librarian.py 更新）
+- tests/test_p1_pacing_retire_inherit_dorm.mjs（新增）
+- tests/test_guild_sim_f1_f5.mjs
+- 實作確認書.txt
+
+====================================================================
+三、0-Token 驗證結果
+====================================================================
+- JS / JSON 靜態語法檢核（全異動模組與設定檔）：PASS
+- tests/test_p1_pacing_retire_inherit_dorm.mjs（5/5 新系統全覆蓋）：PASS
+- tests/test_guild_sim_f1_f5.mjs（30 日月結與第 31 日老後勤退場）：PASS
+- tests/test_batch_e_guild_hall_wiring.mjs：PASS
+- tests/test_crystals_and_monthly.mjs & test_proposal29_and_carry.mjs：PASS
+- tests/test_overworld_m1.mjs & test_overworld_and_wallet_integration.mjs：PASS
+- tests/test_batch_a_formulas_and_skills.mjs：PASS
