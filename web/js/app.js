@@ -240,8 +240,25 @@ function getCurrentDormBedCap() {
   return typeof cap === 'number' && cap > 0 ? Math.min(MAX_DORM_HARD_CAP, cap) : 12;
 }
 const TAVERN_REFRESH_STAGES = 80;
-const SAVE_KEY = 'gate_tactics_arena_save_v3';
-const OPENING_TAVERN_KEY = 'gate_tactics_opening_tavern_v3';
+const SAVE_KEY = 'gate_tactics_arena_save_v4';
+const OPENING_TAVERN_KEY = 'gate_tactics_opening_tavern_v4';
+const LEGACY_SAVE_KEYS = [
+  'gate_tactics_arena_save_v1',
+  'gate_tactics_arena_save_v2',
+  'gate_tactics_arena_save_v3',
+  'gate_tactics_arena_active_run_v1',
+  'gate_tactics_arena_active_run_v2',
+  'gate_tactics_arena_active_run_v3',
+  'gate_tactics_opening_tavern_v1',
+  'gate_tactics_opening_tavern_v2',
+  'gate_tactics_opening_tavern_v3',
+];
+function purgeLegacyBrowserSaves() {
+  try {
+    for (const k of LEGACY_SAVE_KEYS) localStorage.removeItem(k);
+  } catch { /* ignore storage errors */ }
+}
+purgeLegacyBrowserSaves();
 let introPage = 0;
 let tavernCandidates = [];
 let tavernRefreshesLeft = 2;

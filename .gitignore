@@ -5,3 +5,14 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 Thumbs.db
+
+# NTFS Junction / Hardlink mirrors inside 00_常用與文件中心 (prevent duplicate Git tracking)
+00_常用與文件中心/百科全書_11冊原檔
+00_常用與文件中心/upload_box
+00_常用與文件中心/DAILY_BRIEFING_LATEST.md
+00_常用與文件中心/參考資料_看完若不再需要只刪除內部文件/*
+!00_常用與文件中心/參考資料_看完若不再需要只刪除內部文件/.gitkeep
+00_常用與文件中心/偶爾查看_紀錄與討論區/discussions
+00_常用與文件中心/偶爾查看_紀錄與討論區/UPDATE
+00_常用與文件中心/偶爾查看_紀錄與討論區/logs
+00_常用與文件中心/偶爾查看_紀錄與討論區/實作確認書.txt

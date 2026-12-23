@@ -1,0 +1,33 @@
+====================================================================
+版本：v0.9.58
+日期：2026-12-23
+對照規格：docs_wiki/books/00_system_overview.md、01_world_and_expedition.md
+====================================================================
+
+【本次更新主題：GitHub Pages 部署前舊紀錄不相容隔離（v4 存檔升版 ＋ 雲端幽靈 v4 協定過濾 ＋ 一鍵上傳腳本升級）】
+
+一、變更明細
+1. 瀏覽器本地存檔鍵名升版與舊檔自動掃除（`web/js/app.js`、`web/index.html`）：
+   - 將 `SAVE_KEY` 與 `OPENING_TAVERN_KEY` 正式升版為 `gate_tactics_arena_save_v4` / `gate_tactics_opening_tavern_v4`。
+   - 新增啟動時 `purgeLegacyBrowserSaves()` 自動清除瀏覽器 `localStorage` 殘留之 `v1 ~ v3` 舊版存檔與舊爬塔中途紀錄，防止 GitHub Pages 老玩家讀入改版前（舊 MP 條／舊 16 階爬塔／無界門結晶與新公會系統）不相容結構。
+   - `web/index.html` 腳本快取版號同步升為 `js/app.js?v=0958`。
+2. 雲端 Supabase 幽靈隊與戰報 `schemaVer: 4` 隔離過濾（`web/js/cloud_sync.js`）：
+   - `CLOUD_GAME_VERSION` 升為 `'v0.9.58'` 並新增 `CLOUD_SCHEMA_VER = 4`。
+   - 上傳幽靈隊與戰報時寫入 `payload.schemaVer = 4`，下載雲端幽靈隊與戰報時嚴格過濾 `schemaVer >= 4`，徹底阻絕 `v0.9.13` 舊時代雲端幽靈隊混入新版池。
+3. 一鍵上傳腳本升級（`tools/release_push.py`）：
+   - 自動掃描 `web/js/*.js` 全數前端模組執行 `node --check` 與 ESM 重複 Import 檢查。
+   - 改採 `git add -A`（搭配 `.gitignore` 自動排除 `logs/`、`*.mp4` 與 `00_常用與文件中心/` 內同步連結），完整同步新增模組與已移除之廢棄舊目錄，並修正語意化版號排序。
+
+二、異動檔案
+- web/js/app.js
+- web/js/cloud_sync.js
+- web/index.html
+- tools/release_push.py
+- audit_zones.json
+- 實作確認書.txt
+- UPDATE/0.9.58.txt
+
+三、驗證結果
+- `web/js/*.js` 全數模組 `node --check` 語法與 ESM 重複 Import 檢查：PASS
+- `node tests/test_guild_sim_f1_f5.mjs` / `test_batch_e_guild_hall_wiring.mjs` / `test_90skills_and_combat_regression.mjs`：PASS
+- `Zone_00`～`Zone_06` 全 7 分區雜湊驗證鎖定 `[VERIFIED]`：PASS

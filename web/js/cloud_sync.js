@@ -7,7 +7,8 @@ const SUPABASE_REST_URL = 'https://tyrjnggvyeerzgoupgrn.supabase.co/rest/v1';
 const SUPABASE_ANON_KEY = 'sb_publishable_TO_Ss_-y2mT2GenjGxLXSw_-FGzS7T2';
 const CLIENT_ID_KEY = 'gta_anon_client_id_v1';
 const MY_GHOST_SIGS_KEY = 'gta_my_uploaded_ghost_sigs_v1';
-export const CLOUD_GAME_VERSION = 'v0.9.13';
+export const CLOUD_GAME_VERSION = 'v0.9.58';
+export const CLOUD_SCHEMA_VER = 4;
 
 const STAT_KEYS = ['STR', 'AGI', 'CON', 'PER', 'MAG', 'CHA'];
 
@@ -185,6 +186,8 @@ export async function uploadCloudGhostSquad(squad, squadTactics = {}, tier = 'gl
       squad_policy: bp.squadPolicy,
       squad_tempo: bp.squadTempo,
       payload: {
+        schemaVer: CLOUD_SCHEMA_VER,
+        gameVersion: CLOUD_GAME_VERSION,
         floor,
         dispatchId: options.dispatchId || null,
         guildName,
@@ -220,7 +223,7 @@ export async function sendCloudGhostReport(defenderClientId, reportPacket) {
       floor: reportPacket.floor || 1,
       winner: reportPacket.winner || 'peace',
       reward_materials: reportPacket.reward_materials || 0,
-      payload: reportPacket,
+      payload: { ...reportPacket, schemaVer: CLOUD_SCHEMA_VER },
     };
     const res = await fetch(`${SUPABASE_REST_URL}/ghost_reports`, {
       method: 'POST',
@@ -245,7 +248,7 @@ export async function fetchMyCloudGhostReports(limit = 30) {
     const rows = await res.json();
     if (!Array.isArray(rows)) return [];
     return rows
-      .filter(r => r && r.payload && r.payload.report_id)
+      .filter(r => r && r.payload && r.payload.report_id && Number(r.payload.schemaVer || 0) >= CLOUD_SCHEMA_VER)
       .map(r => ({ ...r.payload, created_at: r.created_at || new Date().toISOString() }));
   } catch {
     return [];
@@ -265,7 +268,13 @@ export async function fetchCloudGhostSquads(limit = 50) {
     const rows = await res.json();
     if (!Array.isArray(rows)) return [];
     const mapped = rows
-      .filter(r => r && r.payload && Array.isArray(r.payload.members) && r.payload.members.length === 5)
+      .filter(r =>
+        r &&
+        r.payload &&
+        Number(r.payload.schemaVer || 0) >= CLOUD_SCHEMA_VER &&
+        Array.isArray(r.payload.members) &&
+        r.payload.members.length === 5
+      )
       .map(r => {
         const policy = r.squad_policy || 'focus_dps';
         const tempo = r.squad_tempo || 'steady';

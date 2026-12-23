@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>界門裂隙｜全系統規格百科 &amp; Diff 同步中樞</title>
+<style>
+  :root {
+    --bg: #141915;
+    --bg-panel: #1b221d;
+    --bg-card: #212a23;
+    --bg-hover: #2a362d;
+    --border: #334337;
+    --text: #e6ede7;
+    --text-muted: #97aa9b;
+    --accent: #e0b861;
+    --accent-dim: #7b632c;
+    --green: #69c779;
+    --green-bg: rgba(105, 199, 121, 0.14);
+    --red: #f07b7b;
+    --red-bg: rgba(240, 123, 123, 0.14);
+    --blue: #7ab8f5;
+    --blue-bg: rgba(122, 184, 245, 0.14);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif; font-size: 14px; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+
+  /* Topbar */
+  .topbar {
+    height: 52px; flex-shrink: 0;
+    background: #101511; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px; padding: 0 16px;
+  }
+  .brand { font-weight: 700; font-size: 15px; color: var(--accent); white-space: nowrap; letter-spacing: 0.5px; }
+  .search-wrap { position: relative; flex: 1; max-width: 520px; }
+  .search-wrap input {
+    width: 100%; padding: 7px 34px 7px 12px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--bg-panel); color: var(--text);
+    font-size: 13px; outline: none;
+  }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-clear {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 14px; display: none;
+  }
+  .topbar-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .btn {
+    padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg-card); color: var(--text); cursor: pointer; font-size: 12.5px;
+    display: inline-flex; align-items: center; gap: 5px; transition: background 0.15s, border-color 0.15s;
+    text-decoration: none;
+  }
+  .btn:hover { background: var(--bg-hover); border-color: var(--accent-dim); }
+  .btn.primary { background: #3b3016; border-color: var(--accent); color: #ffe7a8; font-weight: 600; }
+  .btn.primary:hover { background: #4d3e1c; }
+  .btn.sm { padding: 3px 8px; font-size: 11.5px; }
+  .badge-dot {
+    background: var(--red); color: #fff; font-size: 10.5px; font-weight: 700;
+    padding: 1px 6px; border-radius: 10px; min-width: 18px; text-align: center;
+  }
+
+  /* Main split */
+  .main { flex: 1; display: flex; min-height: 0; }
+  .sidebar {
+    width: 300px; flex-shrink: 0; background: var(--bg-panel);
+    border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden;
+  }
+  .sidebar-tabs { display: flex; border-bottom: 1px solid var(--border); }
+  .sidebar-tab {
+    flex: 1; padding: 10px 8px; text-align: center; cursor: pointer;
+    background: transparent; border: none; color: var(--text-muted); font-size: 13px; font-weight: 600;
+    border-bottom: 2px solid transparent;
+  }
+  .sidebar-tab.active { color: var(--accent); border-bottom-color: var(--accent); background: rgba(224,184,97,0.06); }
+  .sidebar-scroll { flex: 1; overflow-y: auto; padding: 8px 6px 24px; }
+
+  /* Book tree */
+  .book-item { margin-bottom: 4px; }
+  .book-header {
+    display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-radius: 6px;
+    cursor: pointer; font-weight: 600; color: var(--text); font-size: 13px; user-select: none;
+  }
+  .book-header:hover { background: var(--bg-hover); }
+  .book-header.active { background: #2c3726; color: var(--accent); }
+  .book-caret { font-size: 10px; color: var(--text-muted); width: 12px; text-align: center; transition: transform 0.15s; }
+  .book-item.expanded .book-caret { transform: rotate(90deg); }
+  .book-toc { display: none; padding-left: 16px; margin-top: 2px; border-left: 1px solid #2b382e; margin-left: 13px; }
+  .book-item.expanded .book-toc { display: block; }
+  .toc-link {
+    display: block; padding: 4px 8px; border-radius: 4px; cursor: pointer;
+    color: var(--text-muted); font-size: 12px; text-decoration: none;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .toc-link:hover { background: var(--bg-hover); color: var(--text); }
+  .toc-link.lvl3 { padding-left: 18px; font-size: 11.5px; opacity: 0.85; }
+  .toc-link.active { color: var(--accent); background: rgba(224,184,97,0.1); }
+
+  /* Content pane */
+  .content { flex: 1; overflow-y: auto; padding: 24px 36px 80px; scroll-behavior: smooth; }
+  .content-inner { max-width: 980px; margin: 0 auto; }
+
+  /* Rendered sections */
+  .book-title-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    border-bottom: 2px solid var(--accent-dim); padding-bottom: 12px; margin-bottom: 20px;
+  }
+  .book-title-bar h1 { margin: 0; font-size: 22px; color: var(--accent); }
+  .book-meta { font-size: 12px; color: var(--text-muted); }
+
+  .sec-block {
+    margin-bottom: 18px; padding: 14px 18px; border-radius: 8px;
+    background: var(--bg-panel); border: 1px solid #27322a;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .sec-block.lvl2 { border-left: 3px solid var(--accent-dim); }
+  .sec-block.lvl3 { margin-left: 10px; background: #181f1a; border-left: 2px solid #3c5342; }
+  .sec-block.flash { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(224,184,97,0.28); }
+  .sec-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px dashed #2d3b31;
+  }
+  .sec-head h2 { margin: 0; font-size: 17px; color: #f5deb3; }
+  .sec-head h3 { margin: 0; font-size: 15px; color: #c7e3c9; }
+  .sec-head h4 { margin: 0; font-size: 14px; color: #a7cbb0; }
+  .edit-sec-btn {
+    flex-shrink: 0; opacity: 0.7; padding: 3px 9px; font-size: 11.5px;
+    background: #232f26; border: 1px solid #3b4f40; color: #cfe0d2; border-radius: 5px; cursor: pointer;
+  }
+  .sec-block:hover .edit-sec-btn { opacity: 1; }
+  .edit-sec-btn:hover { background: #3b3016; border-color: var(--accent); color: #ffe7a8; }
+
+  /* Markdown typography */
+  .md-body { line-height: 1.72; color: #dde6df; word-break: break-word; }
+  .md-body p { margin: 6px 0; }
+  .md-body ul, .md-body ol { margin: 6px 0; padding-left: 22px; }
+  .md-body li { margin: 3px 0; }
+  .md-body code {
+    background: #101511; color: #f6d58e; padding: 1px 5px; border-radius: 4px;
+    font-family: Consolas, "Cascadia Code", monospace; font-size: 12.5px;
+  }
+  .md-body pre {
+    background: #0e130f; border: 1px solid #2b382e; border-radius: 6px;
+    padding: 10px 14px; overflow-x: auto; font-size: 12.5px; line-height: 1.5;
+  }
+  .md-body pre code { background: none; padding: 0; color: #cbe4ce; }
+  .md-body blockquote {
+    margin: 8px 0; padding: 6px 12px; border-left: 3px solid var(--accent-dim);
+    background: rgba(224,184,97,0.06); color: #d8d3c0; border-radius: 0 5px 5px 0;
+  }
+  .md-body table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 12.5px; }
+  .md-body th, .md-body td { border: 1px solid #304034; padding: 6px 9px; text-align: left; vertical-align: top; }
+  .md-body th { background: #243027; color: var(--accent); font-weight: 600; }
+  .md-body tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+  .md-body hr { border: none; border-top: 1px solid #2d3b31; margin: 12px 0; }
+  mark.hl { background: #705514; color: #fff6d6; padding: 0 2px; border-radius: 2px; }
+
+  /* Search results panel */
+  .search-results-box { margin-bottom: 18px; }
+  .search-hit {
+    padding: 10px 14px; margin-bottom: 8px; border-radius: 7px;
+    background: var(--bg-panel); border: 1px solid var(--border); cursor: pointer;
+  }
+  .search-hit:hover { border-color: var(--accent); background: var(--bg-card); }
+  .search-hit-meta { font-size: 11.5px; color: var(--accent); margin-bottom: 4px; font-weight: 600; }
+  .search-hit-snippet { font-size: 12.5px; color: #cfd8d1; line-height: 1.5; }
+
+  /* Changelog view */
+  .chg-toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    margin-bottom: 16px; padding: 12px 14px; background: var(--bg-panel);
+    border: 1px solid var(--border); border-radius: 8px;
+  }
+  .chg-card {
+    margin-bottom: 14px; padding: 14px 16px; border-radius: 8px;
+    background: var(--bg-panel); border: 1px solid var(--border);
+  }
+  .chg-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .chg-id { font-family: Consolas, monospace; font-size: 11.5px; color: var(--text-muted); }
+  .chg-loc { font-weight: 600; color: var(--accent); font-size: 13px; }
+  .chg-time { font-size: 11.5px; color: var(--text-muted); margin-left: auto; }
+  .chg-diff { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  @media (max-width: 820px) { .chg-diff { grid-template-columns: 1fr; } }
+  .diff-box { padding: 8px 10px; border-radius: 6px; font-family: Consolas, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow-y: auto; }
+  .diff-before { background: var(--red-bg); border: 1px solid rgba(240,123,123,0.35); color: #ffd4d4; }
+  .diff-after { background: var(--green-bg); border: 1px solid rgba(105,199,121,0.35); color: #d6f7dc; }
+  .diff-label { font-size: 11px; font-weight: 700; margin-bottom: 4px; opacity: 0.85; font-family: "Microsoft JhengHei", sans-serif; }
+  .chg-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px;
+    font-size: 12px; cursor: pointer; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-muted);
+  }
+  .pill.synced { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+  .pill.pending { background: var(--red-bg); border-color: rgba(240,123,123,0.5); color: #ffb5b5; }
+
+  /* Modal editor */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+    display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px;
+  }
+  .modal-mask.open { display: flex; }
+  .modal {
+    width: min(900px, 100%); max-height: 90vh; background: var(--bg-panel);
+    border: 1px solid var(--accent-dim); border-radius: 10px;
+    display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 18px 48px rgba(0,0,0,0.6);
+  }
+  .modal-head {
+    padding: 12px 18px; background: #111612; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-title { font-weight: 700; color: var(--accent); font-size: 14px; }
+  .modal-body { padding: 14px 18px; flex: 1; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .modal-body textarea {
+    width: 100%; min-height: 360px; flex: 1; resize: vertical;
+    background: #0f1410; color: #ebf2ec; border: 1px solid var(--border); border-radius: 6px;
+    padding: 12px; font-family: Consolas, "Microsoft JhengHei", monospace; font-size: 13px; line-height: 1.65; outline: none;
+  }
+  .modal-body textarea:focus { border-color: var(--accent); }
+  .modal-foot {
+    padding: 12px 18px; background: #111612; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .toast {
+    position: fixed; bottom: 20px; right: 24px; padding: 10px 16px; border-radius: 7px;
+    background: #233827; border: 1px solid var(--green); color: #e2ffe7; font-size: 13px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5); opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 200;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">📚 界門裂隙｜全系統規格百科</div>
+    <div class="search-wrap">
+      <input id="searchInput" type="text" placeholder="全站即時搜尋（如：破勢、狂戰雙斧、不屈之魂、cc_adapt）..." />
+      <button id="searchClear" class="search-clear" title="清除搜尋">✕</button>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnOpenChangelog" class="btn">
+        📜 更新紀錄 <span id="pendingBadge" class="badge-dot" style="display:none;">0</span>
+      </button>
+      <a class="btn" href="/" target="_blank">⚔️ 開啟遊戲</a>
+    </div>
+  </header>
+
+  <div class="main">
+    <aside class="sidebar">
+      <div class="sidebar-tabs">
+        <button id="tabBooks" class="sidebar-tab active">📖 10 大規格冊</button>
+        <button id="tabChanges" class="sidebar-tab">📜 更新紀錄</button>
+      </div>
+      <div id="sidebarScroll" class="sidebar-scroll"></div>
+    </aside>
+
+    <main id="contentPane" class="content">
+      <div id="contentInner" class="content-inner">載入百科資料中...</div>
+    </main>
+  </div>
+
+  <!-- Section Edit Modal -->
+  <div id="editModal" class="modal-mask">
+    <div class="modal">
+      <div class="modal-head">
+        <div id="editModalTitle" class="modal-title">編輯段落</div>
+        <button id="btnCloseModal" class="btn sm">✕ 關閉</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:12px; color:var(--text-muted);">
+          儲存後將直接寫回對應 <code>.md</code> 規格檔，並自動比對差異寫入 <code>changelog.json</code>（支援 <b>Ctrl+S</b> 快速儲存）。
+        </div>
+        <textarea id="editTextarea" spellcheck="false"></textarea>
+        <input id="editNote" type="text" placeholder="（選填）本次修改備註，例如：下修裂隙奧彈倍率" style="padding:7px 10px;border-radius:6px;border:1px solid var(--border);background:#0f1410;color:var(--text);font-size:12.5px;" />
+      </div>
+      <div class="modal-foot">
+        <span id="editStatus" style="font-size:12px;color:var(--text-muted);"></span>
+        <div style="display:flex;gap:8px;">
+          <button id="btnCancelEdit" class="btn">取消</button>
+          <button id="btnSaveEdit" class="btn primary">💾 儲存並產生 Diff</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+<script>
+const state = {
+  books: [],          // [{ file, title, size, content, sections }]
+  changelog: [],      // [{ id, timestamp, file, section, before, after, note, code_synced, web_synced }]
+  mode: 'book',       // 'book' | 'changelog' | 'search'
+  activeFile: null,
+  activeSecId: null,
+  searchQuery: '',
+  chgFilter: 'all',   // 'all' | 'code_pending' | 'web_pending'
+  editing: null,      // { file, sectionIdx }
+};
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function escapeHtml(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// Parse markdown into structured sections by ## and ### headings
+function parseSections(rawText) {
+  const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+  const sections = [];
+  let cur = { id: 'sec_0', level: 1, title: '', parentH2: '', startLine: 0, lines: [] };
+  let inCode = false;
+  let lastH2 = '';
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.trim().startsWith('```')) inCode = !inCode;
+    const m = !inCode ? line.match(/^(#{1,3})\s+(.*)$/) : null;
+    if (m && !(i === 0 && m[1].length === 1)) {
+      if (cur.lines.length > 0 || cur.title) {
+        cur.endLine = i - 1;
+        sections.push(cur);
+      }
+      const lvl = m[1].length;
+      const title = m[2].trim();
+      if (lvl === 2) lastH2 = title;
+      cur = {
+        id: `sec_${sections.length + 1}`,
+        level: lvl,
+        title,
+        parentH2: lvl === 3 ? lastH2 : '',
+        startLine: i,
+        lines: [line],
+      };
+    } else {
+      if (i === 0 && m && m[1].length === 1) {
+        cur.title = m[2].trim();
+      }
+      cur.lines.push(line);
+    }
+  }
+  cur.endLine = lines.length - 1;
+  sections.push(cur);
+  return sections;
+}
+
+function sectionPathLabel(sec) {
+  if (sec.level === 3 && sec.parentH2) return `${sec.parentH2} > ${sec.title}`;
+  return sec.title || '檔頭總覽';
+}
+
+// Lightweight Markdown -> HTML renderer (tables, code blocks, lists, quotes, bold, inline code)
+function renderMarkdown(md, highlightTerm = '') {
+  const lines = md.replace(/\r\n/g, '\n').split('\n');
+  const out = [];
+  let i = 0;
+
+  function inlineFmt(str) {
+    let s = escapeHtml(str);
+    s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    if (highlightTerm) {
+      const re = new RegExp(`(${highlightTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+      s = s.replace(re, '<mark class="hl">$1</mark>');
+    }
+    return s;
+  }
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    // Fenced code block
+    if (line.trim().startsWith('```')) {
+      const codeLines = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+        codeLines.push(lines[i]);
+        i++;
+      }
+      i++;
+      out.push(`<pre><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
+      continue;
+    }
+
+    // Horizontal rule
+    if (/^\s*([-*_])\1{2,}\s*$/.test(line)) {
+      out.push('<hr />');
+      i++;
+      continue;
+    }
+
+    // Sub-headings (#### / #####)
+    const hm = line.match(/^(#{4,6})\s+(.*)$/);
+    if (hm) {
+      const tag = `h${Math.min(6, hm[1].length)}`;
+      out.push(`<${tag} style="margin:10px 0 4px;color:#b8d7be;">${inlineFmt(hm[2])}</${tag}>`);
+      i++;
+      continue;
+    }
+
+    // Table detection
+    if (line.includes('|') && i + 1 < lines.length && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])) {
+      const splitRow = r => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+      const headers = splitRow(line);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].includes('|') && lines[i].trim() !== '') {
+        rows.push(splitRow(lines[i]));
+        i++;
+      }
+      let html = '<table><thead><tr>' + headers.map(h => `<th>${inlineFmt(h)}</th>`).join('') + '</tr></thead><tbody>';
+      for (const r of rows) {
+        html += '<tr>' + headers.map((_, idx) => `<td>${inlineFmt(r[idx] || '')}</td>`).join('') + '</tr>';
+      }
+      html += '</tbody></table>';
+      out.push(html);
+      continue;
+    }
+
+    // Blockquote
+    if (line.trim().startsWith('>')) {
+      const q = [];
+      while (i < lines.length && lines[i].trim().startsWith('>')) {
+        q.push(inlineFmt(lines[i].replace(/^\s*>\s?/, '')));
+        i++;
+      }
+      out.push(`<blockquote>${q.join('<br />')}</blockquote>`);
+      continue;
+    }
+
+    // Unordered list
+    if (/^\s*[-*•]\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) {
+        items.push(`<li>${inlineFmt(lines[i].replace(/^\s*[-*•]\s+/, ''))}</li>`);
+        i++;
+      }
+      out.push(`<ul>${items.join('')}</ul>`);
+      continue;
+    }
+
+    // Ordered list
+    if (/^\s*\d+\.\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+        items.push(`<li>${inlineFmt(lines[i].replace(/^\s*\d+\.\s+/, ''))}</li>`);
+        i++;
+      }
+      out.push(`<ol>${items.join('')}</ol>`);
+      continue;
+    }
+
+    if (line.trim() === '') {
+      i++;
+      continue;
+    }
+
+    // Paragraph
+    const para = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() !== '' &&
+      !lines[i].trim().startsWith('```') &&
+      !lines[i].trim().startsWith('>') &&
+      !/^\s*[-*•]\s+/.test(lines[i]) &&
+      !/^\s*\d+\.\s+/.test(lines[i]) &&
+      !/^#{1,6}\s+/.test(lines[i]) &&
+      !(lines[i].includes('|') && i + 1 < lines.length && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1]))
+    ) {
+      para.push(inlineFmt(lines[i]));
+      i++;
+    }
+    out.push(`<p>${para.join('<br />')}</p>`);
+  }
+  return out.join('\n');
+}
+
+async function loadAllData() {
+  const [booksRes, chgRes] = await Promise.all([
+    fetch('/api/wiki/books'),
+    fetch('/api/wiki/changelog'),
+  ]);
+  const booksData = await booksRes.json();
+  state.books = (booksData.books || []).map(b => ({
+    ...b,
+    sections: parseSections(b.content || ''),
+  }));
+  state.changelog = (await chgRes.json()).entries || [];
+  if (!state.activeFile && state.books.length > 0) {
+    state.activeFile = state.books[0].file;
+  }
+  updatePendingBadge();
+  renderSidebar();
+  renderContent();
+}
+
+function updatePendingBadge() {
+  const pendingCount = state.changelog.filter(c => !c.code_synced || !c.web_synced).length;
+  const badge = document.getElementById('pendingBadge');
+  badge.textContent = pendingCount;
+  badge.style.display = pendingCount > 0 ? 'inline-block' : 'none';
+}
+
+function renderSidebar() {
+  document.getElementById('tabBooks').classList.toggle('active', state.mode !== 'changelog');
+  document.getElementById('tabChanges').classList.toggle('active', state.mode === 'changelog');
+
+  const wrap = document.getElementById('sidebarScroll');
+  if (state.mode === 'changelog') {
+    const total = state.changelog.length;
+    const codePend = state.changelog.filter(c => !c.code_synced).length;
+    const webPend = state.changelog.filter(c => !c.web_synced).length;
+    wrap.innerHTML = `
+      <div style="padding:10px 8px;color:var(--text-muted);font-size:12.5px;line-height:1.8;">
+        <div>總變更筆數：<b style="color:var(--text);">${total}</b></div>
+        <div>🤖 待實裝程式碼：<b style="color:${codePend ? 'var(--red)' : 'var(--green)'};">${codePend}</b></div>
+        <div>🌐 待同步網頁 AI：<b style="color:${webPend ? 'var(--red)' : 'var(--green)'};">${webPend}</b></div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;" />
+        <div style="font-size:12px;">每次於百科修改段落並存檔，系統皆會自動產出結構化 Diff 並記錄於 <code>docs_wiki/changelog.json</code>。</div>
+      </div>
+    `;
+    return;
+  }
+
+  wrap.innerHTML = state.books.map(b => {
+    const isAct = b.file === state.activeFile;
+    const tocItems = b.sections
+      .filter(s => s.level === 2 || s.level === 3)
+      .map(s => `<a class="toc-link lvl${s.level} ${state.activeSecId === s.id && isAct ? 'active' : ''}" data-file="${escapeHtml(b.file)}" data-sec="${s.id}" title="${escapeHtml(s.title)}">${escapeHtml(s.title)}</a>`)
+      .join('');
+    return `
+      <div class="book-item ${isAct ? 'expanded' : ''}" data-file="${escapeHtml(b.file)}">
+        <div class="book-header ${isAct ? 'active' : ''}" data-file="${escapeHtml(b.file)}">
+          <span class="book-caret">▶</span>
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(b.title)}</span>
+        </div>
+        <div class="book-toc">${tocItems}</div>
+      </div>
+    `;
+  }).join('');
+
+  wrap.querySelectorAll('.book-header').forEach(el => {
+    el.addEventListener('click', () => {
+      const f = el.dataset.file;
+      if (state.activeFile === f && state.mode === 'book') {
+        el.parentElement.classList.toggle('expanded');
+      } else {
+        state.mode = 'book';
+        state.activeFile = f;
+        state.activeSecId = null;
+        renderSidebar();
+        renderContent();
+        document.getElementById('contentPane').scrollTop = 0;
+      }
+    });
+  });
+
+  wrap.querySelectorAll('.toc-link').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      jumpToSection(el.dataset.file, el.dataset.sec);
+    });
+  });
+}
+
+function jumpToSection(file, secId, highlightTerm = '') {
+  state.mode = 'book';
+  state.activeFile = file;
+  state.activeSecId = secId;
+  renderSidebar();
+  renderContent(highlightTerm);
+  requestAnimationFrame(() => {
+    const target = document.getElementById(`block_${secId}`);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      target.classList.add('flash');
+      setTimeout(() => target.classList.remove('flash'), 1400);
+    }
+  });
+}
+
+function renderContent(highlightTerm = '') {
+  const inner = document.getElementById('contentInner');
+  if (state.mode === 'search' && state.searchQuery.trim()) {
+    renderSearchResults(inner, state.searchQuery.trim());
+    return;
+  }
+  if (state.mode === 'changelog') {
+    renderChangelog(inner);
+    return;
+  }
+
+  const book = state.books.find(b => b.file === state.activeFile);
+  if (!book) {
+    inner.innerHTML = '<p style="color:var(--text-muted);">尚未選擇規格冊。</p>';
+    return;
+  }
+
+  const secHtml = book.sections.map((sec, idx) => {
+    if (idx === 0 && sec.level === 1) {
+      const bodyLines = sec.lines.slice(1).join('\n').trim();
+      if (!bodyLines) return '';
+      return `
+        <section class="sec-block" id="block_${sec.id}">
+          <div class="sec-head">
+            <h4>冊首導言</h4>
+            <button class="edit-sec-btn" data-sec-idx="${idx}">✏️ 編輯本段</button>
+          </div>
+          <div class="md-body">${renderMarkdown(bodyLines, highlightTerm)}</div>
+        </section>
+      `;
+    }
+    const bodyText = sec.lines.slice(1).join('\n').trim();
+    const hTag = sec.level === 2 ? 'h2' : 'h3';
+    return `
+      <section class="sec-block lvl${sec.level}" id="block_${sec.id}">
+        <div class="sec-head">
+          <${hTag}>${escapeHtml(sec.title)}</${hTag}>
+          <button class="edit-sec-btn" data-sec-idx="${idx}">✏️ 編輯本段</button>
+        </div>
+        <div class="md-body">${bodyText ? renderMarkdown(bodyText, highlightTerm) : '<p style="color:var(--text-muted);font-style:italic;">（此標題下為子章節內容）</p>'}</div>
+      </section>
+    `;
+  }).join('');
+
+  inner.innerHTML = `
+    <div class="book-title-bar">
+      <h1>${escapeHtml(book.title)}</h1>
+      <div class="book-meta">${escapeHtml(book.file)} ｜ ${(book.size / 1024).toFixed(1)} KB ｜ ${book.sections.length} 段</div>
+    </div>
+    ${secHtml}
+  `;
+
+  inner.querySelectorAll('.edit-sec-btn').forEach(btn => {
+    btn.addEventListener('click', () => openEditModal(book.file, Number(btn.dataset.secIdx)));
+  });
+}
+
+function renderSearchResults(inner, query) {
+  const qLower = query.toLowerCase();
+  const hits = [];
+  for (const b of state.books) {
+    for (const sec of b.sections) {
+      const text = sec.lines.join('\n');
+      const pos = text.toLowerCase().indexOf(qLower);
+      if (pos !== -1) {
+        const start = Math.max(0, pos - 60);
+        const end = Math.min(text.length, pos + query.length + 120);
+        const snippet = (start > 0 ? '...' : '') + text.slice(start, end) + (end < text.length ? '...' : '');
+        hits.push({ file: b.file, bookTitle: b.title, secId: sec.id, path: sectionPathLabel(sec), snippet });
+      }
+    }
+  }
+  const re = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+  inner.innerHTML = `
+    <div class="book-title-bar">
+      <h1>🔍 全站搜尋：「${escapeHtml(query)}」</h1>
+      <div class="book-meta">共命中 ${hits.length} 個章節</div>
+    </div>
+    <div class="search-results-box">
+      ${hits.length === 0 ? '<p style="color:var(--text-muted);">查無相符內容。</p>' : hits.map(h => `
+        <div class="search-hit" data-file="${escapeHtml(h.file)}" data-sec="${h.secId}">
+          <div class="search-hit-meta">${escapeHtml(h.bookTitle)} ＞ ${escapeHtml(h.path)}</div>
+          <div class="search-hit-snippet">${escapeHtml(h.snippet).replace(re, '<mark class="hl">$1</mark>')}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  inner.querySelectorAll('.search-hit').forEach(el => {
+    el.addEventListener('click', () => jumpToSection(el.dataset.file, el.dataset.sec, query));
+  });
+}
+
+function renderChangelog(inner) {
+  const list = [...state.changelog].reverse().filter(c => {
+    if (state.chgFilter === 'code_pending') return !c.code_synced;
+    if (state.chgFilter === 'web_pending') return !c.web_synced;
+    return true;
+  });
+
+  inner.innerHTML = `
+    <div class="book-title-bar">
+      <h1>📜 更新紀錄與雙端同步中樞（changelog.json）</h1>
+      <div class="book-meta">共 ${state.changelog.length} 筆紀錄</div>
+    </div>
+    <div class="chg-toolbar">
+      <button class="btn sm ${state.chgFilter === 'all' ? 'primary' : ''}" data-filter="all">全部 (${state.changelog.length})</button>
+      <button class="btn sm ${state.chgFilter === 'code_pending' ? 'primary' : ''}" data-filter="code_pending">🤖 待寫程式 (${state.changelog.filter(c => !c.code_synced).length})</button>
+      <button class="btn sm ${state.chgFilter === 'web_pending' ? 'primary' : ''}" data-filter="web_pending">🌐 待同步網頁 AI (${state.changelog.filter(c => !c.web_synced).length})</button>
+      <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="btnCopyForCode" class="btn sm">📋 複製待實裝給 Antigravity</button>
+        <button id="btnCopyForWeb" class="btn sm primary">📋 一鍵複製待同步差異給網頁 AI</button>
+      </div>
+    </div>
+    ${list.length === 0 ? '<p style="color:var(--text-muted);">目前無符合篩選條件的變更紀錄。</p>' : list.map(c => `
+      <div class="chg-card">
+        <div class="chg-head">
+          <span class="chg-loc">${escapeHtml(c.file)} ＞ ${escapeHtml(c.section)}</span>
+          <span class="chg-id">${escapeHtml(c.id)}</span>
+          <span class="chg-time">${escapeHtml(c.timestamp)}</span>
+        </div>
+        ${c.note ? `<div style="font-size:12.5px;color:#e7dca8;margin-bottom:8px;">📝 備註：${escapeHtml(c.note)}</div>` : ''}
+        <div class="chg-diff">
+          <div class="diff-box diff-before"><div class="diff-label">更新前（Before）</div>${escapeHtml(c.before || '（新增內容）')}</div>
+          <div class="diff-box diff-after"><div class="diff-label">更新後（After）</div>${escapeHtml(c.after || '（刪除內容）')}</div>
+        </div>
+        <div class="chg-foot">
+          <button class="pill ${c.code_synced ? 'synced' : 'pending'}" data-toggle="code_synced" data-id="${escapeHtml(c.id)}">
+            ${c.code_synced ? '✅ 程式已實裝' : '⏳ 待寫程式（Antigravity）'}
+          </button>
+          <button class="pill ${c.web_synced ? 'synced' : 'pending'}" data-toggle="web_synced" data-id="${escapeHtml(c.id)}">
+            ${c.web_synced ? '✅ 網頁 AI 已同步' : '⏳ 待同步網頁 AI'}
+          </button>
+        </div>
+      </div>
+    `).join('')}
+  `;
+
+  inner.querySelectorAll('[data-filter]').forEach(b => {
+    b.addEventListener('click', () => { state.chgFilter = b.dataset.filter; renderChangelog(inner); });
+  });
+  inner.querySelectorAll('[data-toggle]').forEach(b => {
+    b.addEventListener('click', () => toggleSyncFlag(b.dataset.id, b.dataset.toggle));
+  });
+  document.getElementById('btnCopyForWeb')?.addEventListener('click', () => copyDiffBatch('web'));
+  document.getElementById('btnCopyForCode')?.addEventListener('click', () => copyDiffBatch('code'));
+}
+
+async function toggleSyncFlag(id, field) {
+  const entry = state.changelog.find(c => c.id === id);
+  if (!entry) return;
+  const nextVal = !entry[field];
+  const res = await fetch('/api/wiki/changelog_status', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, [field]: nextVal }),
+  });
+  if (res.ok) {
+    entry[field] = nextVal;
+    updatePendingBadge();
+    renderSidebar();
+    renderContent();
+  }
+}
+
+async function copyDiffBatch(target) {
+  const field = target === 'web' ? 'web_synced' : 'code_synced';
+  const pending = state.changelog.filter(c => !c[field]);
+  if (pending.length === 0) {
+    showToast(target === 'web' ? '目前沒有待同步給網頁 AI 的差異！' : '目前沒有待實裝給 Antigravity 的差異！');
+    return;
+  }
+  const header = target === 'web'
+    ? `【規格百科增量同步指令】以下為自上次同步後的 ${pending.length} 筆規格差異，請直接依位置單點覆寫你記憶中的規格基準（無須重傳整包檔案）：\n`
+    : `【規格百科 Diff 實裝任務】請依 docs_wiki/changelog.json 下列 ${pending.length} 筆待實裝差異更新對應程式碼，完成後將該筆 code_synced 標記為 true：\n`;
+  const body = pending.map((c, idx) => (
+    `\n${idx + 1}. [${c.id}] ${c.file} ＞ ${c.section}` +
+    (c.note ? `\n   備註：${c.note}` : '') +
+    `\n   更新前：${c.before || '（無）'}` +
+    `\n   更新後：${c.after || '（刪除）'}`
+  )).join('\n');
+  await navigator.clipboard.writeText(header + body);
+  showToast(`已複製 ${pending.length} 筆差異至剪貼簿！`);
+}
+
+function openEditModal(file, sectionIdx) {
+  const book = state.books.find(b => b.file === file);
+  if (!book || !book.sections[sectionIdx]) return;
+  const sec = book.sections[sectionIdx];
+  state.editing = { file, sectionIdx };
+  document.getElementById('editModalTitle').textContent = `編輯：${book.title} ＞ ${sectionPathLabel(sec)}`;
+  document.getElementById('editTextarea').value = sec.lines.join('\n');
+  document.getElementById('editNote').value = '';
+  document.getElementById('editStatus').textContent = '';
+  document.getElementById('editModal').classList.add('open');
+  document.getElementById('editTextarea').focus();
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').classList.remove('open');
+  state.editing = null;
+}
+
+async function saveCurrentEdit() {
+  if (!state.editing) return;
+  const { file, sectionIdx } = state.editing;
+  const book = state.books.find(b => b.file === file);
+  const sec = book?.sections[sectionIdx];
+  if (!book || !sec) return;
+
+  const newText = document.getElementById('editTextarea').value.replace(/\r\n/g, '\n');
+  const note = document.getElementById('editNote').value.trim();
+  const oldText = sec.lines.join('\n');
+  if (newText === oldText) {
+    showToast('內容未變更，無須儲存。');
+    closeEditModal();
+    return;
+  }
+
+  document.getElementById('editStatus').textContent = '儲存並產生 Diff 中...';
+  const res = await fetch('/api/wiki/save_section', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      file,
+      start_line: sec.startLine,
+      end_line: sec.endLine,
+      section_path: sectionPathLabel(sec),
+      new_text: newText,
+      note,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    document.getElementById('editStatus').textContent = `儲存失敗：${data.error || res.status}`;
+    return;
+  }
+  closeEditModal();
+  await loadAllData();
+  showToast(data.entry ? `已儲存並記錄 Diff（${data.entry.id}）` : '已儲存變更！');
+}
+
+// Event bindings
+document.getElementById('tabBooks').addEventListener('click', () => {
+  state.mode = 'book';
+  renderSidebar();
+  renderContent();
+});
+document.getElementById('tabChanges').addEventListener('click', () => {
+  state.mode = 'changelog';
+  renderSidebar();
+  renderContent();
+});
+document.getElementById('btnOpenChangelog').addEventListener('click', () => {
+  state.mode = 'changelog';
+  renderSidebar();
+  renderContent();
+});
+
+const searchInput = document.getElementById('searchInput');
+const searchClear = document.getElementById('searchClear');
+searchInput.addEventListener('input', () => {
+  state.searchQuery = searchInput.value;
+  searchClear.style.display = state.searchQuery ? 'block' : 'none';
+  state.mode = state.searchQuery.trim() ? 'search' : 'book';
+  renderContent();
+});
+searchClear.addEventListener('click', () => {
+  searchInput.value = '';
+  state.searchQuery = '';
+  searchClear.style.display = 'none';
+  state.mode = 'book';
+  renderContent();
+});
+
+document.getElementById('btnCloseModal').addEventListener('click', closeEditModal);
+document.getElementById('btnCancelEdit').addEventListener('click', closeEditModal);
+document.getElementById('btnSaveEdit').addEventListener('click', saveCurrentEdit);
+document.getElementById('editTextarea').addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    saveCurrentEdit();
+  }
+});
+
+loadAllData();
+</script>
+</body>
+</html>

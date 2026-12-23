@@ -1,4 +1,3 @@
-import glob
 import os
 import pathlib
 import re
@@ -17,19 +16,29 @@ def run(cmd, check=True):
     return res.returncode
 
 
+def parse_version_key(name: str):
+    parts = []
+    for p in name.split("."):
+        digits = "".join(ch for ch in p if ch.isdigit())
+        suffix = "".join(ch for ch in p if not ch.isdigit())
+        parts.append((int(digits) if digits else 0, suffix))
+    return parts
+
+
 def main():
     print("====================================================================")
     print("  《界門裂隙》一鍵檢查並上傳至 GitHub Pages (0-Token)")
     print("====================================================================")
 
-    print("\n[1/4] 檢查前端 JS 語法...")
-    for js in ["web/js/formulas.js", "web/js/forge_engine.js", "web/js/combat_engine.js", "web/js/app.js"]:
-        run(["node", "--check", js])
+    js_files = sorted((ROOT / "web" / "js").glob("*.js"))
+    print(f"\n[1/4] 檢查前端全部 JS 模組語法（共 {len(js_files)} 檔）...")
+    for js in js_files:
+        run(["node", "--check", str(js.relative_to(ROOT))])
     print("      JS 語法全數通過！")
 
     print("\n[2/4] 檢查 ESM 重複 Import...")
     ok = True
-    for p in sorted((ROOT / "web" / "js").glob("*.js")):
+    for p in js_files:
         t = p.read_text(encoding="utf-8")
         imps = []
         for m in re.finditer(r"import\s*\{([^}]+)\}\s*from", t):
@@ -43,10 +52,8 @@ def main():
         sys.exit(1)
     print("      ESM 檢查通過！")
 
-    print("\n[3/4] 打包變更（自動排除 *.mp4 影片與 logs/）...")
-    for target in ["docs", "web", "tools", "UPDATE", "可考慮對策.txt", "一鍵上傳到GitHub.bat"]:
-        if (ROOT / target).exists():
-            run(["git", "add", target])
+    print("\n[3/4] 打包全工作區變更（依 .gitignore 自動排除 logs/、影片與同步連結）...")
+    run(["git", "add", "-A"])
     run(["git", "reset", "--", "*.mp4", "logs"], check=False)
 
     status = subprocess.check_output(["git", "status", "-s"], text=True, encoding="utf-8", errors="replace").strip()
@@ -54,14 +61,18 @@ def main():
         print("\n✅ 目前沒有任何新的變更需要上傳！")
         return
 
-    print("\n待上傳清單：")
-    print(status)
+    status_lines = status.splitlines()
+    print(f"\n待上傳清單（共 {len(status_lines)} 項變更）：")
+    for line in status_lines[:40]:
+        print(" ", line)
+    if len(status_lines) > 40:
+        print(f"  ...（其餘 {len(status_lines) - 40} 項）")
 
-    update_files = sorted(glob.glob(str(ROOT / "UPDATE" / "*.txt")), key=os.path.getmtime)
-    ver = pathlib.Path(update_files[-1]).stem if update_files else "update"
+    update_files = sorted((ROOT / "UPDATE").glob("*.txt"), key=lambda p: parse_version_key(p.stem))
+    ver = update_files[-1].stem if update_files else "update"
     default_msg = f"v{ver} release"
     print(f"\n最新更新紀錄版本：v{ver}")
-    msg = input(f"請輸入提交備註（直接按 Enter 預設為 \"{default_msg}\"）：").strip() or default_msg
+    msg = input(f'請輸入提交備註（直接按 Enter 預設為 "{default_msg}"）：').strip() or default_msg
 
     print("\n[4/4] 提交並推送至 origin main...")
     run(["git", "commit", "-m", msg])

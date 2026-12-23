@@ -1,0 +1,20 @@
+# 現有 `web/js/vfx_engine.js` 能力摘要（供討論參考）
+
+- 繪圖架構：HTML5 Canvas 2D（每幀 `updateAndDraw(ctx, speedMult)`，支援 1×/2×/4× 速度倍數，零外部圖片素材）。
+- 參數介面：`vfx.spawn({ shape, x1, y1, x2, y2, color, size, duration })`。
+- 現有 13 種 `shape`：
+  1. `slash` — 單弧刀光＋白熱刃心
+  2. `crescent_wave` — 飛行月牙劍氣＋拖尾火星
+  3. `cross_slash` — X 字交叉斬
+  4. `thrust` — 直線穿刺線
+  5. `arrow_arc` — 拋物線箭矢＋白點箭頭
+  6. `orb_bolt` — 直線法球＋尾跡
+  7. `impact_drop` — 高空墜擊＋落地橢圓波
+  8. `shield_dome` — 半圓護盾罩
+  9. `heal_pillar` — 升騰光柱＋上升光環
+  10. `shockwave` — 地面擴散橢圓波紋
+  11. `curse_sigil` — 虛線圓陣
+  12. `dust_puff` — 移動腳步煙塵
+  13. `ko_burst` — 陣亡放射火花
+- 現有持續場地（`app.js` `groundZones`）：`smoke`、`wind_field`（含方向箭頭與飄動風線）、`tornado`（旋轉漏斗）、`fire_warn`、`thunder_jail`、`arcane_amp`、`bagua`、`mirage_mist`、`burning`。
+- 擴充空間：目前 `VfxManager` 只需新增 `color2`（雙色漸層／核心色）、`subShape`（命中二段爆發）與 10–12 個純幾何繪製分支，即可零素材覆蓋全 90 招主動技與質變分支。

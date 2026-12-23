@@ -106,6 +106,7 @@ class GambitRule:
     target_selector: str = "nearest_enemy"
     condition_a: str = "always"
     condition_a_val: Any = None
+    cond_logic: str = "none"  # "none" | "and" | "or"
     condition_b: Optional[str] = None
     condition_b_val: Any = None
     reserve_ap_when_ready: bool = False  # Block lower slots & fallback when CD==0 & lacking only AP
