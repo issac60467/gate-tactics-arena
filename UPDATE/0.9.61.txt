@@ -25,7 +25,12 @@
    - 中／大型與巨型母礦自動配置同帶領地型魔物鄰格警戒；巡邏怪採礦期間持續巡邏逼戰；晶脈純產結晶 0 自由點。
    - 事件精力統一為 `stamina_pct`（回復 25%–30%、扣除 15%–20% 並保底最低 10% 精力）並清零第 09 冊殘留 `mp_pct`。
    - NPC 公會遭擊敗／搶劫後強制回城休整 10–15 天（`restCooldownHours = 240..360`），搶劫外交 -30 並納入大案五優先鎖定我方 `expect_meter <= 25` 邊緣人策反。
-5. 即時同步百科：`wiki:01:sec_01`、`wiki:09:sec_03`、`evt:evt_z1_twin_spring`。
+5. 修復「🔄 重新開局」無效 Bug（`web/js/app.js`）：
+   - 原 `btnResetSave` 刪除 `localStorage` 後呼叫 `window.location.reload()` 時，會立刻觸發 `beforeunload` 把記憶體中的舊 `guildRoster` 重新寫回存檔導致重開失效；現已加入 `isResettingSave` 鎖與清空 `guildRoster`＋舊版存檔鍵雙重防呆。
+6. 自主靜態掃描＋瀏覽器真機 QA 巡檢修復（`web/js/overworld_ui.js`、`web/js/app.js`、`web/js/guild_hall_ui.js`、`web/index.html`）：
+   - 快取 `#owLogList`／`#owRumorBox`／`#owMemberList` HTML 避免 60fps 重繪重置捲軸位置；修正自動探索日誌重複字樣「方針：方針：」。
+   - 修正 20 人名簿分頁按鈕與後勤駐守下拉選單於窄視窗下文字直排擠壓問題。
+7. 即時同步百科：`wiki:01:sec_01`、`wiki:09:sec_03`、`evt:evt_z1_twin_spring`。
 
 二、異動檔案
 - web/data/guild_sim_config.json

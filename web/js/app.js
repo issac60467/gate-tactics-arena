@@ -583,12 +583,12 @@ function renderTavern() {
       pagerEl.innerHTML = '';
     } else {
       const pageBtns = Array.from({ length: totalPages }, (_, p) => `
-        <button class="pixel-btn sm ${p === dossierPage ? 'gold' : ''} btn-dossier-page" data-page="${p}">第 ${p + 1} 頁</button>
+        <button class="pixel-btn sm ${p === dossierPage ? 'gold' : ''} btn-dossier-page" style="white-space:nowrap;flex-shrink:0;" data-page="${p}">第 ${p + 1} 頁</button>
       `).join('');
       pagerEl.innerHTML = `
-        <button id="btnDossierPrev" class="pixel-btn sm" ${dossierPage <= 0 ? 'disabled' : ''}>◀ 上一頁</button>
+        <button id="btnDossierPrev" class="pixel-btn sm" style="white-space:nowrap;flex-shrink:0;" ${dossierPage <= 0 ? 'disabled' : ''}>◀ 上一頁</button>
         ${pageBtns}
-        <button id="btnDossierNext" class="pixel-btn sm" ${dossierPage >= totalPages - 1 ? 'disabled' : ''}>下一頁 ▶</button>
+        <button id="btnDossierNext" class="pixel-btn sm" style="white-space:nowrap;flex-shrink:0;" ${dossierPage >= totalPages - 1 ? 'disabled' : ''}>下一頁 ▶</button>
       `;
       pagerEl.querySelector('#btnDossierPrev')?.addEventListener('click', () => {
         if (dossierPage > 0) {
@@ -1472,11 +1472,15 @@ export function buildAnonymizedGhostBlueprint(squad) {
   };
 }
 
+let isResettingSave = false;
 document.getElementById('btnTownCrystalBall')?.addEventListener('click', () => advanceTownTutorial(3));
 document.getElementById('btnResetSave').addEventListener('click', () => {
   if (window.confirm('確定要清除目前公會存檔，從富二代逃家序章重新開始嗎？')) {
+    isResettingSave = true;
+    guildRoster = [];
     localStorage.removeItem(SAVE_KEY);
     localStorage.removeItem(OPENING_TAVERN_KEY);
+    for (const k of LEGACY_SAVE_KEYS) localStorage.removeItem(k);
     window.location.reload();
   }
 });
@@ -5702,7 +5706,7 @@ initOverworldBridge({
 }).catch((err) => console.warn('[OverworldBridge] init skipped:', err));
 
 window.addEventListener('beforeunload', () => {
-  if (guildRoster && guildRoster.length >= 5) saveGameProgress();
+  if (!isResettingSave && guildRoster && guildRoster.length >= 5) saveGameProgress();
 });
 
 // Local Single-Player Save / Export / Import Controls

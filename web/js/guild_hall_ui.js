@@ -1090,7 +1090,7 @@ export async function initGuildHallUI(deps) {
               ${m.injured ? `<span style="color:#b83232;font-weight:bold;">🩹 靜養剩 ${m.injury_days} 天</span>` : ''}
               <div style="font-size:11px;color:#7a6244;">STR ${m.baseStats.STR} / CON ${m.baseStats.CON} / MAG ${m.baseStats.MAG} / PER ${m.baseStats.PER} / CHA ${m.baseStats.CHA} ｜ 熟練：${profStr}</div>
             </div>
-            <select class="pixel-select gh-role-sel" data-mid="${m.id}" ${m.injured ? 'disabled' : ''}>${opts}</select>
+            <select class="pixel-select gh-role-sel" style="min-width:128px;white-space:nowrap;flex-shrink:0;" data-mid="${m.id}" ${m.injured ? 'disabled' : ''}>${opts}</select>
           </div>
         `;
       }).join('');

@@ -53,6 +53,9 @@ let godEye = false;
 let renderedDecisionRef = null;
 let renderedRestBoxHtml = '';
 let renderedSquadTabsHtml = '';
+let renderedRumorHtml = '';
+let renderedMemberHtml = '';
+let renderedLogHtml = '';
 let stashedGuildSupplies = { tents: 0, beacons: 0 };
 let rafStarted = false;
 let lastTs = performance.now();
@@ -793,17 +796,29 @@ function renderSidebarAndBanner() {
     }
   }
 
-  document.getElementById('owRumorBox').innerHTML = world.rumors
+  const rumorHtml = world.rumors
     .map((r) => `<div style="padding:3px 6px;border-left:3px solid #d29922;background:#1c2433;margin-bottom:4px;font-size:11.5px;">${r}</div>`)
     .join('');
-  document.getElementById('owMemberList').innerHTML = sq.members
+  if (rumorHtml !== renderedRumorHtml) {
+    renderedRumorHtml = rumorHtml;
+    document.getElementById('owRumorBox').innerHTML = rumorHtml;
+  }
+  const memberHtml = sq.members
     .map((m) => {
       const w = calcWearIndex(m, owConfig);
       const col = w.tierId === 'good' ? '#3fb950' : w.tierId === 'tired' ? '#d29922' : '#f85149';
       return `<div style="display:flex;justify-content:space-between;font-size:11.5px;margin:2px 0;"><span>${m.name}</span><span style="color:${col}">${w.label}(負荷${w.wear}|精${m.stamina}/${m.staminaMax}|傷${m.trauma})</span></div>`;
     })
     .join('');
-  document.getElementById('owLogList').innerHTML = world.logs.slice(0, 24).map((l) => `<div>${l}</div>`).join('');
+  if (memberHtml !== renderedMemberHtml) {
+    renderedMemberHtml = memberHtml;
+    document.getElementById('owMemberList').innerHTML = memberHtml;
+  }
+  const logHtml = world.logs.slice(0, 24).map((l) => `<div>${l}</div>`).join('');
+  if (logHtml !== renderedLogHtml) {
+    renderedLogHtml = logHtml;
+    document.getElementById('owLogList').innerHTML = logHtml;
+  }
 
   // Encounter decision modal (only rebuild when pendingDecision ref changes!)
   const decBox = document.getElementById('owDecisionBackdrop');
@@ -1204,7 +1219,8 @@ export async function initOverworldBridge(bridgeCallbacks) {
       if (sq.state === 'idle') sq.state = 'moving';
       if (expeditionDispatched && speedMult === 0) setOverworldSpeed(1);
       if (expeditionDispatched) tryActivateCruiseSpeed(sq);
-      world.logs.unshift(`[自動探索] 🧭 已開啟自動探索（方針：${document.getElementById('selOwPolicy')?.selectedOptions?.[0]?.textContent || sq.policy}）！`);
+      const polLabel = (document.getElementById('selOwPolicy')?.selectedOptions?.[0]?.textContent || sq.policy).replace(/^方針：/, '');
+      world.logs.unshift(`[自動探索] 🧭 已開啟自動探索（方針：${polLabel}）！`);
     } else {
       sq.path = [];
       sq.targetCoord = null;

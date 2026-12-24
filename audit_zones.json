@@ -157,23 +157,23 @@
       ],
       "status": "VERIFIED",
       "hashes": {
-        "web/js/app.js": "17d8184ad3ba26da",
+        "web/js/app.js": "d2b821f979f1a289",
         "web/js/guild_sim_engine.js": "3c732cef39d87cea",
-        "web/js/guild_hall_ui.js": "b06a1fba5da70688",
+        "web/js/guild_hall_ui.js": "d357f3f27e8ba419",
         "web/js/hero_loadout_ui.js": "09b3f2b263303d8c",
         "web/js/arena_ui.js": "1fbdaaa35798c3bb",
         "web/js/dummy_sandbox_ui.js": "c169cb6f1253b31f",
         "web/js/crystal_wallet_ui.js": "817e27c1040a36d0",
         "web/js/codex_ui.js": "b9c73d3ae9bcaf10",
         "web/js/cloud_sync.js": "118452f02d51ae33",
-        "web/js/overworld_ui.js": "0ac9c7b0896688e6",
+        "web/js/overworld_ui.js": "2fcb785668e3bd3e",
         "web/js/pixel_renderer.js": "8b5088f070871ef4",
         "web/js/vfx_engine.js": "1af157fdbeaa10b7",
         "web/js/skill_vfx_map.js": "a94aef1fb2231e26",
         "web/js/paperdoll.js": "db97564a5175c69a",
-        "web/index.html": "109adb0095909215"
+        "web/index.html": "b57006ae5ce9e9ec"
       },
-      "verified_at": "2026-12-24T17:41:02"
+      "verified_at": "2026-12-24T21:37:12"
     }
   }
 }
