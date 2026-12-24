@@ -1,0 +1,30 @@
+====================================================================
+版本：v0.9.60
+日期：2026-12-24
+對照規格：docs_wiki/books/01_world_and_expedition.md（公用休息處雙向免費傳送）
+====================================================================
+
+【本次更新主題：修復公用休息處「免費返城／傳送」按鈕因每幀重繪 DOM 導致無法點擊之 Bug】
+
+一、問題根因
+- `web/js/overworld_ui.js` 的 `tickLoop()` 以 60fps 呼叫 `renderSidebarAndBanner()`，每幀無條件覆寫 `#owRestTeleportBox` 與 `#owSquadTabs` 的 `innerHTML`，導致滑鼠 `mousedown` 與 `mouseup` 落於不同 DOM 元素上，瀏覽器永不觸發 `click` 事件，使玩家於公用休息處點擊「🏠 從休息處免費返城」（及「🏛️ 傳送至 F1/F2/F3 休息處」）完全無反應。
+
+二、變更明細
+1. 修復側欄動態按鈕每幀重建問題（`web/js/overworld_ui.js`）：
+   - 新增 `renderedRestBoxHtml` 與 `renderedSquadTabsHtml` 狀態快取，僅於按鈕 HTML 內容實際變動時才更新 DOM，確保「🏠 從休息處免費返城」、「🏛️ 傳送至 Fx 休息處」與小隊分頁按鈕可 100% 正常點擊；已身處某休息處時自動隱藏指向同一格之冗餘傳送鈕。
+   - 點擊「🏠 從休息處免費返城」成功後，補齊即時畫面重繪（`renderCanvases()`、`renderSidebarAndBanner()`）與橫幅提示。
+   - 身處已解鎖公用休息處時，點擊「🚪 返回界門點」亦自動改走免費瞬返公會流程，避免多走冤枉路。
+2. 強化 `returnFromUnlockedRestPoint()` 狀態清理（`web/js/overworld_engine.js`）：
+   - 免費返城時一併清除殘留之 `pendingDecision`、`pausedReason`、`targetCoord`、`autoExplore`、`autoReturning`、`actionRemainingHours`，並更新 `actionLabel = '已從休息處免費返城'`，確保休整中途（`resting_public`）亦可零消耗即時撤退回公會。
+
+三、異動檔案
+- web/js/overworld_ui.js
+- web/js/overworld_engine.js
+- 實作確認書.txt
+- UPDATE/0.9.60.txt
+
+四、驗證結果
+- `node --check web/js/overworld_engine.js` & `web/js/overworld_ui.js`：PASS
+- `returnFromUnlockedRestPoint()` 單元驗證（0 信標消耗、中斷 `resting_public` 與清理狀態）：PASS
+- `node tests/test_overworld_and_wallet_integration.mjs`（3/3）＆ `node tests/test_v0959_standby_chase_agi.mjs`（5/5）：PASS
+- `Zone_06` 雜湊驗證鎖定 `[VERIFIED]`：PASS

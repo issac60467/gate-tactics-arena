@@ -1,0 +1,50 @@
+====================================================================
+版本：v0.9.61
+日期：2026-12-24
+對照規格：docs_wiki/books/01_world_and_expedition.md、09_exploration_events.md
+====================================================================
+
+【本次更新主題：雙軌動態薪資與專屬長約 ＋ 雙向公會挖角與 NPC 實體陣容 ＋ 自我期許／副會長／榮譽殿堂／潛力迷霧 ＋ F1 五大風險配套】
+
+一、變更明細
+1. 雙軌動態薪資（70/30）與【專屬效忠長約】（`web/js/guild_sim_engine.js`、`web/data/guild_sim_config.json`、`web/js/guild_hall_ui.js`）：
+   - 實作 `S_current = 裸體六維總和 + evUnspent`、`S_eff = round(S_current×0.70 + total_potential_cap×0.30)`、招募簽約金 `1× base_unit`、每月 30 日發薪後鎖定重算 `locked_monthly_wage` 與議價保底 `contract_bonus_monthly`。
+   - 實作 `signLoyaltyContract()` 短期 60 天（1.5× 月薪、strain -10）與核心 120 天（3.0× 月薪、strain -20）防挖長約，到期前 5 天發 P0 晨報提醒續約，並於會長書桌薪資面板提供即時簽約按鈕。
+2. 自我期許、副會長光環、公會榮譽殿堂與招募潛力迷霧（`web/js/guild_sim_engine.js`、`web/js/guild_hall_ui.js`、`web/js/guild_live_hall.js`、`web/js/app.js`）：
+   - 實作四型 `self_expectation`（渴求實戰／穩健歷練／專精內務／隨遇而安）與隱藏 `expect_meter`（0–100，高滿足 `>=75` strain -1／抗挖 +15%，低滿足 `<=25` strain +2／館內按 E 優先觸發抱怨台詞）。
+   - 實作 `assignViceGuildmaster()`／`revokeViceGuildmaster()`／`calcViceGuildmasterAura()`（年資×CHA 威望分 0–100，全團抗壓 -3%～10%、摩擦 -5%～15%、本人 `expect_meter` 下限鎖 50，`strain >= 60` 僅暫停光環不自動撤職）。
+   - 實作【公會榮譽殿堂（`hall_of_fame`）】，服役滿 90 天或參與首殺者於【體面榮退】時自動永載（純紀念、0 數值加成）。
+   - 實作 `formatRecruitFogInfo()` 連動公關室 `eff_pr_score`（`<40` ±35 隱 1 個性／`40–79` ±20／`80–129` ±10／`>=130` 100% 精準透視含 `statCaps`）並接入名簿 UI。
+3. 雙向公會挖角系統與 NPC 實體 5 人陣容（`web/js/guild_sim_engine.js`、`web/js/guild_hall_ui.js`）：
+   - 實作 `ensureNpcGuildRosters()` 為每支具名 NPC 公會維護實體 5 人陣容、`c_npc_cap` 與挖角充能池（上限 2、開局 1、每 15 天 +1）。
+   - 實作 `tickNpcPoachingDay()`（全域 5 天節流、實力區間鎖、防臨退役套利 `wear >= 800` 跳過／`700–799` ×0.4、路徑 A 有羈絆 P0 稟報三選一、路徑 B 邊緣人 3–5 天密會倒數／公關抓包／空崗互動 E 警訊、健康人數 `<= 5` 防軟鎖）與 `resolvePoachOffer()`。
+   - 實作 `attemptPlayerPoachNpcMember()`（公關駐守＋Tier 4 `>= 130` 或友好直跳 Tier 5、空床、每公會 15 天冷卻、舊部 60 天冷卻、重金禮聘 2.5× 補償＋1.25× 起薪／暗中策反 0.5× 活動費＋1.35× 起薪＋走漏外交 -30）。
+4. F1 試玩版五大跨主題風險配套（`web/js/overworld_engine.js`、`web/js/overworld_ui.js`、`web/data/events/zone1/evt_z1_twin_spring.json`）：
+   - 備戰面板透明顯示後備 2 人 70% 輕裝線剩餘結晶淨空餘量（溢出主力亮黃字警示），並落實單趟攜帶上限（藥水 15／帳篷 2／信標 1，超額留存公會倉庫）。
+   - F1 狂化魔物群嚴格鎖定深處 `d:7–12` 且避開主路徑（全圖上限 1–2 群）。
+   - 中／大型與巨型母礦自動配置同帶領地型魔物鄰格警戒；巡邏怪採礦期間持續巡邏逼戰；晶脈純產結晶 0 自由點。
+   - 事件精力統一為 `stamina_pct`（回復 25%–30%、扣除 15%–20% 並保底最低 10% 精力）並清零第 09 冊殘留 `mp_pct`。
+   - NPC 公會遭擊敗／搶劫後強制回城休整 10–15 天（`restCooldownHours = 240..360`），搶劫外交 -30 並納入大案五優先鎖定我方 `expect_meter <= 25` 邊緣人策反。
+5. 即時同步百科：`wiki:01:sec_01`、`wiki:09:sec_03`、`evt:evt_z1_twin_spring`。
+
+二、異動檔案
+- web/data/guild_sim_config.json
+- web/js/guild_sim_engine.js
+- web/js/guild_hall_ui.js
+- web/js/guild_live_hall.js
+- web/js/app.js
+- web/js/overworld_engine.js
+- web/js/overworld_ui.js
+- web/data/events/zone1/evt_z1_twin_spring.json
+- tests/test_v0961_proposals.mjs
+- tests/test_guild_sim_f1_f5.mjs
+- docs_wiki/books/01_world_and_expedition.md
+- docs_wiki/books/09_exploration_events.md
+- 實作確認書.txt
+- UPDATE/0.9.61.txt
+
+三、驗證結果
+- 全異動 JS 檔 `node --check` ＆ JSON 格式驗證：PASS
+- `node tests/test_v0961_proposals.mjs`（5/5）：PASS
+- 7 套既有公會／月結／水晶球／節奏／回歸測試：全數 PASS
+- `Zone_00`～`Zone_06` 全 7 分區雜湊驗證鎖定 `[VERIFIED]`：PASS

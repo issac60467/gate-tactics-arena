@@ -8,6 +8,7 @@
 import { BattleSession } from './combat_engine.js';
 import { initOverworldBridge } from './overworld_ui.js';
 import { initGuildHallUI } from './guild_hall_ui.js';
+import { formatRecruitFogInfo, assignDefaultSelfExpectation } from './guild_sim_engine.js';
 import { initLiveGuildHall } from './guild_live_hall.js';
 import { initHeroLoadoutUI } from './hero_loadout_ui.js';
 import { initArenaUI } from './arena_ui.js';
@@ -624,17 +625,32 @@ function renderTavern() {
   } else {
     const startIdx = dossierPage * DOSSIER_PAGE_SIZE;
     const pageSlice = tavernCandidates.slice(startIdx, startIdx + DOSSIER_PAGE_SIZE);
+    const gsForFog = guildHallBridge?.getSynced?.();
+    const prStaff = gsForFog?.roster?.find((m) => m.role === 'pr' && !m.injured);
+    const effPrScoreForFog = prStaff
+      ? (Number(prStaff.baseStats?.CHA || 0) + Number(prStaff.baseStats?.PER || 0) + Number(prStaff.pr_prof || 0))
+      : (tavernFromTown ? 0 : 95);
     grid.innerHTML = pageSlice.map((h, localIdx) => {
       const idx = startIdx + localIdx;
       preloadSprite(h.sprite);
+      if (!h.self_expectation) h.self_expectation = assignDefaultSelfExpectation(h);
+      const fog = formatRecruitFogInfo({
+        id: h.id,
+        name: h.name,
+        total_potential_cap: h.totalPotentialCap || h.total_potential_cap || 220,
+        self_expectation: h.self_expectation,
+        traits: h.personalities || [],
+      }, effPrScoreForFog);
       const statRows = STAT_KEYS.map(k => {
         const cap = h.statCaps?.[k] ?? h.autoStatCap?.[k] ?? 100;
         const g = gradeStat(cap);
-        return `<div class="stat-cell"><span>${k} ${h.baseStats[k]}<span style="color:#8a775d;font-size:10px;">/${cap}</span></span><span class="${g.cls}">${g.grade}</span></div>`;
+        const capTxt = fog.showStatCaps ? `/${cap}` : '/?';
+        return `<div class="stat-cell"><span>${k} ${h.baseStats[k]}<span style="color:#8a775d;font-size:10px;">${capTxt}</span></span><span class="${g.cls}">${fog.showStatCaps ? g.grade : '?'}</span></div>`;
       }).join('');
-      const persTags = h.personalities
+      const visPers = fog.visibleTraits || h.personalities || [];
+      const persTags = visPers
         .map(p => `<span class="pers-tag ${persTagClass(p)}" style="cursor:help;" data-skill-tip="${(`【${p.name}】\n${p.desc || ''}`).replace(/"/g, '&quot;')}">${p.name}</span>`)
-        .join('');
+        .join('') + (fog.hiddenTraitCount > 0 ? `<span class="pers-tag" style="opacity:0.65;">❓隱藏個性×${fog.hiddenTraitCount}</span>` : '');
       const skillTags = h.skills
         .map(s => `<span class="skill-tag" data-skill-tip="${formatSkillTooltip(s).replace(/"/g, '&quot;')}">${s.name}</span>`)
         .join('');
@@ -652,7 +668,8 @@ function renderTavern() {
             <img src="${h.sprite}" alt="${h.name}" />
             <div>
               <div class="hero-name">#${idx + 1} ${h.name}</div>
-              <div class="hero-sub"><span class="${h.potentialGrade.cls}">${h.potentialGrade.label}</span> ｜ HP ${h.derived.max_hp}</div>
+              <div class="hero-sub"><span class="${h.potentialGrade.cls}">${h.potentialGrade.label}</span> ｜ 潛力 ${fog.capDisplay} ｜ HP ${h.derived.max_hp}</div>
+              <div style="font-size:11px;color:#5c4529;margin-top:2px;">期許：<b>${fog.expectationDisplay}</b></div>
             </div>
           </div>
           <div class="stat-grid">${statRows}</div>

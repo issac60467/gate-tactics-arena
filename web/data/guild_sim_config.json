@@ -52,8 +52,32 @@
       "exp_base": 1.0265,
       "cap_offset": 200,
       "min_weekly_mat": 2,
+      "current_weight": 0.70,
+      "potential_weight": 0.30,
       "signing_fee_salary_mult": 1.0,
       "trait_color_mod": { "gold": 0.25, "purple": 0.12, "blue": 0.05, "white": 0.0, "red": -0.15 }
+    },
+    "loyalty_contracts": {
+      "short": { "id": "short", "label": "短期效忠約", "days": 60, "signing_monthly_mult": 1.5, "wage_mult": 1.0, "strain_relief": -10 },
+      "core": { "id": "core", "label": "核心專屬長約", "days": 120, "signing_monthly_mult": 3.0, "wage_mult": 1.0, "strain_relief": -20 },
+      "renew_window_days": 10,
+      "expiry_warning_days": 5
+    },
+    "poaching": {
+      "npc_max_charges": 2,
+      "npc_init_charges": 1,
+      "npc_recharge_days": 15,
+      "global_throttle_days": 5,
+      "new_member_protect_days": 30,
+      "power_above_cap_margin": 15,
+      "min_upgrade_delta": 12,
+      "wear_skip_threshold": 800,
+      "wear_discount_threshold": 700,
+      "wear_discount_mult": 0.4,
+      "player_poach_guild_cooldown_days": 15,
+      "former_member_repoach_cooldown_days": 60,
+      "pr_tier4_min_score": 130,
+      "pr_detect_min_score": 40
     },
     "expedition_run_mat_by_zone": { "1": 100, "2": 250, "3": 600, "4": 1350, "5": 2800, "6": 5500, "7": 10000 },
     "expedition_modifiers": {

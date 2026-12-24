@@ -8,6 +8,18 @@ import {
   getNakedStatSum,
   createInitialGuildState,
   calcWeeklySalary,
+  calcNaturalMonthlySalary,
+  calcActualMonthlySalary,
+  calcSigningFee,
+  signLoyaltyContract,
+  SELF_EXPECTATIONS,
+  calcViceGuildmasterAura,
+  assignViceGuildmaster,
+  revokeViceGuildmaster,
+  formatRecruitFogInfo,
+  resolvePoachOffer,
+  attemptPlayerPoachNpcMember,
+  ensureNpcGuildRosters,
   applyRankPoints,
   promoteGuildRank,
   calcPrRecruitOdds,
@@ -589,7 +601,7 @@ export function estimateMonthlyPaydayBill(guildSim, cfg) {
   const cycle = Number(econ.payday_cycle_days || 30);
   let salaries = 0;
   for (const m of guildSim.roster || []) {
-    salaries += Math.round(calcWeeklySalary(m, cfg) * mult);
+    salaries += calcActualMonthlySalary(m, cfg);
   }
   const rankObj = econ.guild_ranks[clamp((guildSim.rank || 1) - 1, 0, econ.guild_ranks.length - 1)];
   let upkeep = Math.round((rankObj?.weekly_upkeep_mat || 0) * mult);
@@ -1877,30 +1889,119 @@ export async function initGuildHallUI(deps) {
           ? `<div>⏳ <b>公關室正在物色 15 位應徵者</b>（預計第 <b>${prOrder.deliver_day}</b> 日送達會長書桌；可躺床或推進 1 日收件）。</div>`
           : `<div style="color:#6b5539;">📭 <b>書桌上尚無人才名簿</b>（請至右下【📣 公關室】付費委託招募 15 人名簿，1 天後送達）。</div>`;
 
+      const viceAura = calcViceGuildmasterAura(gs);
+      const viceBannerHtml = viceAura.member
+        ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:#eef6ff;border:1px solid #93c5fd;border-radius:6px;margin-bottom:10px;font-size:12px;">
+            <span>🎖️ <b>現任副會長：${viceAura.member.name}</b>（${viceAura.active ? `威望 ${viceAura.viceScore}｜全團抗壓 -${viceAura.strainReductionPct}%｜館內摩擦 -${viceAura.frictionReductionPct}%` : '⚠️ 壓力過高或養傷中，光環暫停'}）</span>
+            <button id="btnRevokeViceGm" class="pixel-btn sm">卸任副會長（strain +15）</button>
+          </div>`
+        : `<div style="padding:7px 12px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:6px;margin-bottom:10px;font-size:12px;color:#64748b;">🎖️ 尚未指派副會長（入會滿 30 天、非創始老後勤且 strain &lt; 60 之成員可於下方任命，享全團抗壓與摩擦減免光環）。</div>`;
+
+      const poachOffers = gs.pending_poach_offers || [];
+      const poachOffersHtml = poachOffers.length > 0
+        ? `<div style="padding:10px 12px;background:#fff1f2;border:2px solid #f43f5e;border-radius:8px;margin-bottom:10px;font-size:12px;">
+            <div style="font-weight:bold;color:#be123c;margin-bottom:6px;">🤝 待裁示他會挖角稟報（${poachOffers.length} 筆）</div>
+            ${poachOffers.map((o) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 0;border-top:1px dashed #fda4af;">
+                <span><b>${o.memberName}</b> 遭 <b>【${o.guildName}】</b> 開出月薪 <b>${o.offer_monthly}</b> 能挖角</span>
+                <span style="display:flex;gap:4px;">
+                  <button class="pixel-btn sm gold" data-poach-act="match_wage" data-poach-id="${o.id}">💰 調薪留任</button>
+                  <button class="pixel-btn sm" data-poach-act="appeal_bond" data-poach-id="${o.id}">❤️ 重情挽留</button>
+                  ${o.allow_compensation ? `<button class="pixel-btn sm" data-poach-act="release_comp" data-poach-id="${o.id}">🤝 放行(+${o.compensation_mat}能)</button>` : ''}
+                </span>
+              </div>
+            `).join('')}
+          </div>`
+        : '';
+
       const rows = gs.roster.map((m) => {
         const wk = calcWeeklySalary(m, cfg);
-        const mo = Math.round(wk * mult);
-        return `<div style="display:flex;justify-content:space-between;padding:4px 8px;border-bottom:1px dashed #d8c6a3;font-size:12px;">
-          <span><b>${m.name}</b> ${m.founder_staff ? '（創始老後勤）' : `（潛力上限 ${m.total_potential_cap}）`}</span>
-          <span>月薪 <b>${mo}</b> 結晶能 <small style="color:#7a6244;">(基準 ${wk}×${mult})</small></span>
+        const mo = calcActualMonthlySalary(m, cfg);
+        const expMeta = SELF_EXPECTATIONS[m.self_expectation] || SELF_EXPECTATIONS.rotation;
+        const lockDays = Number(m.contract_lock_days || 0);
+        const canSignContract = !m.founder_staff && lockDays <= 10;
+        const shortCost = Math.round(mo * 1.5);
+        const coreCost = Math.round(mo * 3.0);
+        const tenure = Math.max(0, Number(gs.day || 1) - Number(m.joined_day || 1));
+        const canVice = !m.founder_staff && gs.vice_guildmaster_id !== m.id && tenure >= 30 && Number(m.strain || 0) < 60;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 8px;border-bottom:1px dashed #d8c6a3;font-size:12px;">
+          <span>
+            <b>${m.name}</b>
+            ${gs.vice_guildmaster_id === m.id ? '<span style="color:#2563eb;font-weight:bold;">[副會長]</span>' : ''}
+            ${m.founder_staff ? '（創始老後勤）' : `（潛力 ${m.total_potential_cap}｜${expMeta.icon}${expMeta.label.slice(0, 4)}）`}
+            ${lockDays > 0 ? `<span style="color:#15803d;font-weight:bold;">🛡️防挖${lockDays}天</span>` : ''}
+            ${Number(m.contract_bonus_monthly || 0) > 0 ? `<span style="color:#b45309;">[議價保底 ${m.contract_bonus_monthly}]</span>` : ''}
+          </span>
+          <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span>月薪 <b>${mo}</b> 能 <small style="color:#7a6244;">(70/30基 ${wk}×${mult})</small></span>
+            ${canSignContract ? `<button class="pixel-btn sm" data-sign-contract="short" data-member-id="${m.id}" title="簽訂 60 天效忠約（免疫挖角，strain -10）">📜60天(${shortCost}能)</button><button class="pixel-btn sm gold" data-sign-contract="core" data-member-id="${m.id}" title="簽訂 120 天核心長約（免疫挖角，strain -20）">📜120天(${coreCost}能)</button>` : ''}
+            ${canVice ? `<button class="pixel-btn sm" data-set-vice-gm="${m.id}">🎖️設副會長</button>` : ''}
+          </span>
         </div>`;
       }).join('');
+
+      const hofList = gs.hall_of_fame || [];
+      const hofHtml = `
+        <div style="margin-top:10px;padding:10px 12px;background:#faf5ff;border:1px solid #d8b4fe;border-radius:8px;font-size:12px;">
+          <div style="font-weight:bold;color:#6b21a8;margin-bottom:6px;">🏛️ 公會榮譽殿堂（純紀念・0 數值加成｜共 ${hofList.length} 位榮退英傑）</div>
+          ${hofList.length === 0
+            ? '<div style="color:#7c6a92;">尚無登錄英傑（服役滿 90 天或參與層主／區王首殺之成員於【體面榮退】時自動永載於此）。</div>'
+            : hofList.map((h) => `<div style="padding:4px 0;border-top:1px dashed #e9d5ff;">🌟 <b>${h.name}</b>【${h.title}】｜服役 ${h.tenure_days} 天（第 ${h.joined_day}～${h.retired_day} 日）｜出征 ${h.expedition_count} 次${h.first_kills?.length ? `｜首殺：${h.first_kills.join('、')}` : ''}${h.taught_skills?.length ? `｜親授絕學：${h.taught_skills.join('、')}` : ''}</div>`).join('')}
+        </div>
+      `;
 
       body.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 12px;background:#fff8e6;border:2px solid #cfa04c;border-radius:8px;margin-bottom:10px;font-size:12.5px;">
           ${dossierStatusHtml}
           <button id="btnOpenDeskDossier" class="pixel-btn sm gold" ${hasDossier ? '' : 'disabled'}>📖 翻閱 15 人人才名簿（3 頁）</button>
         </div>
+        ${viceBannerHtml}
+        ${poachOffersHtml}
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 12px;background:#f6ecd6;border:2px solid #cfa04c;border-radius:8px;margin-bottom:10px;">
           <div style="font-size:13px;">
             <div>🏅 當前公會評級：<b>Rank ${gs.rank}【${bill.rankTitle}】</b>（晉升積分：<b>${gs.rank_points} / 100</b>）</div>
             <div style="margin-top:4px;">💰 第 30 日月結預估總額：<b>${bill.totalDue}</b> 結晶能量（全員月薪 <b>${bill.salaries}</b> ＋ 評級月維持費 <b>${bill.upkeep}</b>${bill.firstCycleHalf ? ' 🌟首期減半中' : ''}）</div>
-            <div style="font-size:11.5px;color:#6b5539;margin-top:3px;">規則：每逢第 30 日 06:00 依 T1➔T8 最低階結晶優先扣款（第 25 日發 P0 預警；負債連續 10 天破產保護）。積分滿 100 封頂不強迫升階，由會長手動晉升！</div>
+            <div style="font-size:11.5px;color:#6b5539;margin-top:3px;">規則：採 70/30 雙軌動態計薪，每逢第 30 日 06:00 發薪後重算下期月薪（期間帳單不亂跳）；專屬長約可 100% 免疫他會挖角與倒戈。</div>
           </div>
           ${canPromote ? `<button id="btnModalPromoteRank" class="pixel-btn gold">⬆️ 手動晉升至 Rank ${gs.rank + 1}</button>` : `<button class="pixel-btn" disabled>需滿 100 積分手動晉升</button>`}
         </div>
-        <div style="max-height:260px;overflow-y:auto;background:#faf4e6;border:1px solid #cbb692;border-radius:6px;">${rows}</div>
+        <div style="max-height:240px;overflow-y:auto;background:#faf4e6;border:1px solid #cbb692;border-radius:6px;">${rows}</div>
+        ${hofHtml}
       `;
+      document.getElementById('btnRevokeViceGm')?.addEventListener('click', () => {
+        if (revokeViceGuildmaster(gs).ok) { saveGameProgress(); renderGuildHallModal(); renderTown(); }
+      });
+      body.querySelectorAll('[data-set-vice-gm]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const r = assignViceGuildmaster(gs, btn.dataset.setViceGm);
+          if (!r.ok) alert(`無法任命副會長：${r.reason}`);
+          else { saveGameProgress(); renderGuildHallModal(); renderTown(); }
+        });
+      });
+      body.querySelectorAll('[data-sign-contract]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const r = signLoyaltyContract(gs, btn.dataset.memberId, btn.dataset.signContract, cfg);
+          if (!r.ok) alert(r.reason === 'insufficient_materials' ? `結晶能量不足（需 ${r.cost} 能）！` : `無法簽約：${r.reason}`);
+          else {
+            vault.materials = gs.gate_materials;
+            saveGameProgress();
+            renderGuildHallModal();
+            renderTown();
+          }
+        });
+      });
+      body.querySelectorAll('[data-poach-act]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const r = resolvePoachOffer(gs, btn.dataset.poachId, btn.dataset.poachAct, gs.npc_guilds || [], Math.random, cfg);
+          if (!r.ok) alert(`處理失敗：${r.reason}`);
+          else {
+            vault.materials = gs.gate_materials;
+            saveGameProgress();
+            renderGuildHallModal();
+            renderTown();
+          }
+        });
+      });
       document.getElementById('btnOpenDeskDossier')?.addEventListener('click', () => {
         if (!hasDossier) return;
         document.getElementById('guildHallModal')?.classList.remove('open');

@@ -8,6 +8,8 @@ import {
   stepOverworldHours,
   calcVisionRadius,
   calcSquadEncumbrance,
+  calcExpeditionPackPreview,
+  EXPEDITION_CARRY_CAPS,
   calcWearIndex,
   startTentCamp,
   useTeleportBeacon,
@@ -49,6 +51,9 @@ let brakeToastTimer = 0;
 let isLyingInBed = false;
 let godEye = false;
 let renderedDecisionRef = null;
+let renderedRestBoxHtml = '';
+let renderedSquadTabsHtml = '';
+let stashedGuildSupplies = { tents: 0, beacons: 0 };
 let rafStarted = false;
 let lastTs = performance.now();
 let owSnapSaveAccum = 0;
@@ -269,17 +274,24 @@ function buildSquadFromGuildBridge() {
     ...starters.map((u, i) => toMember(u, 'main', i)),
     ...bench.map((u, i) => toMember(u, 'reserve', i + starters.length)),
   ];
-  const potionCount = bridge?.getExpeditionPotionCount
-    ? bridge.getExpeditionPotionCount()
-    : 4;
+  const potionCount = Math.min(
+    EXPEDITION_CARRY_CAPS.potions,
+    bridge?.getExpeditionPotionCount ? bridge.getExpeditionPotionCount() : 4
+  );
   const supplies = bridge?.getGuildSupplies?.() || { tents: 2, beacons: 1 };
+  const carryTents = Math.min(EXPEDITION_CARRY_CAPS.tents, Math.max(0, Number(supplies.tents || 0)));
+  const carryBeacons = Math.min(EXPEDITION_CARRY_CAPS.beacons, Math.max(0, Number(supplies.beacons || 0)));
+  stashedGuildSupplies = {
+    tents: Math.max(0, Number(supplies.tents || 0) - carryTents),
+    beacons: Math.max(0, Number(supplies.beacons || 0) - carryBeacons),
+  };
   return {
     id: 'sq_main',
     name: '遠征主力隊',
     policy: 'gather_and_push',
     standingOrder: 'evade_first',
     members,
-    inventory: { potions: potionCount, beacons: supplies.beacons, tents: supplies.tents, fruits: 0, crystals: { T1: 0, T2: 0 } },
+    inventory: { potions: potionCount, beacons: carryBeacons, tents: carryTents, fruits: 0, crystals: { T1: 0, T2: 0 } },
   };
 }
 
@@ -755,21 +767,30 @@ function renderSidebarAndBanner() {
       btns.push(`<button class="pixel-btn gold sm" data-ow-rest-return="1">🏠 從休息處免費返城</button>`);
     }
     for (const rk of world.unlockedRestPoints) {
+      if (rk === curKey && sq.state !== 'returned') continue;
       const rt = world.tiles.get(rk);
       if (rt) {
         btns.push(`<button class="pixel-btn sm" data-ow-rest-tp="${rk}">🏛️ 傳送至 ${rt.bandId} 休息處</button>`);
       }
     }
-    restBox.innerHTML = btns.length
+    const restHtml = btns.length
       ? btns.join('')
       : '<span style="font-size:11px;color:#7f90a8;">（首次踏上 F1/F2/F3 公用休息處即可解鎖雙向免費傳送）</span>';
+    if (restHtml !== renderedRestBoxHtml) {
+      renderedRestBoxHtml = restHtml;
+      restBox.innerHTML = restHtml;
+    }
   }
 
   const sqTabs = document.getElementById('owSquadTabs');
   if (sqTabs) {
-    sqTabs.innerHTML = world.squads
+    const tabsHtml = world.squads
       .map((s) => `<button class="pixel-btn sm ${s.id === world.focusedSquadId ? 'gold' : ''}" data-ow-sqtab="${s.id}">${s.name}</button>`)
       .join('');
+    if (tabsHtml !== renderedSquadTabsHtml) {
+      renderedSquadTabsHtml = tabsHtml;
+      sqTabs.innerHTML = tabsHtml;
+    }
   }
 
   document.getElementById('owRumorBox').innerHTML = world.rumors
@@ -899,9 +920,19 @@ function renderDispatchStagingBar() {
     const stCnt = (active.starters || []).length;
     const bnCnt = (active.bench || []).length;
     const sup = bridge?.getGuildSupplies?.() || { tents: 2, beacons: 1 };
+    const previewSq = buildSquadFromGuildBridge();
+    const packPrev = owConfig ? calcExpeditionPackPreview(previewSq, owConfig) : null;
+    const headroomHtml = packPrev
+      ? (packPrev.spillToStarters
+          ? `<span style="color:#facc15;font-weight:bold;">⚠️ 補給已超出後備 70% 輕裝線 ${packPrev.spillWeight}kg，將溢出至主力 5 人！</span>`
+          : `<span style="color:#86efac;">📦 後備輕裝淨空餘量：<b>${packPrev.remainingForCrystals}kg</b>（約可裝 <b>${packPrev.estT1Crystals}</b> 顆 T1 結晶）</span>`)
+      : '';
     bar.style.display = 'flex';
     bar.innerHTML = `
-      <div>🏠 <b>遠征隊目前在公會館內待命（尚未出發）</b>｜隨行補給：⛺ 帳篷 <b>${sup.tents}</b>、🌀 信標 <b>${sup.beacons}</b></div>
+      <div>
+        🏠 <b>遠征隊在公會待命</b>｜庫存：⛺${sup.tents} 🌀${sup.beacons}（單趟上限：藥水${EXPEDITION_CARRY_CAPS.potions}／帳篷${EXPEDITION_CARRY_CAPS.tents}／信標${EXPEDITION_CARRY_CAPS.beacons}）
+        <div style="font-size:11.5px;margin-top:2px;">${headroomHtml}</div>
+      </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
         <button id="btnOwGuildBuyTent" class="pixel-btn sm">🛒 館內補帳篷(8能)</button>
         <button id="btnOwGuildBuyBeacon" class="pixel-btn sm">🛒 館內補信標(25能)</button>
@@ -959,11 +990,12 @@ function handleSquadReturned(sq) {
   expeditionDispatched = false;
   const collectedCrystals = { ...(sq.inventory.crystals || {}) };
   const collectedFruits = Math.max(0, Number(sq.inventory.fruits || 0));
-  // Return any remaining unused tents & beacons back to guild storage
+  // Return any remaining unused tents & beacons + stashed guild storage back to guild storage
   bridge?.setGuildSupplies?.({
-    tents: Math.max(0, Number(sq.inventory.tents || 0)),
-    beacons: Math.max(0, Number(sq.inventory.beacons || 0)),
+    tents: Math.max(0, Number(sq.inventory.tents || 0)) + Math.max(0, Number(stashedGuildSupplies.tents || 0)),
+    beacons: Math.max(0, Number(sq.inventory.beacons || 0)) + Math.max(0, Number(stashedGuildSupplies.beacons || 0)),
   });
+  stashedGuildSupplies = { tents: 0, beacons: 0 };
   const energy = calcCollectedEnergy(collectedCrystals);
   const summary = settleExpeditionReturnToInfirmary(sq);
   sq.inventory.crystals = { T1: 0, T2: 0 };
@@ -1222,6 +1254,17 @@ export async function initOverworldBridge(bridgeCallbacks) {
       renderSidebarAndBanner();
       return;
     }
+    const curKey = `${sq.q},${sq.r}`;
+    if (world.unlockedRestPoints.includes(curKey)) {
+      const res = returnFromUnlockedRestPoint(world, sq);
+      if (res.ok) {
+        handleSquadReturned(sq);
+        showBrakeToast('🏠 已透過公用休息處免費傳送回公會！', 4.5);
+        renderCanvases();
+        renderSidebarAndBanner();
+        return;
+      }
+    }
     sq.autoExplore = false;
     const chk = document.getElementById('chkOwAutoExplore');
     if (chk) chk.checked = false;
@@ -1238,15 +1281,25 @@ export async function initOverworldBridge(bridgeCallbacks) {
   document.getElementById('owRestTeleportBox')?.addEventListener('click', (ev) => {
     if (!world) return;
     const sq = getFocusedSquad();
+    if (!sq) return;
     const retBtn = ev.target.closest('[data-ow-rest-return]');
     if (retBtn) {
       const res = returnFromUnlockedRestPoint(world, sq);
-      if (res.ok) handleSquadReturned(sq);
+      if (res.ok) {
+        handleSquadReturned(sq);
+        showBrakeToast('🏠 已透過公用休息處免費傳送回公會！', 4.5);
+        renderCanvases();
+        renderSidebarAndBanner();
+      }
       return;
     }
     const tpBtn = ev.target.closest('[data-ow-rest-tp]');
     if (tpBtn) {
-      teleportSquadToRestPoint(world, sq, tpBtn.dataset.owRestTp, owConfig);
+      const res = teleportSquadToRestPoint(world, sq, tpBtn.dataset.owRestTp, owConfig);
+      if (res.ok) {
+        renderCanvases();
+        renderSidebarAndBanner();
+      }
     }
   });
 

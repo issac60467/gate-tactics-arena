@@ -16,6 +16,7 @@ import {
   drawWarmLightGlow,
 } from './pixel_renderer.js';
 import { renderPaperDollDataUrl } from './paperdoll.js';
+import { getMemberPriorityDialogue } from './guild_sim_engine.js';
 
 const spriteImgCache = new Map();
 function getCachedSpriteImg(url) {
@@ -701,11 +702,14 @@ export function initLiveGuildHall(deps) {
       openBedAssignModal(near.obj.index);
     } else if (near.kind === 'npc') {
       const a = near.obj;
-      const status = a.activityLabel || (a.injured ? '🩹 正在醫務室靜養中' : `壓力 ${a.strain}｜隨時待命！`);
-      a.bubble = `${a.name}：${status}`;
-      a.bubbleTimer = 3.2;
-      gm.bubble = `👋 向 ${a.name} 致意`;
-      gm.bubbleTimer = 1.5;
+      const gs = getGuildHallBridge?.()?.getSynced?.();
+      const simM = gs?.roster?.find((x) => x.id === a.id);
+      const priorityLine = simM ? getMemberPriorityDialogue(gs, simM) : null;
+      const status = priorityLine || a.activityLabel || (a.injured ? '🩹 正在醫務室靜養中' : `壓力 ${a.strain}｜隨時待命！`);
+      a.bubble = priorityLine ? `${a.name}：${priorityLine}` : `${a.name}：${status}`;
+      a.bubbleTimer = priorityLine ? 5.5 : 3.2;
+      gm.bubble = priorityLine ? `⚠️ ${a.name} 似乎心有不滿…` : `👋 向 ${a.name} 致意`;
+      gm.bubbleTimer = 1.8;
     }
   }
 

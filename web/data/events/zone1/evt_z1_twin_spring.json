@@ -9,12 +9,12 @@
     {
       "id": "clear_water",
       "label": "掬飲外圈清泉",
-      "desc": "全隊回復 10% 生命與 15% 遠征精力，並滌去身上殘留的旅途不適。",
+      "desc": "全隊回復 10% 生命與 25% 遠征精力，並滌去身上殘留的旅途不適。",
       "effects": [
         {
           "type": "heal_party",
           "hp_pct": 0.1,
-          "stamina_pct": 0.15
+          "stamina_pct": 0.25
         },
         {
           "type": "clear_pve_event_debuffs"
@@ -24,12 +24,12 @@
     {
       "id": "purple_water",
       "label": "汲取深處紫水",
-      "desc": "全隊大幅回復 50% 生命與 50% 遠征精力，但濃郁的紫霧恐怕會留下後遺症。",
+      "desc": "全隊大幅回復 50% 生命與 30% 遠征精力，但濃郁的紫霧恐怕會留下後遺症。",
       "effects": [
         {
           "type": "heal_party",
           "hp_pct": 0.5,
-          "stamina_pct": 0.5
+          "stamina_pct": 0.3
         },
         {
           "type": "add_pve_event_debuff",

@@ -94,6 +94,23 @@ function normalizeMember(raw, isFounder = false) {
     inherit_active_days: Math.max(0, Math.round(Number(raw.inherit_active_days || 0))),
     equipped_gear: Array.isArray(raw.equipped_gear) ? [...raw.equipped_gear] : [],
     deployed_today: false,
+    deployed_role: raw.deployed_role || null,
+    on_commission_today: Boolean(raw.on_commission_today),
+    evUnspent: Math.max(0, Math.round(Number(raw.evUnspent ?? raw.free_stat_points ?? 0))),
+    contract_bonus_monthly: Math.max(0, Math.round(Number(raw.contract_bonus_monthly || 0))),
+    contract_lock_days: Math.max(0, Math.round(Number(raw.contract_lock_days || 0))),
+    contract_wage_mult: Number(raw.contract_wage_mult ?? 1.0),
+    locked_monthly_wage: typeof raw.locked_monthly_wage === 'number' ? raw.locked_monthly_wage : null,
+    joined_day: Math.max(1, Math.round(Number(raw.joined_day || 1))),
+    idle_neglect_days: Math.max(0, Math.round(Number(raw.idle_neglect_days || 0))),
+    poach_pending: raw.poach_pending ? { ...raw.poach_pending } : null,
+    self_expectation: raw.self_expectation || assignDefaultSelfExpectation(raw),
+    expect_meter: clamp(Math.round(Number(raw.expect_meter ?? 50)), 0, 100),
+    is_vice_gm: Boolean(raw.is_vice_gm),
+    expedition_count: Math.max(0, Math.round(Number(raw.expedition_count || 0))),
+    first_kills: Array.isArray(raw.first_kills) ? [...raw.first_kills] : [],
+    taught_skills: Array.isArray(raw.taught_skills) ? [...raw.taught_skills] : [],
+    title: raw.title || '',
   };
 }
 
@@ -133,6 +150,11 @@ export function createInitialGuildState(cfg, founderRoster = []) {
     gm_proxy_room_today: null,
     founder_handover_log: [],
     pending_retirements: [],
+    pending_poach_offers: [],
+    last_npc_poach_day: -99,
+    npc_poach_cooldowns: {},
+    vice_guildmaster_id: null,
+    hall_of_fame: [],
     debug_trace_log: [],
     roster,
     relationships: {},
@@ -325,12 +347,28 @@ export function retireFounderStaffOnReplace(guildState, roomRole, cfg) {
 // Formula 1: Economy, Salaries, Threat Reward, Evac/Wipe, Severance, Rank, Debt
 // ============================================================================
 
+export function calcCurrentPowerSum(member) {
+  const naked = getNakedStatSum(member);
+  const unspent = Math.max(0, Math.round(Number(member?.evUnspent ?? member?.free_stat_points ?? 0)));
+  return naked + unspent;
+}
+
+export function calcDualTrackEffectiveSum(member, cfg) {
+  const f = cfg?.economy?.salary_formula || {};
+  const wCur = Number(f.current_weight ?? 0.70);
+  const wPot = Number(f.potential_weight ?? 0.30);
+  const sCur = calcCurrentPowerSum(member);
+  const cap = Number(member?.total_potential_cap ?? f.cap_offset ?? 200);
+  return Math.round(sCur * wCur + cap * wPot);
+}
+
 export function calcWeeklySalary(member, cfg) {
   if (typeof member?.fixed_weekly_salary_mat === 'number') {
     return member.fixed_weekly_salary_mat;
   }
   const f = cfg.economy.salary_formula;
-  const x = Math.max(0, Number(member?.total_potential_cap ?? f.cap_offset) - f.cap_offset);
+  const sEff = calcDualTrackEffectiveSum(member, cfg);
+  const x = Math.max(0, sEff - f.cap_offset);
   const base = Math.round(f.base_coeff * Math.pow(f.exp_base, x));
   let traitSum = 0;
   for (const t of member?.traits || []) {
@@ -338,6 +376,70 @@ export function calcWeeklySalary(member, cfg) {
     traitSum += Number(f.trait_color_mod?.[color] ?? 0);
   }
   return Math.max(f.min_weekly_mat, Math.round(base * (1 + traitSum)));
+}
+
+export function calcNaturalMonthlySalary(member, cfg) {
+  const salaryMult = Number(cfg?.economy?.monthly_salary_mult ?? 3.5);
+  return Math.round(calcWeeklySalary(member, cfg) * salaryMult);
+}
+
+export function calcActualMonthlySalary(member, cfg) {
+  const natural = typeof member?.locked_monthly_wage === 'number'
+    ? member.locked_monthly_wage
+    : calcNaturalMonthlySalary(member, cfg);
+  const wageMult = Number(member?.contract_wage_mult ?? 1.0);
+  const withContract = Math.round(natural * wageMult);
+  const bonusFloor = Math.max(0, Math.round(Number(member?.contract_bonus_monthly || 0)));
+  return Math.max(withContract, bonusFloor);
+}
+
+export function calcSigningFee(member, cfg) {
+  const mult = Number(cfg?.economy?.salary_formula?.signing_fee_salary_mult ?? 1.0);
+  return Math.max(2, Math.round(calcWeeklySalary(member, cfg) * mult));
+}
+
+export function signLoyaltyContract(guildState, memberId, tierId = 'short', cfg) {
+  const member = (guildState?.roster || []).find((m) => m.id === memberId);
+  if (!member) return { ok: false, reason: 'member_not_found' };
+  if (member.founder_staff) return { ok: false, reason: 'founder_staff_excluded' };
+  const lc = cfg?.economy?.loyalty_contracts || {
+    short: { id: 'short', label: '短期效忠約', days: 60, signing_monthly_mult: 1.5, wage_mult: 1.0, strain_relief: -10 },
+    core: { id: 'core', label: '核心專屬長約', days: 120, signing_monthly_mult: 3.0, wage_mult: 1.0, strain_relief: -20 },
+    renew_window_days: 10,
+  };
+  const tier = lc[tierId];
+  if (!tier) return { ok: false, reason: 'invalid_contract_tier' };
+  const renewWin = Number(lc.renew_window_days ?? 10);
+  if (Number(member.contract_lock_days || 0) > renewWin) {
+    return { ok: false, reason: 'contract_still_active', daysLeft: member.contract_lock_days };
+  }
+  const monthly = calcActualMonthlySalary(member, cfg);
+  const cost = Math.round(monthly * Number(tier.signing_monthly_mult ?? 1.5));
+  if (Number(guildState.gate_materials || 0) < cost) {
+    return { ok: false, reason: 'insufficient_materials', cost };
+  }
+  if (guildState.gate_crystals && typeof guildState.gate_crystals === 'object') {
+    deductLowestTierCrystals(guildState.gate_crystals, cost);
+  }
+  guildState.gate_materials -= cost;
+  member.contract_lock_days = Number(tier.days || 60);
+  member.contract_wage_mult = Number(tier.wage_mult ?? 1.0);
+  member.strain = clamp(Number(member.strain || 0) + Number(tier.strain_relief || 0), 0, 100);
+  member.poach_pending = null;
+  if (Array.isArray(guildState.pending_poach_offers)) {
+    guildState.pending_poach_offers = guildState.pending_poach_offers.filter((o) => o.memberId !== memberId);
+  }
+  guildState.chronicle_history = guildState.chronicle_history || [];
+  guildState.chronicle_history.push({
+    day: guildState.day,
+    entries: [{
+      priority: 'P2',
+      type: 'loyalty_contract_signed',
+      text: `📜【專屬效忠長約】與 ${member.name} 簽訂《${tier.label}》（${cost} 能｜免疫挖角 ${tier.days} 天｜strain ${tier.strain_relief}）。`,
+    }],
+  });
+  recordSimTrace(guildState, 'loyalty_contract', { memberId, tierId, cost, lockDays: member.contract_lock_days });
+  return { ok: true, memberId, tierId, cost, lockDays: member.contract_lock_days, strain: member.strain };
 }
 
 export function calcMonsterThreatMult(nativeEnemies, cfg) {
@@ -727,13 +829,15 @@ export function resolveRetirementDecision(guildState, memberId, action, cfg) {
     if (guildState.gate_materials < bonus) {
       return { ok: false, reason: 'insufficient_materials', cost: bonus };
     }
+    const hofEntry = maybeRecordHallOfFame(guildState, member);
     const res = dismissMember(guildState, memberId, true, cfg);
     if (pIdx >= 0) guildState.pending_retirements.splice(pIdx, 1);
+    if (guildState.vice_guildmaster_id === memberId) guildState.vice_guildmaster_id = null;
     guildState.chronicle_history.push({
       day: guildState.day,
-      entries: [{ priority: 'P1', type: 'career_honor_retire', text: `【體面榮退】${member.name} 光榮退役（發放榮退金 ${bonus} 能，裝備全數歸庫）。` }],
+      entries: [{ priority: 'P1', type: 'career_honor_retire', text: `【體面榮退】${member.name} 光榮退役（發放榮退金 ${bonus} 能，裝備全數歸庫${hofEntry ? '，並永載【公會榮譽殿堂】' : ''}）。` }],
     });
-    return { ...res, action, cost: bonus, removed: true };
+    return { ...res, action, cost: bonus, removed: true, hallOfFameRecorded: Boolean(hofEntry) };
   }
 
   if (action === 'refuse_kick') {
@@ -868,7 +972,15 @@ export function tickPaydayAndUpkeep(guildState, cfg) {
   if (guildState.day % cycleDays === 0) {
     isPayday = true;
     for (const m of guildState.roster) {
-      totalSalaries += Math.round(calcWeeklySalary(m, cfg) * salaryMult);
+      totalSalaries += calcActualMonthlySalary(m, cfg);
+    }
+    // Recompute next-cycle locked monthly wage after payday settlement (prevents mid-month bill jitter)
+    for (const m of guildState.roster) {
+      const nextNatural = calcNaturalMonthlySalary(m, cfg);
+      m.locked_monthly_wage = nextNatural;
+      if (Number(m.contract_bonus_monthly || 0) > 0 && nextNatural >= m.contract_bonus_monthly) {
+        m.contract_bonus_monthly = 0;
+      }
     }
     const rankObj = econ.guild_ranks[clamp(guildState.rank - 1, 0, econ.guild_ranks.length - 1)];
     let rawUpkeep = Math.round(rankObj.weekly_upkeep_mat * salaryMult);
@@ -1507,7 +1619,9 @@ export function tickFrictionAndPeacemaker(guildState, rng, cfg) {
   if (candidates.length === 0) return null;
   candidates.sort((x, y) => y.prob - x.prob);
   const chosen = candidates[0];
-  if (rng() >= chosen.prob) return null;
+  const viceAura = calcViceGuildmasterAura(guildState);
+  const effFrictionProb = chosen.prob * (1 - (viceAura.frictionReductionPct || 0) / 100);
+  if (rng() >= effFrictionProb) return null;
 
   // Find eligible peacemaker
   const peacemaker = roster.find((p) => {
@@ -1590,6 +1704,30 @@ export function buildDailyPrBriefing(guildState, extraP0Events = [], cfg) {
         text: `創始老後勤交接提醒：${remainingFounders.map((m) => m.name).join('、')} 將於第 ${fh.max_service_days ?? 30} 天月結後告老還鄉，請儘早招募專才接班！`,
       });
     }
+  }
+
+  // Loyalty contract expiry warning (5 days before expiry)
+  const expWarnDays = Number(cfg?.economy?.loyalty_contracts?.expiry_warning_days ?? 5);
+  for (const m of guildState.roster) {
+    if (!m.founder_staff && Number(m.contract_lock_days || 0) === expWarnDays) {
+      alerts.push({
+        code: 'LOYALTY_CONTRACT_EXPIRING',
+        severity: 'P0',
+        memberId: m.id,
+        text: `📜 專屬效忠長約即將到期：${m.name} 尚餘 ${expWarnDays} 天到期，可前往成員詳情續約防挖角！`,
+      });
+    }
+  }
+
+  // Pending Path-A Poach Offers (bonded members reporting rival approaches)
+  for (const offer of guildState.pending_poach_offers || []) {
+    alerts.push({
+      code: 'NPC_POACH_OFFER',
+      severity: 'P0',
+      offerId: offer.id,
+      memberId: offer.memberId,
+      text: `🤝【他會挖角稟報】${offer.memberName} 主動回報遭【${offer.guildName}】開出月薪 ${offer.offer_monthly} 能挖角，請於公關室裁示（調薪留任／重情挽留／收取培育補償金）！`,
+    });
   }
 
   // PR early retirement observation warning (700 for high PR >= 130, 750 for normal PR; none if empty)
@@ -2004,6 +2142,21 @@ export function advanceGuildDay(guildState, dayActions = {}, rng = Math.random, 
   const frictionEv = tickFrictionAndPeacemaker(guildState, rng, cfg);
   if (frictionEv) p1Events.push(frictionEv);
 
+  // 5b. Self-expectation meter, loyalty contract countdown & NPC poaching ticks
+  const expectRes = tickSelfExpectationDay(guildState, cfg);
+  for (const m of guildState.roster) {
+    if (!m.founder_staff && Number(m.contract_lock_days || 0) > 0) {
+      m.contract_lock_days = Math.max(0, m.contract_lock_days - 1);
+      if (m.contract_lock_days === 0) m.contract_wage_mult = 1.0;
+    }
+  }
+  let poachRes = null;
+  if (Array.isArray(dayActions.npcGuilds) && dayActions.npcGuilds.length > 0) {
+    poachRes = tickNpcPoachingDay(guildState, dayActions.npcGuilds, rng, cfg);
+    for (const ev of poachRes.p0Events || []) p0Events.push(ev);
+    for (const ev of poachRes.p1Events || []) p1Events.push(ev);
+  }
+
   // 6. Auto-quit check (strain >= 100)
   const st = cfg.daily_sim.strain_thresholds;
   const quitIds = guildState.roster.filter((m) => m.strain >= st.auto_quit).map((m) => m.id);
@@ -2042,6 +2195,8 @@ export function advanceGuildDay(guildState, dayActions = {}, rng = Math.random, 
       addCareerWear(m, wAdd, cfg);
     }
     m.deployed_today = false;
+    m.deployed_role = null;
+    m.on_commission_today = false;
   }
 
   if (paydayRes.isPayday) {
@@ -2232,3 +2387,746 @@ export function buildSimBoardMatchup(guildState, slotId, memberIds = [], cfg) {
   };
 }
 
+
+// ============================================================================
+// Proposal 2: Self-Expectation, Vice Guildmaster, Hall of Fame, Recruit Fog
+// ============================================================================
+
+export const SELF_EXPECTATIONS = {
+  vanguard: { id: 'vanguard', icon: '⚔️', label: '渴求實戰（開荒先鋒）', vague: '似乎對前線建功頗有野心' },
+  rotation: { id: 'rotation', icon: '⚖️', label: '穩健歷練（輪換實幹）', vague: '看起來務實穩重、重視歷練' },
+  logistics: { id: 'logistics', icon: '🛠️', label: '專精內務（後勤專才）', vague: '似乎較偏好安穩的館內事務' },
+  chill: { id: 'chill', icon: '🍵', label: '隨遇而安（佛系隨緣）', vague: '神情從容，對去留似乎相當隨緣' },
+};
+
+export function assignDefaultSelfExpectation(raw, rng = null) {
+  if (raw?.self_expectation && SELF_EXPECTATIONS[raw.self_expectation]) {
+    return raw.self_expectation;
+  }
+  const role = raw?.role || raw?.default_role || 'idle';
+  if (['pr', 'infirmary', 'forge', 'alchemy', 'mentor'].includes(role)) return 'logistics';
+  const bs = raw?.baseStats || raw?.stats || {};
+  const strAgi = Number(bs.STR || 20) + Number(bs.AGI || 20);
+  const logiStats = Number(bs.CHA || 20) + Number(bs.MAG || 20) + Number(bs.CON || 20);
+  const cap = Number(raw?.total_potential_cap ?? 220);
+  const traits = Array.isArray(raw?.traits) ? raw.traits : [];
+  const hasRedOrWhiteOnly = traits.length > 0 && traits.every((t) => {
+    const c = typeof t === 'string' ? t : t?.color;
+    return c === 'white' || c === 'red';
+  });
+  const roll = typeof rng === 'function' ? rng() : ((String(raw?.id || raw?.name || 'm').split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 100) / 100);
+  if (hasRedOrWhiteOnly && cap < 235 && roll < 0.45) return 'chill';
+  if (logiStats >= strAgi * 1.65 && cap < 275) return 'logistics';
+  if (cap >= 265 || (strAgi >= 60 && roll < 0.55)) return 'vanguard';
+  if (roll < 0.18) return 'chill';
+  return 'rotation';
+}
+
+export function calcViceGuildmasterAura(guildState) {
+  const id = guildState?.vice_guildmaster_id;
+  if (!id) {
+    return { active: false, viceScore: 0, strainReductionPct: 0, frictionReductionPct: 0, member: null };
+  }
+  const m = (guildState?.roster || []).find((x) => x.id === id);
+  if (!m || m.founder_staff || m.injured || Number(m.strain || 0) >= 60) {
+    return { active: false, viceScore: 0, strainReductionPct: 0, frictionReductionPct: 0, member: m || null };
+  }
+  const tenureDays = Math.max(0, Number(guildState.day || 1) - Number(m.joined_day || 1));
+  const tenurePts = Math.min(50, Math.floor(tenureDays / 30) * 10);
+  const chaPts = Math.min(50, Math.floor(getEffStat(m, 'CHA') * 0.5));
+  const viceScore = clamp(tenurePts + chaPts, 0, 100);
+  const strainReductionPct = 3 + Math.round(viceScore * 0.07);
+  const frictionReductionPct = 5 + Math.round(viceScore * 0.10);
+  return { active: true, viceScore, strainReductionPct, frictionReductionPct, member: m, tenureDays };
+}
+
+export function applyStrainDeltaWithViceAura(guildState, member, rawDelta) {
+  let delta = Number(rawDelta || 0);
+  if (delta > 0) {
+    const aura = calcViceGuildmasterAura(guildState);
+    if (aura.active && aura.strainReductionPct > 0) {
+      delta = Math.max(1, Math.round(delta * (1 - aura.strainReductionPct / 100)));
+    }
+  }
+  member.strain = clamp(Number(member.strain || 0) + delta, 0, 100);
+  return delta;
+}
+
+export function assignViceGuildmaster(guildState, memberId) {
+  const m = (guildState?.roster || []).find((x) => x.id === memberId);
+  if (!m) return { ok: false, reason: 'member_not_found' };
+  if (m.founder_staff) return { ok: false, reason: 'founder_staff_excluded' };
+  const tenureDays = Math.max(0, Number(guildState.day || 1) - Number(m.joined_day || 1));
+  if (tenureDays < 30) return { ok: false, reason: 'tenure_too_short', tenureDays, requiredDays: 30 };
+  if (Number(m.strain || 0) >= 60) return { ok: false, reason: 'strain_too_high', strain: m.strain };
+
+  const prevId = guildState.vice_guildmaster_id;
+  if (prevId && prevId !== memberId) {
+    const prev = (guildState.roster || []).find((x) => x.id === prevId);
+    if (prev) {
+      prev.is_vice_gm = false;
+      prev.strain = clamp(Number(prev.strain || 0) + 15, 0, 100);
+    }
+  }
+  guildState.vice_guildmaster_id = m.id;
+  m.is_vice_gm = true;
+  m.expect_meter = Math.max(50, Number(m.expect_meter ?? 50));
+  const aura = calcViceGuildmasterAura(guildState);
+  guildState.chronicle_history = guildState.chronicle_history || [];
+  guildState.chronicle_history.push({
+    day: guildState.day,
+    entries: [{
+      priority: 'P2',
+      type: 'vice_gm_assigned',
+      text: `🎖️【副會長任命】任命 ${m.name} 為公會副會長（威望 ${aura.viceScore}｜全團抗壓 -${aura.strainReductionPct}%｜摩擦 -${aura.frictionReductionPct}%）。`,
+    }],
+  });
+  return { ok: true, memberId: m.id, aura };
+}
+
+export function revokeViceGuildmaster(guildState) {
+  const prevId = guildState?.vice_guildmaster_id;
+  if (!prevId) return { ok: false, reason: 'no_vice_gm' };
+  const prev = (guildState.roster || []).find((x) => x.id === prevId);
+  if (prev) {
+    prev.is_vice_gm = false;
+    prev.strain = clamp(Number(prev.strain || 0) + 15, 0, 100);
+  }
+  guildState.vice_guildmaster_id = null;
+  return { ok: true, revokedMemberId: prevId };
+}
+
+export function tickSelfExpectationDay(guildState, cfg = null) {
+  const logiRoles = new Set(['pr', 'infirmary', 'forge', 'alchemy', 'mentor']);
+  const summary = [];
+  for (const m of guildState?.roster || []) {
+    if (m.founder_staff) continue;
+    const expType = m.self_expectation || assignDefaultSelfExpectation(m);
+    m.self_expectation = expType;
+    const isLogi = logiRoles.has(m.role);
+    const isExped = Boolean(m.deployed_today);
+    const isBench = isExped && m.deployed_role === 'bench';
+    const isComm = Boolean(m.on_commission_today);
+    const isPureIdle = !isExped && !isComm && !isLogi && !m.injured;
+
+    let delta = 0;
+    if (expType === 'vanguard') {
+      if (isExped && !isBench) delta = 6;
+      else if (isBench) delta = 1;
+      else if (isComm) delta = 0;
+      else delta = -3;
+    } else if (expType === 'rotation') {
+      if (isExped || isComm) delta = 4;
+      else if (isLogi) delta = 1;
+      else delta = -2;
+    } else if (expType === 'logistics') {
+      if (isLogi) delta = 5;
+      else if (isComm) delta = 1;
+      else if (isExped) delta = -4;
+      else delta = -1;
+    } else {
+      // chill
+      delta = isPureIdle ? 1 : 2;
+    }
+
+    const floorMin = m.id === guildState.vice_guildmaster_id ? 50 : 0;
+    m.expect_meter = clamp(Math.round(Number(m.expect_meter ?? 50) + delta), floorMin, 100);
+
+    if (isPureIdle) {
+      m.idle_neglect_days = Number(m.idle_neglect_days || 0) + 1;
+    } else if (isExped || isComm || isLogi) {
+      m.idle_neglect_days = 0;
+    }
+
+    if (m.expect_meter >= 75) {
+      m.strain = clamp(Number(m.strain || 0) - 1, 0, 100);
+    } else if (m.expect_meter <= 25) {
+      applyStrainDeltaWithViceAura(guildState, m, 2);
+    }
+    summary.push({ id: m.id, expType, delta, meter: m.expect_meter });
+  }
+  return summary;
+}
+
+export function getMemberPriorityDialogue(guildState, member) {
+  if (!member || member.founder_staff) return null;
+  if (member.poach_pending && !member.poach_pending.detected_by_pr) {
+    return `「會長……最近外面有人私下找我談過條件。雖然我還在猶豫，但再這樣下去我真的不知道該不該留下了。」`;
+  }
+  if (Number(member.expect_meter ?? 50) <= 25) {
+    const exp = member.self_expectation || 'rotation';
+    if (exp === 'vanguard') return `「會長，我當初入會是為了上前線開荒的！整天待在館內坐冷板凳，我的劍都要生鏽了……」`;
+    if (exp === 'logistics') return `「我比較擅長處理館內後勤，老是被派去前線搏命真的太勉強了……」`;
+    if (exp === 'rotation') return `「好久沒輪到我出任務了，會長是不是忘記我也在名冊上了？」`;
+  }
+  return null;
+}
+
+export function maybeRecordHallOfFame(guildState, member) {
+  if (!guildState || !member || member.founder_staff) return null;
+  if (!Array.isArray(guildState.hall_of_fame)) guildState.hall_of_fame = [];
+  const tenureDays = Math.max(0, Number(guildState.day || 1) - Number(member.joined_day || 1));
+  const firstKills = Array.isArray(member.first_kills) ? [...member.first_kills] : [];
+  if (tenureDays < 90 && firstKills.length === 0) return null;
+  const entry = {
+    id: member.id,
+    name: member.name,
+    title: member.title || (firstKills.length > 0 ? '首殺先鋒' : '榮退老將'),
+    grade: member.grade || 'B',
+    weaponType: member.weaponType || null,
+    joined_day: Number(member.joined_day || 1),
+    retired_day: Number(guildState.day || 1),
+    tenure_days: tenureDays,
+    expedition_count: Number(member.expedition_count || 0),
+    first_kills: firstKills,
+    taught_skills: Array.isArray(member.taught_skills) ? [...member.taught_skills] : [],
+    total_potential_cap: Number(member.total_potential_cap || 220),
+    stat_bonus_zero: true,
+  };
+  guildState.hall_of_fame.push(entry);
+  return entry;
+}
+
+export function formatRecruitFogInfo(candidate, effPrScore = 0) {
+  const score = Number(effPrScore || 0);
+  const trueCap = Number(candidate?.total_potential_cap ?? candidate?.potentialCap ?? 220);
+  const expId = candidate?.self_expectation || assignDefaultSelfExpectation(candidate);
+  const expMeta = SELF_EXPECTATIONS[expId] || SELF_EXPECTATIONS.rotation;
+  const traits = Array.isArray(candidate?.traits) ? candidate.traits : [];
+
+  // Deterministic jitter offset based on candidate id/name so display doesn't flicker
+  const seedStr = String(candidate?.id || candidate?.name || 'c');
+  let h = 0;
+  for (let i = 0; i < seedStr.length; i++) h = ((h * 31) + seedStr.charCodeAt(i)) | 0;
+  const norm = ((Math.abs(h) % 100) / 100) - 0.5; // -0.5 .. +0.49
+
+  if (score >= 130) {
+    return {
+      tier: 4,
+      exact: true,
+      capDisplay: `${trueCap}（精準透視）`,
+      capMin: trueCap,
+      capMax: trueCap,
+      visibleTraits: traits,
+      hiddenTraitCount: 0,
+      expectationDisplay: `${expMeta.icon} ${expMeta.label}`,
+      showStatCaps: true,
+    };
+  }
+  const halfSpan = score >= 80 ? 10 : (score >= 40 ? 20 : 35);
+  const centerShift = Math.round(norm * halfSpan * 0.6);
+  const lo = Math.max(160, trueCap - halfSpan + centerShift);
+  const hi = Math.min(365, lo + halfSpan * 2);
+  const hideOne = score < 40 && traits.length > 1;
+  return {
+    tier: score >= 80 ? 3 : (score >= 40 ? 2 : 1),
+    exact: false,
+    capDisplay: `${lo}～${hi}（±${halfSpan}）`,
+    capMin: lo,
+    capMax: hi,
+    visibleTraits: hideOne ? traits.slice(0, traits.length - 1) : traits,
+    hiddenTraitCount: hideOne ? 1 : 0,
+    expectationDisplay: score < 40 ? `❓ ${expMeta.vague}` : `${expMeta.icon} ${expMeta.label}`,
+    showStatCaps: false,
+  };
+}
+
+// ============================================================================
+// Proposal 1 (Case 5): Two-Way Guild Poaching & Persistent 5-Member NPC Rosters
+// ============================================================================
+
+const NPC_BAND_CAP_MAP = { F1: 165, F2: 180, F3: 192, F4: 204, F5: 220 };
+const NPC_ROSTER_ROLES = [
+  { tag: '先鋒', weapon: 'shield', weights: { STR: 0.22, AGI: 0.12, CON: 0.26, PER: 0.14, MAG: 0.12, CHA: 0.14 } },
+  { tag: '突擊', weapon: 'blade',  weights: { STR: 0.26, AGI: 0.22, CON: 0.16, PER: 0.14, MAG: 0.10, CHA: 0.12 } },
+  { tag: '游俠', weapon: 'bow',    weights: { STR: 0.14, AGI: 0.25, CON: 0.13, PER: 0.24, MAG: 0.12, CHA: 0.12 } },
+  { tag: '秘術', weapon: 'staff',  weights: { STR: 0.10, AGI: 0.14, CON: 0.14, PER: 0.20, MAG: 0.28, CHA: 0.14 } },
+  { tag: '支援', weapon: 'staff',  weights: { STR: 0.10, AGI: 0.14, CON: 0.18, PER: 0.14, MAG: 0.22, CHA: 0.22 } },
+];
+
+function buildNpcMember(guild, slotIdx, cap, day = 1) {
+  const tpl = NPC_ROSTER_ROLES[slotIdx % NPC_ROSTER_ROLES.length];
+  const targetSum = Math.max(125, Math.round(cap * (0.86 + (slotIdx % 3) * 0.03)));
+  const baseStats = {};
+  let sum = 0;
+  for (const k of ['STR', 'AGI', 'CON', 'PER', 'MAG', 'CHA']) {
+    const v = Math.max(12, Math.round(targetSum * tpl.weights[k]));
+    baseStats[k] = v;
+    sum += v;
+  }
+  baseStats.CON += (targetSum - sum);
+  return {
+    id: `${guild.id}_m${slotIdx + 1}_${day}`,
+    name: `${(guild.name || '敵會').slice(0, 4)}・${tpl.tag}`,
+    roleTag: tpl.tag,
+    weaponType: tpl.weapon,
+    grade: cap >= 200 ? 'A' : (cap >= 180 ? 'B' : 'C'),
+    baseStats,
+    total_potential_cap: Math.min(365, cap + 35),
+    traits: [{ name: '他會歷練', color: 'blue' }],
+    skills: [],
+    joined_day: day,
+    former_player_id: null,
+    former_player_poach_day: null,
+  };
+}
+
+export function ensureNpcGuildRosters(npcGuilds = [], day = 1, cfg = null) {
+  const pCfg = cfg?.economy?.poaching || {};
+  const initCharges = Number(pCfg.npc_init_charges ?? 1);
+  const rechargeDays = Number(pCfg.npc_recharge_days ?? 15);
+  for (const g of npcGuilds || []) {
+    if (typeof g.c_npc_cap !== 'number') {
+      g.c_npc_cap = Number(NPC_BAND_CAP_MAP[g.bandId || g.band_id || 'F1'] ?? 165);
+    }
+    if (typeof g.poach_charges !== 'number') g.poach_charges = initCharges;
+    if (typeof g.poach_recharge_days !== 'number') g.poach_recharge_days = rechargeDays;
+    if (!Array.isArray(g.poached_roster_ids)) g.poached_roster_ids = [];
+    if (!Array.isArray(g.pending_replacements)) g.pending_replacements = [];
+    if (typeof g.rest_cooldown_days !== 'number') g.rest_cooldown_days = 0;
+    if (typeof g.morale_low_days !== 'number') g.morale_low_days = 0;
+    if (!Array.isArray(g.roster) || g.roster.length < 5) {
+      g.roster = g.roster || [];
+      while (g.roster.length < 5) {
+        g.roster.push(buildNpcMember(g, g.roster.length, g.c_npc_cap, day));
+      }
+    }
+  }
+  return npcGuilds;
+}
+
+export function applyNpcGuildDefeatPenalty(npcGuild, robbed = false, rng = Math.random) {
+  if (!npcGuild) return null;
+  const restDays = 10 + Math.floor(rng() * 6); // 10..15 days forced town recovery
+  npcGuild.rest_cooldown_days = Math.max(Number(npcGuild.rest_cooldown_days || 0), restDays);
+  npcGuild.morale_low_days = Math.max(Number(npcGuild.morale_low_days || 0), 10);
+  if (robbed) {
+    applyNpcGuildDiplomacy(npcGuild, 'custom', -30);
+  }
+  return { restDays, diplomacy: npcGuild.diplomacy, moraleLowDays: npcGuild.morale_low_days };
+}
+
+function getMemberMaxBondInfo(guildState, memberId) {
+  let maxFriend = 0;
+  let maxHwm = 0;
+  let maxRomance = 0;
+  let hasMutualRomance = false;
+  for (const other of guildState?.roster || []) {
+    if (other.id === memberId) continue;
+    const rel = guildState.relationships?.[relPairKey(memberId, other.id)];
+    if (!rel) continue;
+    maxFriend = Math.max(maxFriend, Number(rel.friendship || 0));
+    maxHwm = Math.max(maxHwm, Number(rel.hwm || 0));
+    maxRomance = Math.max(maxRomance, Number(rel.romance || 0));
+    if (Number(rel.romance || 0) >= 60) hasMutualRomance = true;
+  }
+  return { maxFriend, maxHwm, maxRomance, hasMutualRomance };
+}
+
+function transferPlayerMemberToNpcGuild(guildState, member, npcGuild, cfg) {
+  // Always return equipped gear to warehouse (0 equipment loss)
+  if (Array.isArray(member.equipped_gear) && member.equipped_gear.length > 0) {
+    guildState.gear_warehouse.push(...member.equipped_gear);
+    member.equipped_gear = [];
+  }
+  guildState.roster = (guildState.roster || []).filter((x) => x.id !== member.id);
+  if (guildState.vice_guildmaster_id === member.id) guildState.vice_guildmaster_id = null;
+
+  ensureNpcGuildRosters([npcGuild], guildState.day, cfg);
+  // Replace lowest-power member R in NPC guild's 5-person roster
+  let lowestIdx = 0;
+  let lowestSum = Infinity;
+  for (let i = 0; i < npcGuild.roster.length; i++) {
+    const s = getNakedStatSum(npcGuild.roster[i]);
+    if (s < lowestSum) { lowestSum = s; lowestIdx = i; }
+  }
+  const replaced = npcGuild.roster[lowestIdx];
+  const cappedStats = { ...member.baseStats };
+  npcGuild.roster[lowestIdx] = {
+    id: member.id,
+    name: member.name,
+    roleTag: replaced?.roleTag || '突擊',
+    weaponType: member.weaponType || replaced?.weaponType || 'blade',
+    grade: member.grade || 'B',
+    baseStats: cappedStats,
+    total_potential_cap: Math.min(Number(member.total_potential_cap || 220), Number(npcGuild.c_npc_cap || 180)),
+    traits: [...(member.traits || [])],
+    skills: [...(member.skills || [])],
+    inherited_skill_id: member.inherited_skill_id || null,
+    joined_day: guildState.day,
+    former_player_id: member.id,
+    former_player_poach_day: guildState.day,
+  };
+  npcGuild.poached_roster_ids.push({ id: member.id, name: member.name, day: guildState.day });
+  return { replacedName: replaced?.name || '舊隊員', slotIdx: lowestIdx };
+}
+
+export function tickNpcPoachingDay(guildState, npcGuilds = [], rng = Math.random, cfg = null) {
+  const pCfg = cfg?.economy?.poaching || {};
+  const maxCharges = Number(pCfg.npc_max_charges ?? 2);
+  const rechargeDays = Number(pCfg.npc_recharge_days ?? 15);
+  const globalThrottle = Number(pCfg.global_throttle_days ?? 5);
+  const protectDays = Number(pCfg.new_member_protect_days ?? 30);
+  const capMargin = Number(pCfg.power_above_cap_margin ?? 15);
+  const minDelta = Number(pCfg.min_upgrade_delta ?? 12);
+  const wearSkip = Number(pCfg.wear_skip_threshold ?? 800);
+  const wearDisc = Number(pCfg.wear_discount_threshold ?? 700);
+  const wearDiscMult = Number(pCfg.wear_discount_mult ?? 0.4);
+  const prDetectMin = Number(pCfg.pr_detect_min_score ?? 40);
+
+  ensureNpcGuildRosters(npcGuilds, guildState.day, cfg);
+  const p0Events = [];
+  const p1Events = [];
+
+  // 1) Recharge NPC poach charges, tick defeat rest/morale cooldowns & 5-day civilian replacements
+  for (const g of npcGuilds) {
+    if (g.rest_cooldown_days > 0) g.rest_cooldown_days = Math.max(0, g.rest_cooldown_days - 1);
+    if (g.morale_low_days > 0) g.morale_low_days = Math.max(0, g.morale_low_days - 1);
+    if (g.poach_charges < maxCharges) {
+      g.poach_recharge_days = Math.max(0, Number(g.poach_recharge_days || rechargeDays) - 1);
+      if (g.poach_recharge_days <= 0) {
+        g.poach_charges = Math.min(maxCharges, g.poach_charges + 1);
+        g.poach_recharge_days = rechargeDays;
+      }
+    }
+    if (Array.isArray(g.pending_replacements) && g.pending_replacements.length > 0) {
+      const stillPending = [];
+      for (const rep of g.pending_replacements) {
+        rep.days_left -= 1;
+        if (rep.days_left <= 0 && g.roster.length < 5) {
+          g.roster.push(buildNpcMember(g, rep.slotIdx ?? g.roster.length, g.c_npc_cap, guildState.day));
+        } else if (rep.days_left > 0) {
+          stillPending.push(rep);
+        }
+      }
+      g.pending_replacements = stillPending;
+    }
+  }
+
+  // 2) Tick active Path-B secret defection countdowns
+  const healthyCombatCount = () => (guildState.roster || []).filter((m) => !m.founder_staff && !m.injured).length;
+  for (const m of [...(guildState.roster || [])]) {
+    if (!m.poach_pending) continue;
+    if (Number(m.contract_lock_days || 0) > 0) {
+      m.poach_pending = null;
+      continue;
+    }
+    m.poach_pending.days_left = Math.max(0, Number(m.poach_pending.days_left || 1) - 1);
+    if (m.poach_pending.days_left <= 0) {
+      // Softlock guard: never defect if healthy playable roster <= 5
+      if (healthyCombatCount() <= 5) {
+        m.poach_pending.days_left = 1;
+        continue;
+      }
+      const targetGuild = npcGuilds.find((g) => g.id === m.poach_pending.guild_id) || npcGuilds[0];
+      if (targetGuild) {
+        transferPlayerMemberToNpcGuild(guildState, m, targetGuild, cfg);
+        p0Events.push({
+          code: 'MEMBER_DEFECTED_TO_NPC',
+          memberId: m.id,
+          guildId: targetGuild.id,
+          text: `💔【私下倒戈】長期受冷落的 ${m.name} 已正式投奔【${targetGuild.name}】（身上裝備已全數留庫）！`,
+        });
+      }
+    }
+  }
+
+  // 3) Global 5-day throttle before launching a new NPC poaching attempt
+  const lastDay = Number(guildState.last_npc_poach_day ?? -99);
+  if (guildState.day - lastDay < globalThrottle) {
+    return { attempted: false, p0Events, p1Events };
+  }
+
+  const prOfficers = (guildState.roster || []).filter((m) => m.role === 'pr' && !m.injured && !m.deployed_today);
+  const effPrScore = prOfficers.reduce((best, m) => Math.max(best, getPrReconTier(m, false, cfg).eff_pr_score), 0);
+
+  const readyGuilds = npcGuilds.filter((g) => Number(g.poach_charges || 0) >= 1);
+  if (readyGuilds.length === 0) return { attempted: false, p0Events, p1Events };
+
+  // Prioritize hostile guilds targeting neglected members (Proposal 3 #5 revenge link)
+  readyGuilds.sort((a, b) => Number(a.diplomacy || 0) - Number(b.diplomacy || 0));
+
+  for (const g of readyGuilds) {
+    const cCap = Number(g.c_npc_cap || 165);
+    const lowestNpcSum = Math.min(...(g.roster || []).map((r) => getNakedStatSum(r)));
+    const isHostile = Number(g.diplomacy || 0) <= -30;
+
+    const candidates = (guildState.roster || []).filter((m) => {
+      if (m.founder_staff || m.deployed_today || m.poach_pending) return false;
+      if (Number(m.contract_lock_days || 0) > 0) return false;
+      if (guildState.day - Number(m.joined_day || 1) < protectDays) return false;
+      if (Number(m.career_wear || 0) >= wearSkip) return false;
+      if ((guildState.pending_poach_offers || []).some((o) => o.memberId === m.id)) return false;
+      const sCur = calcCurrentPowerSum(m);
+      if (sCur > cCap + capMargin) return false;
+      if (sCur - lowestNpcSum < minDelta) return false;
+      return true;
+    });
+
+    if (candidates.length === 0) continue;
+
+    // Hostile guilds strictly prefer dissatisfied / neglected targets first
+    candidates.sort((a, b) => {
+      const aNeg = (Number(a.expect_meter ?? 50) <= 25 || Number(a.idle_neglect_days || 0) >= 20) ? 1 : 0;
+      const bNeg = (Number(b.expect_meter ?? 50) <= 25 || Number(b.idle_neglect_days || 0) >= 20) ? 1 : 0;
+      if (isHostile && aNeg !== bNeg) return bNeg - aNeg;
+      return calcCurrentPowerSum(b) - calcCurrentPowerSum(a);
+    });
+
+    for (const m of candidates) {
+      // High career_wear (700..799) -> 0.4x willingness
+      if (Number(m.career_wear || 0) >= wearDisc && rng() > wearDiscMult) continue;
+      // High expectation satisfaction (>= 75) -> +15% resistance
+      if (Number(m.expect_meter ?? 50) >= 75 && rng() < 0.15) continue;
+
+      const cappedMonthly = calcNaturalMonthlySalary(
+        { ...m, total_potential_cap: Math.min(Number(m.total_potential_cap || 220), cCap) },
+        cfg
+      );
+      const offerMonthly = Math.round(cappedMonthly * (1.15 + rng() * 0.10));
+      const curActual = calcActualMonthlySalary(m, cfg);
+      if (curActual >= offerMonthly) continue;
+
+      const bond = getMemberMaxBondInfo(guildState, m.id);
+      const isBonded = bond.maxFriend >= 45 || bond.maxHwm >= 55 || bond.maxRomance >= 25;
+      const isMarginal = bond.maxFriend < 30 && (
+        Number(m.strain || 0) >= 60 ||
+        Number(m.idle_neglect_days || 0) >= 20 ||
+        Number(m.expect_meter ?? 50) <= 25
+      );
+
+      if (isBonded) {
+        g.poach_charges = Math.max(0, g.poach_charges - 1);
+        guildState.last_npc_poach_day = guildState.day;
+        if (!Array.isArray(guildState.pending_poach_offers)) guildState.pending_poach_offers = [];
+        const wearMult = Number(m.career_wear || 0) >= wearDisc ? wearDiscMult : 1.0;
+        const offer = {
+          id: `poach_${guildState.day}_${m.id}`,
+          day: guildState.day,
+          memberId: m.id,
+          memberName: m.name,
+          guildId: g.id,
+          guildName: g.name,
+          offer_monthly: offerMonthly,
+          compensation_mat: Math.round(offerMonthly * wearMult),
+          allow_compensation: Number(g.diplomacy || 0) >= -10,
+        };
+        guildState.pending_poach_offers.push(offer);
+        p0Events.push({
+          code: 'NPC_POACH_OFFER',
+          offerId: offer.id,
+          memberId: m.id,
+          text: `🤝【他會挖角稟報】${m.name} 主動回報遭【${g.name}】開出月薪 ${offerMonthly} 能挖角，請裁示留任或放行！`,
+        });
+        return { attempted: true, path: 'A_bonded', offer, p0Events, p1Events };
+      }
+
+      if (isMarginal) {
+        g.poach_charges = Math.max(0, g.poach_charges - 1);
+        guildState.last_npc_poach_day = guildState.day;
+        const daysLeft = 3 + Math.floor(rng() * 3); // 3..5 days
+        const detected = effPrScore >= prDetectMin;
+        m.poach_pending = {
+          guild_id: g.id,
+          guild_name: g.name,
+          days_left: daysLeft,
+          offer_monthly: offerMonthly,
+          detected_by_pr: detected,
+        };
+        if (detected) {
+          p0Events.push({
+            code: 'PR_CAUGHT_SECRET_MEETING',
+            memberId: m.id,
+            guildId: g.id,
+            text: `🕵️【公關抓包密會】${m.name} 正與【${g.name}】私下密會（預計 ${daysLeft} 天後倒戈），請火速酒會／加薪／簽長約止血！`,
+          });
+        }
+        return { attempted: true, path: 'B_marginal', memberId: m.id, detected, p0Events, p1Events };
+      }
+    }
+  }
+
+  return { attempted: false, p0Events, p1Events };
+}
+
+export function resolvePoachOffer(guildState, offerId, action, npcGuilds = [], rng = Math.random, cfg = null) {
+  const offers = guildState?.pending_poach_offers || [];
+  const idx = offers.findIndex((o) => o.id === offerId);
+  if (idx === -1) return { ok: false, reason: 'offer_not_found' };
+  const offer = offers[idx];
+  const m = (guildState.roster || []).find((x) => x.id === offer.memberId);
+  const npc = (npcGuilds || []).find((g) => g.id === offer.guildId);
+  if (!m) {
+    offers.splice(idx, 1);
+    return { ok: false, reason: 'member_not_found' };
+  }
+
+  if (action === 'match_wage') {
+    m.contract_bonus_monthly = Math.max(Number(m.contract_bonus_monthly || 0), Number(offer.offer_monthly || 0));
+    m.strain = clamp(Number(m.strain || 0) - 15, 0, 100);
+    offers.splice(idx, 1);
+    guildState.chronicle_history.push({
+      day: guildState.day,
+      entries: [{ priority: 'P1', type: 'poach_match_wage', text: `💰【調薪留任】承諾 ${m.name} 月薪保底 ${m.contract_bonus_monthly} 能，成功擊退【${offer.guildName}】挖角（strain -15）。` }],
+    });
+    return { ok: true, action, retained: true, newBonusMonthly: m.contract_bonus_monthly };
+  }
+
+  if (action === 'appeal_bond') {
+    const bond = getMemberMaxBondInfo(guildState, m.id);
+    const prOfficer = (guildState.roster || []).find((x) => x.role === 'pr' && !x.injured);
+    const prCha = prOfficer ? getEffStat(prOfficer, 'CHA') : 0;
+    const guaranteed = bond.maxFriend >= 75 || bond.hasMutualRomance;
+    const prob = guaranteed ? 1.0 : clamp(0.30 + bond.maxFriend * 0.006 + prCha * 0.003, 0.25, 0.92);
+    offers.splice(idx, 1);
+    if (rng() < prob) {
+      m.strain = clamp(Number(m.strain || 0) - 5, 0, 100);
+      guildState.chronicle_history.push({
+        day: guildState.day,
+        entries: [{ priority: 'P1', type: 'poach_appeal_success', text: `❤️【重情挽留】憑藉深厚羈絆成功感化 ${m.name} 無償留隊！` }],
+      });
+      return { ok: true, action, retained: true, prob };
+    }
+    if (npc) transferPlayerMemberToNpcGuild(guildState, m, npc, cfg);
+    else guildState.roster = guildState.roster.filter((x) => x.id !== m.id);
+    guildState.chronicle_history.push({
+      day: guildState.day,
+      entries: [{ priority: 'P1', type: 'poach_appeal_failed', text: `💔【挽留未果】${m.name} 婉拒挽留，轉投【${offer.guildName}】（裝備全數歸庫）。` }],
+    });
+    return { ok: true, action, retained: false, prob };
+  }
+
+  if (action === 'release_comp') {
+    if (npc && Number(npc.diplomacy || 0) < -10) {
+      return { ok: false, reason: 'hostile_guild_no_compensation' };
+    }
+    const comp = Number(offer.compensation_mat || offer.offer_monthly || 0);
+    guildState.gate_materials = Number(guildState.gate_materials || 0) + comp;
+    if (npc) {
+      transferPlayerMemberToNpcGuild(guildState, m, npc, cfg);
+      applyNpcGuildDiplomacy(npc, 'custom', 5);
+    } else {
+      guildState.roster = guildState.roster.filter((x) => x.id !== m.id);
+    }
+    offers.splice(idx, 1);
+    guildState.chronicle_history.push({
+      day: guildState.day,
+      entries: [{ priority: 'P1', type: 'poach_release_comp', text: `🤝【好聚好散】放行 ${m.name} 轉投【${offer.guildName}】，收取培育補償金 +${comp} 能（外交 +5，裝備全數歸庫）。` }],
+    });
+    return { ok: true, action, retained: false, compensation: comp };
+  }
+
+  return { ok: false, reason: 'unknown_action' };
+}
+
+export function attemptPlayerPoachNpcMember(guildState, npcGuild, targetMemberId, mode = 'formal', rng = Math.random, cfg = null) {
+  const pCfg = cfg?.economy?.poaching || {};
+  ensureNpcGuildRosters([npcGuild], guildState.day, cfg);
+  const prOfficers = (guildState.roster || []).filter((m) => m.role === 'pr' && !m.injured && !m.deployed_today);
+  if (prOfficers.length === 0) return { ok: false, reason: 'pr_room_unmanned' };
+  const isFriendly = Number(npcGuild.diplomacy || 0) >= 40;
+  const recon = prOfficers
+    .map((m) => getPrReconTier(m, isFriendly, cfg))
+    .sort((a, b) => b.eff_pr_score - a.eff_pr_score)[0];
+  const minScore = Number(pCfg.pr_tier4_min_score ?? 130);
+  if (recon.eff_pr_score < minScore && !isFriendly) {
+    return { ok: false, reason: 'pr_recon_below_tier4', effPrScore: recon.eff_pr_score, required: minScore };
+  }
+
+  const dorm = getDormBedInfo(guildState, cfg);
+  if (dorm.freeBeds <= 0) return { ok: false, reason: 'dorm_full' };
+
+  if (!guildState.npc_poach_cooldowns) guildState.npc_poach_cooldowns = {};
+  const cdReadyDay = Number(guildState.npc_poach_cooldowns[npcGuild.id] || 0);
+  if (guildState.day < cdReadyDay) {
+    return { ok: false, reason: 'npc_guild_cooldown', daysLeft: cdReadyDay - guildState.day };
+  }
+
+  const tIdx = (npcGuild.roster || []).findIndex((r) => r.id === targetMemberId);
+  if (tIdx === -1) return { ok: false, reason: 'target_not_found' };
+  const target = npcGuild.roster[tIdx];
+
+  const formerCd = Number(pCfg.former_member_repoach_cooldown_days ?? 60);
+  if (target.former_player_poach_day && (guildState.day - target.former_player_poach_day) < formerCd) {
+    return { ok: false, reason: 'former_member_cooldown', daysLeft: formerCd - (guildState.day - target.former_player_poach_day) };
+  }
+
+  if (mode === 'formal' && Number(npcGuild.diplomacy || 0) < 0) {
+    return { ok: false, reason: 'formal_requires_non_hostile' };
+  }
+
+  const targetMonthly = calcNaturalMonthlySalary(target, cfg);
+  const upfrontCost = mode === 'formal' ? Math.round(targetMonthly * 2.5) : Math.round(targetMonthly * 0.5);
+  const promisedMonthly = mode === 'formal' ? Math.round(targetMonthly * 1.25) : Math.round(targetMonthly * 1.35);
+  if (Number(guildState.gate_materials || 0) < upfrontCost) {
+    return { ok: false, reason: 'insufficient_materials', cost: upfrontCost };
+  }
+
+  // Pay upfront cost & set 15-day guild cooldown regardless of outcome
+  if (guildState.gate_crystals && typeof guildState.gate_crystals === 'object') {
+    deductLowestTierCrystals(guildState.gate_crystals, upfrontCost);
+  }
+  guildState.gate_materials -= upfrontCost;
+  const cdDays = Number(pCfg.player_poach_guild_cooldown_days ?? 15);
+  guildState.npc_poach_cooldowns[npcGuild.id] = guildState.day + cdDays;
+
+  const isFormer = Boolean(target.former_player_id);
+  const npcBandRank = { F1: 1, F2: 2, F3: 3, F4: 4 }[npcGuild.bandId || 'F1'] || 1;
+  const rankDiff = Math.max(0, Number(guildState.rank || 1) - npcBandRank);
+
+  let successProb = 0;
+  let leaked = false;
+  if (mode === 'formal') {
+    successProb = clamp(
+      0.35 + Math.min(0.25, recon.eff_pr_score / 600) + rankDiff * 0.10 + (isFormer ? 0.20 : 0) + (npcGuild.morale_low_days > 0 ? 0.15 : 0),
+      0.05,
+      0.95
+    );
+  } else {
+    successProb = clamp(
+      0.20 + Math.min(0.35, recon.eff_pr_score / 400) + (isFormer ? 0.25 : 0) + (npcGuild.morale_low_days > 0 ? 0.10 : 0),
+      0.05,
+      0.90
+    );
+    const leakProb = 1 - clamp(recon.eff_pr_score / 200, 0, 0.80);
+    if (rng() < leakProb) {
+      leaked = true;
+      applyNpcGuildDiplomacy(npcGuild, 'custom', -30);
+    }
+  }
+
+  const succeeded = rng() < successProb;
+  if (succeeded) {
+    npcGuild.roster.splice(tIdx, 1);
+    npcGuild.pending_replacements.push({ slotIdx: tIdx, days_left: 5 });
+    const recruited = normalizeMember({
+      ...target,
+      joined_day: guildState.day,
+      contract_bonus_monthly: promisedMonthly,
+      locked_monthly_wage: targetMonthly,
+      strain: 10,
+      expect_meter: 60,
+    });
+    guildState.roster.push(recruited);
+    if (mode === 'formal') applyNpcGuildDiplomacy(npcGuild, 'custom', -5);
+    guildState.chronicle_history.push({
+      day: guildState.day,
+      entries: [{
+        priority: 'P1',
+        type: mode === 'formal' ? 'player_formal_poach_win' : 'player_covert_poach_win',
+        text: `🎯【${mode === 'formal' ? '重金禮聘成功' : '暗中策反成功'}】成功挖角【${npcGuild.name}】主力 ${recruited.name} 入會（耗費 ${upfrontCost} 能｜承諾月薪 ${promisedMonthly} 能${leaked ? '｜風聲走漏外交 -30' : ''}）！`,
+      }],
+    });
+    return { ok: true, succeeded: true, mode, cost: upfrontCost, promisedMonthly, leaked, member: recruited, successProb };
+  }
+
+  guildState.chronicle_history.push({
+    day: guildState.day,
+    entries: [{
+      priority: 'P1',
+      type: mode === 'formal' ? 'player_formal_poach_fail' : 'player_covert_poach_fail',
+      text: `💨【${mode === 'formal' ? '禮聘未果' : '策反失敗'}】對【${npcGuild.name}】${target.name} 的挖角行動失敗（耗費 ${upfrontCost} 能${leaked ? '｜風聲走漏外交 -30' : ''}）。`,
+    }],
+  });
+  return { ok: true, succeeded: false, mode, cost: upfrontCost, leaked, successProb };
+}

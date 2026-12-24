@@ -80,8 +80,8 @@ function makeRng(seed = 42) {
 
 // 2. Formula 1: Salary, Monster Threat Reward, Evac/Wipe, Severance, 7-Day Debt GAME OVER
 {
-  const m200 = { total_potential_cap: 200, traits: [] };
-  const m300 = { total_potential_cap: 300, traits: [{ color: 'gold' }] };
+  const m200 = { total_potential_cap: 200, baseStats: { STR: 34, AGI: 34, CON: 33, PER: 33, MAG: 33, CHA: 33 }, traits: [] };
+  const m300 = { total_potential_cap: 300, baseStats: { STR: 50, AGI: 50, CON: 50, PER: 50, MAG: 50, CHA: 50 }, traits: [{ color: 'gold' }] };
   assert.equal(calcWeeklySalary(m200, cfg), 3);
   assert.equal(calcWeeklySalary(m300, cfg), Math.round(Math.round(3 * Math.pow(1.0265, 100)) * 1.25));
 

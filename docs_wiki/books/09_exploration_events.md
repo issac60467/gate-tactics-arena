@@ -117,14 +117,14 @@
 ### 【林間雙色古泉】（`evt_z1_twin_spring`）
 - **基本參數**：事件池 `zone_1` ｜ 權重 `10` ｜ 無單輪次數上限 ｜ 資料檔 `web/data/events/zone1/evt_z1_twin_spring.json`
 - **事件劇情原文**：
-  > 林蔭深處湧出一池奇異泉水：外圈清澈見底、散發微弱淨化氣息；內圈深處卻泛著濃稠的紫黑光澤，魔力充沛得令人不安。
+  > 林蔭深處湧出一池奇異泉水：外圈清澈見底、散發微弱淨化氣息；內圈深處卻泛著濃稠的紫黑光澤，異界結晶氣息濃郁得令人不安。
 - **選項與結果明細**：
   1. **【掬飲外圈清泉】**（`clear_water`）
-     - 選項說明：全隊回復 10% 生命與魔力，並滌去身上殘留的旅途不適。
-     - 確定性效果：`heal_party`：hp_pct=0.1、mp_pct=0.1 ； `clear_pve_event_debuffs`
+     - 選項說明：全隊回復 10% 生命與 25% 遠征精力，並滌去身上殘留的旅途不適。
+     - 確定性效果：`heal_party`：hp_pct=0.1、stamina_pct=0.25 ； `clear_pve_event_debuffs`
   2. **【汲取深處紫水】**（`purple_water`）
-     - 選項說明：全隊大幅回復 50% 生命與魔力，但濃郁的紫霧恐怕會留下後遺症。
-     - 確定性效果：`heal_party`：hp_pct=0.5、mp_pct=0.5 ； `add_pve_event_debuff`：status="poison"、stacks=2、battles=2
+     - 選項說明：全隊大幅回復 50% 生命與 30% 遠征精力，但濃郁的紫霧恐怕會留下後遺症。
+     - 確定性效果：`heal_party`：hp_pct=0.5、stamina_pct=0.3 ； `add_pve_event_debuff`：status="poison"、stacks=2、battles=2
 
 ### 【纏根的古樹空洞】（`evt_z1_hollow_tree`）
 - **基本參數**：事件池 `zone_1` ｜ 權重 `10` ｜ 無單輪次數上限 ｜ 資料檔 `web/data/events/zone1/evt_z1_hollow_tree.json`
@@ -161,7 +161,6 @@
   2. **【只撿外圍散落碎晶】**（`scavenge_edge`）
      - 選項說明：只撿走外圍散落的碎晶，安全離開。
      - 確定性效果：`gain_materials`：tier="small"
-
 ## 第 1 層《密林外圍》專屬事件（zone_1_f1｜2 個）
 
 ### 【草叢裡的整齊切口】（`evt_z1f1_scissor_tracks`）

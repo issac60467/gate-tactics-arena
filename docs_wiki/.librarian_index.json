@@ -1144,27 +1144,27 @@
       "kind": "md_section",
       "file": "docs_wiki/books/01_world_and_expedition.md",
       "start_line": 3,
-      "end_line": 162,
+      "end_line": 178,
       "heading": "5v5 爬塔、公會模擬與跨城交流總設計規格",
-      "title": "5v5 爬塔、公會模擬與跨城交流總設計規格 (L3-L162)"
+      "title": "5v5 爬塔、公會模擬與跨城交流總設計規格 (L3-L178)"
     },
     "wiki:01:sec_02": {
       "id": "wiki:01:sec_02",
       "kind": "md_section",
       "file": "docs_wiki/books/01_world_and_expedition.md",
-      "start_line": 163,
-      "end_line": 251,
+      "start_line": 179,
+      "end_line": 267,
       "heading": "地形格與 15×13 地圖池規格",
-      "title": "地形格與 15×13 地圖池規格 (L163-L251)"
+      "title": "地形格與 15×13 地圖池規格 (L179-L267)"
     },
     "wiki:01:sec_03": {
       "id": "wiki:01:sec_03",
       "kind": "md_section",
       "file": "docs_wiki/books/01_world_and_expedition.md",
-      "start_line": 252,
-      "end_line": 318,
+      "start_line": 268,
+      "end_line": 334,
       "heading": "線上即時天下第一武鬥大會 [待定擴充]",
-      "title": "線上即時天下第一武鬥大會 [待定擴充] (L252-L318)"
+      "title": "線上即時天下第一武鬥大會 [待定擴充] (L268-L334)"
     },
     "wiki:02:sec_00": {
       "id": "wiki:02:sec_00",
@@ -1621,36 +1621,36 @@
       "kind": "md_section",
       "file": "docs_wiki/books/09_exploration_events.md",
       "start_line": 115,
-      "end_line": 164,
+      "end_line": 163,
       "heading": "第 1 區《幽暗森林》共通事件池（zone_1｜4 個）",
-      "title": "第 1 區《幽暗森林》共通事件池（zone_1｜4 個） (L115-L164)"
+      "title": "第 1 區《幽暗森林》共通事件池（zone_1｜4 個） (L115-L163)"
     },
     "wiki:09:sec_04": {
       "id": "wiki:09:sec_04",
       "kind": "md_section",
       "file": "docs_wiki/books/09_exploration_events.md",
-      "start_line": 165,
-      "end_line": 197,
+      "start_line": 164,
+      "end_line": 196,
       "heading": "第 1 層《密林外圍》專屬事件（zone_1_f1｜2 個）",
-      "title": "第 1 層《密林外圍》專屬事件（zone_1_f1｜2 個） (L165-L197)"
+      "title": "第 1 層《密林外圍》專屬事件（zone_1_f1｜2 個） (L164-L196)"
     },
     "wiki:09:sec_05": {
       "id": "wiki:09:sec_05",
       "kind": "md_section",
       "file": "docs_wiki/books/09_exploration_events.md",
-      "start_line": 198,
-      "end_line": 239,
+      "start_line": 197,
+      "end_line": 238,
       "heading": "第 2 層《密林入侵帶》專屬事件（zone_1_f2｜3 個）",
-      "title": "第 2 層《密林入侵帶》專屬事件（zone_1_f2｜3 個） (L198-L239)"
+      "title": "第 2 層《密林入侵帶》專屬事件（zone_1_f2｜3 個） (L197-L238)"
     },
     "wiki:09:sec_06": {
       "id": "wiki:09:sec_06",
       "kind": "md_section",
       "file": "docs_wiki/books/09_exploration_events.md",
-      "start_line": 240,
-      "end_line": 243,
+      "start_line": 239,
+      "end_line": 242,
       "heading": "第 3～4 層專屬事件預留（zone_1_f3 / zone_1_f4）",
-      "title": "第 3～4 層專屬事件預留（zone_1_f3 / zone_1_f4） (L240-L243)"
+      "title": "第 3～4 層專屬事件預留（zone_1_f3 / zone_1_f4） (L239-L242)"
     },
     "wiki:10:sec_00": {
       "id": "wiki:10:sec_00",

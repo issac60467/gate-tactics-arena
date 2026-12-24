@@ -356,6 +356,44 @@ export function calcUnitCarryCap(member, config) {
   return config.encumbrance.base_cap + con + Math.max(str, mag);
 }
 
+export const EXPEDITION_CARRY_CAPS = { potions: 15, tents: 2, beacons: 1 };
+
+/**
+ * Transparent pre-dispatch pack headroom preview:
+ * Reserve 2 members absorb supplies first up to their 70% light-load line;
+ * reports remaining headroom for crystals & warns if supplies spill over onto the 5 starters.
+ */
+export function calcExpeditionPackPreview(squad, config) {
+  const encCfg = config.encumbrance;
+  const members = squad?.members || [];
+  const reserves = members.filter((m) => m.role === 'reserve');
+  const reserveTotalCap = reserves.reduce((s, m) => s + calcUnitCarryCap(m, config), 0);
+  const reserveLightCap = Number((reserveTotalCap * 0.70).toFixed(2));
+  const inv = squad?.inventory || {};
+  const potions = Math.min(EXPEDITION_CARRY_CAPS.potions, Math.max(0, Number(inv.potions || 0)));
+  const tents = Math.min(EXPEDITION_CARRY_CAPS.tents, Math.max(0, Number(inv.tents || 0)));
+  const beacons = Math.min(EXPEDITION_CARRY_CAPS.beacons, Math.max(0, Number(inv.beacons || 0)));
+  const supplyWeight = Number(
+    (potions * encCfg.potion_weight + tents * encCfg.tent_weight + beacons * encCfg.beacon_weight).toFixed(2)
+  );
+  const remainingForCrystals = Number(Math.max(0, reserveLightCap - supplyWeight).toFixed(2));
+  const spillToStarters = supplyWeight > reserveLightCap;
+  const spillWeight = Number(Math.max(0, supplyWeight - reserveLightCap).toFixed(2));
+  const t1Weight = Number(config?.crystals?.T1?.weight ?? 1.5);
+  const estT1Crystals = Math.floor(remainingForCrystals / t1Weight);
+  return {
+    potions,
+    tents,
+    beacons,
+    supplyWeight,
+    reserveLightCap,
+    remainingForCrystals,
+    estT1Crystals,
+    spillToStarters,
+    spillWeight,
+  };
+}
+
 export function calcSquadEncumbrance(squad, config) {
   const encCfg = config.encumbrance;
   const totalCap = squad.members.reduce((sum, m) => sum + calcUnitCarryCap(m, config), 0);
@@ -736,10 +774,22 @@ export function generateOverworldState(seed, config, playerSquads = []) {
     let frenziedInBand = 0;
     const maxFrenzied = Number(band.frenzied_count ?? 1);
     for (let i = 0; i < band.monster_count; i++) {
-      const mt = pickWalkableInBand(band.id, (t) => t.d >= 2);
-      if (!mt) continue;
       const behavior = behaviors[i % behaviors.length];
-      const isFrenzied = mt.d >= Math.max(4, band.d_min + 3) && frenziedInBand < maxFrenzied && (i >= band.monster_count - maxFrenzied || rng() < 0.30);
+      const wantFrenzied = frenziedInBand < maxFrenzied && (i >= band.monster_count - maxFrenzied || rng() < 0.30);
+      // F1 Frenzied packs strictly locked to deep band d:7..12 & off mandatory trail (always dodgeable)
+      let mt = null;
+      if (wantFrenzied && band.id === 'F1') {
+        mt = pickWalkableInBand(band.id, (t) => t.d >= 7 && t.d <= 12 && !t.isTrail);
+      }
+      if (!mt) {
+        mt = pickWalkableInBand(band.id, (t) => t.d >= 2);
+      }
+      if (!mt) continue;
+      const isFrenzied = wantFrenzied && (
+        band.id === 'F1'
+          ? (mt.d >= 7 && mt.d <= 12 && !mt.isTrail)
+          : mt.d >= Math.max(4, band.d_min + 3)
+      );
       if (isFrenzied) frenziedInBand += 1;
       const basePow = Math.round(band.monster_power_base * (0.9 + rng() * 0.2));
       monsters.push({
@@ -763,6 +813,28 @@ export function generateOverworldState(seed, config, playerSquads = []) {
         crystalTier: band.crystal_tier,
         battlePartnerId: null,
       });
+    }
+  }
+
+  // 4.5 Place territorial guards adjacent to rich / motherlode crystal veins (mining risk balance)
+  const highValueNodes = allCoords.filter(
+    (t) => t.resourceNode && (t.resourceNode.richnessId === 'rich' || t.resourceNode.richnessId === 'motherlode')
+  );
+  const assignedGuards = new Set();
+  for (const nt of highValueNodes) {
+    const alreadyGuarded = monsters.some((m) => m.behavior === 'territorial' && hexDistance(m, nt) <= 1);
+    if (alreadyGuarded) continue;
+    const guard = monsters.find((m) => m.bandId === nt.bandId && m.behavior === 'territorial' && !assignedGuards.has(m.id));
+    if (guard) {
+      const adj = HEX_DIRS.map((d) => tiles.get(hexKey(nt.q + d.q, nt.r + d.r))).find((t) => t && !t.blocked && t.landmark !== 'public_rest');
+      if (adj) {
+        guard.q = adj.q;
+        guard.r = adj.r;
+        guard.s = adj.s;
+        guard.state = 'staying';
+        guard.guardingNodeKey = hexKey(nt.q, nt.r);
+        assignedGuards.add(guard.id);
+      }
     }
   }
 
@@ -793,6 +865,7 @@ export function generateOverworldState(seed, config, playerSquads = []) {
       battleRemainingHours: 0,
       tradedThisRun: false,
       encounterCooldownHours: 0,
+      restCooldownHours: 0,
     };
   });
 
@@ -1059,10 +1132,19 @@ export function returnFromUnlockedRestPoint(world, squad) {
   if (!tile || tile.landmark !== 'public_rest' || !world.unlockedRestPoints.includes(rk)) {
     return { ok: false, reason: 'not_on_unlocked_rest_point' };
   }
+  if (world.pendingDecision?.squadId === squad.id) {
+    world.pendingDecision = null;
+    world.pausedReason = null;
+  }
   squad.q = 0;
   squad.r = 0;
   squad.s = 0;
   squad.path = [];
+  squad.targetCoord = null;
+  squad.autoExplore = false;
+  squad.autoReturning = false;
+  squad.actionRemainingHours = 0;
+  squad.actionLabel = '已從休息處免費返城';
   squad.state = 'returned';
   squad.miniMap = null;
   squad.postBattleWatchers = [];
@@ -1362,6 +1444,13 @@ export function finishSquadBattle(world, squad, battleResult, config) {
     squad.inventory.crystals[tier] = (squad.inventory.crystals[tier] || 0) + qty;
   }
 
+  if (battleResult.victory && battleResult.defeatedNpcGuildId) {
+    const npc = (world.npcGuilds || []).find((g) => g.id === battleResult.defeatedNpcGuildId);
+    if (npc) {
+      markNpcGuildDefeatedInOverworld(world, squad, npc, Boolean(battleResult.robbedNpcGuild), world._rngState || Math.random);
+    }
+  }
+
   // Check post-battle watchers ("黃雀在後")
   if (squad.postBattleWatchers.length > 0 && squad.state !== 'returned') {
     const watcher = squad.postBattleWatchers.shift();
@@ -1573,7 +1662,8 @@ export function applyOverworldEventOption(world, squad, eventObj, optionId, conf
       }
       case 'heal_party': {
         const hpPct = Number(eff.hp_pct || 0);
-        const stamPct = Number(eff.stamina_pct || 0);
+        // Legacy mp_pct unified into expedition stamina_pct (25%–30% recovery)
+        const stamPct = Number(eff.stamina_pct ?? (eff.mp_pct ? clamp(eff.mp_pct, 0.25, 0.30) : 0));
         for (const m of squad.members) {
           if (hpPct) m.hpPct = clamp(Math.round((m.hpPct ?? 100) + hpPct * 100), 1, 100);
           if (stamPct) m.stamina = clamp((m.stamina ?? m.staminaMax) + Math.round(m.staminaMax * stamPct), 0, m.staminaMax);
@@ -1583,12 +1673,17 @@ export function applyOverworldEventOption(world, squad, eventObj, optionId, conf
       }
       case 'damage_party_current_hp': {
         const hpLoss = Number(eff.pct || 0);
-        const stamLoss = Number(eff.stamina_cost_pct || 0);
+        // Legacy mp_cost_pct unified into expedition stamina_cost_pct (15%–20%), floored at 10% stamina
+        const stamLoss = Number(eff.stamina_cost_pct ?? (eff.mp_cost_pct ? clamp(eff.mp_cost_pct, 0.15, 0.20) : 0));
         for (const m of squad.members) {
           if (hpLoss) m.hpPct = clamp(Math.round((m.hpPct ?? 100) * (1 - hpLoss)), 10, 100);
-          if (stamLoss) m.stamina = clamp((m.stamina ?? m.staminaMax) - Math.round(m.staminaMax * stamLoss), 0, m.staminaMax);
+          if (stamLoss) {
+            const minFloor = Math.ceil((m.staminaMax || 100) * 0.10);
+            const nextStam = (m.stamina ?? m.staminaMax) - Math.round((m.staminaMax || 100) * stamLoss);
+            m.stamina = Math.max(minFloor, nextStam);
+          }
         }
-        summaries.push(`消耗少許生命與精力`);
+        summaries.push(`消耗少許生命與精力（精力保底 ≥10%）`);
         break;
       }
       case 'party_strain_delta': {
@@ -1963,8 +2058,18 @@ export function stepOverworldHours(world, deltaHours, config) {
     }
   }
 
-  // 2. Living NPC Guilds tick (moving / staying / in_battle) — runs even outside player vision
+  // 2. Living NPC Guilds tick (moving / staying / in_battle / resting_town) — runs even outside player vision
   for (const npc of world.npcGuilds) {
+    if (Number(npc.restCooldownHours || 0) > 0) {
+      npc.restCooldownHours = Math.max(0, npc.restCooldownHours - deltaHours);
+      if (npc.restCooldownHours <= 0) {
+        npc.state = 'moving';
+        npc.hpPct = 100;
+        npc.carriedCrystals = 4 + Math.floor(rng() * 5);
+        world.logs.unshift(`[敵會復出] ${npc.name} 結束城內休整，重新派遣隊伍進入裂隙！`);
+      }
+      continue;
+    }
     if (npc.encounterCooldownHours > 0) {
       npc.encounterCooldownHours = Math.max(0, npc.encounterCooldownHours - deltaHours);
     }
@@ -2578,4 +2683,33 @@ export function stepOverworldHours(world, deltaHours, config) {
   }
 
   return world;
+}
+
+/**
+ * Anti-farming cooldown & diplomacy revenge link when an NPC guild is defeated/robbed in the overworld:
+ * - Forces 10–15 days town recovery (`restCooldownHours = 240..360`)
+ * - If robbed, steals 30%–50% of carried crystals and drops diplomacy by -30 (feeds Case 5 hostile poaching)
+ */
+export function markNpcGuildDefeatedInOverworld(world, squad, npcGuild, robbed = false, rng = Math.random) {
+  if (!npcGuild) return null;
+  const restDays = 10 + Math.floor(rng() * 6); // 10..15 days
+  npcGuild.restCooldownHours = restDays * 24;
+  npcGuild.state = 'resting_town';
+  npcGuild.hpPct = 100;
+  npcGuild.battlePartnerId = null;
+
+  let looted = 0;
+  if (robbed) {
+    const ratio = 0.30 + rng() * 0.20; // 30%..50%
+    looted = Math.max(0, Math.round(Number(npcGuild.carriedCrystals || 0) * ratio));
+    npcGuild.carriedCrystals = Math.max(0, Number(npcGuild.carriedCrystals || 0) - looted);
+    npcGuild.relation = clamp(Number(npcGuild.relation || 0) - 30, -100, 100);
+    if (squad?.inventory?.crystals) {
+      squad.inventory.crystals.T1 = (squad.inventory.crystals.T1 || 0) + looted;
+    }
+    world?.logs?.unshift(`[劫掠結仇] 擊潰殘血的【${npcGuild.name}】並奪得 ${looted} 顆結晶（好感 -30，對方回城休整 ${restDays} 天，日後將伺機策反我方不滿邊緣人）！`);
+  } else {
+    world?.logs?.unshift(`[敵會敗退] 【${npcGuild.name}】敗退回城休整 ${restDays} 天。`);
+  }
+  return { restDays, looted, relation: npcGuild.relation };
 }
