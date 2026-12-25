@@ -1,0 +1,33 @@
+====================================================================
+版本：v0.9.62
+日期：2026-12-25
+對照規格：docs_wiki/books/01_world_and_expedition.md（PvE 跨戰【久戰疲勞】與三軌消退）
+====================================================================
+
+【本次更新主題：新增 PvE 跨戰【久戰疲勞（Battle Fatigue）】反拖回合機制與三軌消退】
+
+一、變更明細
+1. 大地圖設定與引擎規則（`web/data/overworld_config.json`、`web/js/overworld_engine.js`）：
+   - 新增 `stamina_and_wear.battle_fatigue` 規格：PvE 戰場第 1～6 輪內結束 `+0` 層；第 7 輪起每多拖 2 輪，上場 5 主力累計 `+1` 層【久戰疲勞】（單場上限 `+6` 層、個人上限 `10` 層；後備 2 人不疊層，強化 5+2 輪換價值）。
+   - 每 `1` 層進戰場等效 `Wear +3` 負荷（純 L4 體系，0 干涉 L2 重傷）與治療倍率 `-5%`（滿 10 層 `-50%`）。
+   - 三軌消退：大地圖每經過 `1` 遊戲小時自然退 `-1` 層；單次帳篷紮營／公用休息處完成休整額外大幅 `-6` 層；精力／鎮痛藥水 `-3` 層（`clearBattleFatigueByPotion`）；返城回公會直接歸零。
+2. 戰棋治療遞減與前端顯示（`web/js/combat_engine.js`、`web/js/overworld_ui.js`、`web/js/app.js`）：
+   - `BattleSession.castHeal()` 乘算施法者與受術者之 `battleFatigueHealMult`（僅影響帶層數之 PvE 遠征單位，PvP 競技場一律 `1.0`）。
+   - 大地圖小隊成員列即時顯示 `久戰疲勞X層`，實戰結束自動回傳 `battleRounds` 至 `finishSquadBattle()`。
+3. 即時同步百科：`wiki:01:sec_01`。
+
+二、異動檔案
+- web/data/overworld_config.json
+- web/js/overworld_engine.js
+- web/js/combat_engine.js
+- web/js/overworld_ui.js
+- web/js/app.js
+- tests/test_v0962_battle_fatigue.mjs
+- docs_wiki/books/01_world_and_expedition.md
+- 實作確認書.txt
+- UPDATE/0.9.62.txt
+
+三、驗證結果
+- `node --check` 全異動 JS ＆ JSON 驗證：PASS
+- `node tests/test_v0962_battle_fatigue.mjs`（4/4）：PASS
+- `Zone_00`～`Zone_06` 全分區雜湊鎖定 `[VERIFIED]`：PASS

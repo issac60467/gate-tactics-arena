@@ -1,0 +1,30 @@
+====================================================================
+版本：v0.9.67
+日期：2026-12-25
+對照規格：docs_wiki/books/01_world_and_expedition.md、08_area1_dark_forest_bestiary.md、09_exploration_events.md
+====================================================================
+
+【本次更新主題：全遊戲大區規模正式定案改回「4 大區 × 4 層（共 16 層）」並與結晶 T1–T8 2:1 對齊】
+
+一、變更明細
+1. 樓層裸體素質硬上限（`FLOOR_NAKED_CAPS`）重切為 4 大區 × 4 層（共 16 層，起步 145 ➔ 終局 365）（`web/js/formulas.js`）：
+   - 第 1 區（T1–T2）：`165 / 180 / 195 / 210`
+   - 第 2 區（T3–T4）：`225 / 240 / 255 / 270`（跨過 250 第 2 核心天賦）
+   - 第 3 區（T5–T6）：`282 / 294 / 306 / 318`（跨過 300 滿額 30 配重）
+   - 第 4 區（T7–T8）：`330 / 342 / 354 / 365`（跨過 330 第 3 核心天賦，終局對齊 365）
+2. 同步更新規格百科（透過 `tools/librarian.py`）：
+   - `wiki:01:sec_01`、`wiki:08:sec_04`（F3 上限 195）、`wiki:08:sec_05`（F4 上限 210）、`wiki:09:sec_01`
+   - 移除 `備忘錄.txt` 中已拍板之【討論案 02】。
+
+二、異動檔案
+- web/js/formulas.js
+- docs_wiki/books/01_world_and_expedition.md
+- docs_wiki/books/08_area1_dark_forest_bestiary.md
+- docs_wiki/books/09_exploration_events.md
+- 備忘錄.txt
+- 實作確認書.txt
+- UPDATE/0.9.67.txt
+
+三、驗證結果
+- `node --check web/js/formulas.js` ＋ `getFloorNakedCap(1,1)=165 / (1,4)=210 / (4,4)=365` 斷言檢查：PASS
+- `Zone_00`～`Zone_06` 全 7 分區雜湊鎖定 `[VERIFIED]`：PASS

@@ -17,7 +17,7 @@
         "engine/schemas.py": "ef12e9bb3e393681",
         "engine/constants.py": "2828561d3f83385f"
       },
-      "verified_at": "2026-12-24T17:41:01"
+      "verified_at": "2026-12-25T10:31:54"
     },
     "Zone_01": {
       "name": "L1 空間數學層（Hex、彈道、視線、尋路）",
@@ -51,12 +51,12 @@
       ],
       "status": "VERIFIED",
       "hashes": {
-        "web/js/formulas.js": "ef6f67d36332f2ae",
-        "web/js/forge_engine.js": "ea3cd10df0261a8d",
+        "web/js/formulas.js": "1b7a302525c2f6e2",
+        "web/js/forge_engine.js": "b9f46ac3fb5149de",
         "web/js/player_legality.js": "685d76ab5c37d211",
-        "docs_wiki/books/03_gear_forging_and_affixes.md": "ae67b90a912ae396"
+        "docs_wiki/books/03_gear_forging_and_affixes.md": "9393c6db47dde942"
       },
-      "verified_at": "2026-12-23T22:54:18"
+      "verified_at": "2026-12-25T11:27:22"
     },
     "Zone_03": {
       "name": "L2/L3 技能天賦與 90 招資料層",
@@ -74,12 +74,12 @@
       "status": "VERIFIED",
       "hashes": {
         "web/js/skills_talents.js": "3481888ad547e3d2",
-        "web/data/skills/all_90_skills.json": "d1af5fa87d854e1f",
-        "docs_wiki/books/05_single_stat_skills.md": "b2b15ed485dc8526",
-        "docs_wiki/books/06_dual_stat_skills.md": "7938fbb123071a43",
+        "web/data/skills/all_90_skills.json": "cf0017d305911112",
+        "docs_wiki/books/05_single_stat_skills.md": "333323be70a54a52",
+        "docs_wiki/books/06_dual_stat_skills.md": "3de21f99f7d71d00",
         "docs_wiki/books/07_personalities_mods_and_keystones.md": "146c3f51cc05af1b"
       },
-      "verified_at": "2026-12-23T22:54:18"
+      "verified_at": "2026-12-25T11:27:22"
     },
     "Zone_04": {
       "name": "L2/L3 戰鬥引擎與 AI 戰術層",
@@ -98,13 +98,13 @@
       ],
       "status": "VERIFIED",
       "hashes": {
-        "web/js/combat_engine.js": "7947a94f5e660d03",
-        "web/js/combat_pools.js": "fc53a91fdeef4ed0",
+        "web/js/combat_engine.js": "b9946f2f360c6e18",
+        "web/js/combat_pools.js": "8d026fe9b72025c6",
         "web/js/combat_ai_eval.js": "bd9485a8132d20ee",
         "web/js/dispatch_engine.js": "52723e41afb6d675",
         "docs_wiki/books/04_tactical_ai_and_monster_rules.md": "f44effdf7f26244a"
       },
-      "verified_at": "2026-12-23T23:01:46"
+      "verified_at": "2026-12-25T11:27:22"
     },
     "Zone_05": {
       "name": "L3 魔物、探索事件與幽靈隊資料層",
@@ -122,13 +122,13 @@
       ],
       "status": "VERIFIED",
       "hashes": {
-        "web/data/monsters/area1_floor1.json": "2574211613cf6092",
+        "web/data/monsters/area1_floor1.json": "d97cfca37a975c81",
         "web/data/monsters/area1_floor2.json": "52299b9db20078ee",
         "web/data/ghosts/npc_ghost_squads.json": "fb076a1b9278cc99",
-        "docs_wiki/books/08_area1_dark_forest_bestiary.md": "392174cce0a2087a",
-        "docs_wiki/books/09_exploration_events.md": "1800e951f31f9252"
+        "docs_wiki/books/08_area1_dark_forest_bestiary.md": "9234d90df368a756",
+        "docs_wiki/books/09_exploration_events.md": "a5ab70a8dd04430b"
       },
-      "verified_at": "2026-12-24T17:41:02"
+      "verified_at": "2026-12-25T11:27:23"
     },
     "Zone_06": {
       "name": "L4 前端表現層、VFX 與主殼層",
@@ -157,7 +157,7 @@
       ],
       "status": "VERIFIED",
       "hashes": {
-        "web/js/app.js": "d2b821f979f1a289",
+        "web/js/app.js": "a03a77be50238b3e",
         "web/js/guild_sim_engine.js": "3c732cef39d87cea",
         "web/js/guild_hall_ui.js": "d357f3f27e8ba419",
         "web/js/hero_loadout_ui.js": "09b3f2b263303d8c",
@@ -166,14 +166,14 @@
         "web/js/crystal_wallet_ui.js": "817e27c1040a36d0",
         "web/js/codex_ui.js": "b9c73d3ae9bcaf10",
         "web/js/cloud_sync.js": "118452f02d51ae33",
-        "web/js/overworld_ui.js": "2fcb785668e3bd3e",
+        "web/js/overworld_ui.js": "e5e402fb92a71632",
         "web/js/pixel_renderer.js": "8b5088f070871ef4",
         "web/js/vfx_engine.js": "1af157fdbeaa10b7",
         "web/js/skill_vfx_map.js": "a94aef1fb2231e26",
         "web/js/paperdoll.js": "db97564a5175c69a",
         "web/index.html": "b57006ae5ce9e9ec"
       },
-      "verified_at": "2026-12-24T21:37:12"
+      "verified_at": "2026-12-25T11:27:23"
     }
   }
 }

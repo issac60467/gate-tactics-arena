@@ -1,0 +1,34 @@
+====================================================================
+版本：v0.9.64
+日期：2026-12-25
+對照規格：docs_wiki/books/01_world_and_expedition.md、05_single_stat_skills.md
+====================================================================
+
+【本次更新主題：單趟裂隙 48 小時世界座標時限 ＋ 《聖光治癒》調為 CD 1 ＋ 自由配點與嚴格門檻 RL 升級】
+
+一、變更明細
+1. 單趟裂隙 48 小時世界座標時限（`web/data/overworld_config.json`、`web/js/overworld_engine.js`、`web/js/overworld_ui.js`）：
+   - 世界觀設定：滯留裂隙超過 48 遊戲小時將失去世界座標無法正常返城。
+   - 滿 `40h`（剩餘 `8h`）發出座標衰退警戒並自動降回 `1x` 提醒返城；達 `48h` 觸發空間亂流強制彈回公會（本趟結晶與靈果全數遺失、全員 `strain +15`，裝備 100% 保留），杜絕無限走路白嫖消疲勞。
+   - 水晶球頂部時鐘即時顯示 `⏳座標剩餘 XX.Xh/48h`。
+2. 《聖光治癒》（`sk_406_1`）冷卻調整為 `CD 1`（`web/data/skills/all_90_skills.json`、`docs_wiki/books/05_single_stat_skills.md`）：
+   - 由 `1 AP / CD 0` 調整為 `1 AP / CD 1`（質變【生命綻放】`cdDelta` 改為 `0` 維持 `CD 1`），根除單招連按無限互奶並提升輔助輪換節奏。
+3. 升級 `tools/rl_real_playtester.mjs`：新增「固定總點數（150 點）自由配點基因 ＋ 自由選武基因 ＋ 嚴格 `reqStats`／武器／出戰配重合法性鎖定」，確保演化出的陣容 100% 為玩家合法可組建陣容。
+4. 即時同步百科：`wiki:01:sec_01`、`wiki:05:sec_07`、`sk_406_1`。
+
+二、異動檔案
+- web/data/overworld_config.json
+- web/js/overworld_engine.js
+- web/js/overworld_ui.js
+- web/data/skills/all_90_skills.json
+- tools/rl_real_playtester.mjs
+- tests/test_v0964_coord_and_heal_cd.mjs
+- docs_wiki/books/01_world_and_expedition.md
+- docs_wiki/books/05_single_stat_skills.md
+- 實作確認書.txt
+- UPDATE/0.9.64.txt
+
+三、驗證結果
+- `node --check` ＆ JSON 驗證：PASS
+- `node tests/test_v0964_coord_and_heal_cd.mjs`（2/2）：PASS
+- `Zone_00`～`Zone_06` 全 7 分區雜湊鎖定 `[VERIFIED]`：PASS

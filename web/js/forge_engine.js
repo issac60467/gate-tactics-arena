@@ -45,9 +45,10 @@ export function getEquipReqNakedSum(eq) {
 }
 
 export const SPECIAL_AFFIXES = [
-  // Weapon (2 strong + 2 weak — 100% aligned with docs/formulas/04)
+  // Weapon (3 strong + 2 weak — bow gains 強弓勁弩 in strong pool as of v0.9.66)
   { id: 'aff_tempo_breaker', name: '勢大力沉', slot: 'weapon', tier: 'strong', reqStat: 'STR', reqVal: 60, weapons: ['greatsword', 'polearm'], desc: '命中蓄力／詠唱中敵人時施加【氣機受挫】（跑條速度 -25%）。' },
   { id: 'aff_eagle_pierce', name: '鷹眼貫空', slot: 'weapon', tier: 'strong', reqStat: 'PER', reqVal: 60, weapons: ['bow'], desc: '直射投射物越過 +1 高台；高打低或距離 ≥ 6 時無視 20% 物防。' },
+  { id: 'aff_strong_bow', name: '強弓勁弩', slot: 'weapon', tier: 'strong', reqStat: 'PER', reqVal: 60, weapons: ['bow'], desc: '全距離物理攻擊無視目標固定物防（10 + 0.30 × 感知）。' },
   { id: 'aff_shadow_break', name: '破影一擊', slot: 'weapon', tier: 'weak', reqStat: 'AGI', reqVal: 45, weapons: ['dagger', 'bow', 'greatsword'], desc: '潛行或繞背首擊對目標天然架勢條額外附加 +1.0× 破勢倍率。' },
   { id: 'aff_toxic_crit', name: '毒蝕追擊', slot: 'weapon', tier: 'weak', reqStat: 'AGI', reqVal: 45, weapons: ['dagger', 'polearm', 'shield_sword', 'greatsword'], desc: '攻擊中毒目標時暴擊率 +25% 且不消耗毒層數。' },
   // Armor (2 strong + 2 weak)

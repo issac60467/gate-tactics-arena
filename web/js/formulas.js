@@ -864,19 +864,14 @@ export const SKILL_GAMBIT_PROFILES = {
     },
   },
   sk_405_3: {
-    conds: ['self_no_buff', 'self_ap_ge', 'enemy_imminent_action', 'enemy_charging', 'enemy_hp_lt_50', 'sk_405_3_covers_caster_or_ally', 'sk_405_3_ally_casting_or_burst'],
-    starConds: ['self_no_buff', 'self_ap_ge', 'sk_405_3_covers_caster_or_ally'],
-    tgts: ['self', 'highest_atk_ally', 'casting_ally'],
+    conds: ['self_no_buff', 'self_ap_ge', 'enemy_imminent_action', 'enemy_charging', 'enemy_hp_lt_50'],
+    starConds: ['self_no_buff', 'self_ap_ge'],
+    tgts: ['self'],
     starTgts: ['self'],
     branches: {
-      sk_405_3_b1: {
-        conds: ['aoe_enemies_ge', 'enemy_in_range', 'enemy_imminent_action', 'enemy_hp_lt_50', 'self_ap_ge'],
-        starConds: ['aoe_enemies_ge'],
-        tgts: ['focus_target_enemy', 'highest_atk_enemy', 'highest_threat', 'max_aoe_enemies', 'lowest_hp_enemy'],
-        starTgts: ['focus_target_enemy', 'highest_atk_enemy'],
-      },
-      sk_405_3_b2: { addStarConds: ['sk_405_3_ally_casting_or_burst'] },
-      sk_405_3_b4: { addConds: ['target_high_dodge'], addStarConds: ['target_high_dodge', 'sk_405_3_ally_casting_or_burst'] },
+      sk_405_3_b1: { addConds: ['target_high_dodge'], addStarConds: ['self_no_buff'] },
+      sk_405_3_b2: { addStarConds: ['self_no_buff'] },
+      sk_405_3_b4: { addConds: ['aoe_enemies_ge'], addStarConds: ['self_no_buff'] },
     },
   },
   sk_405_4: {
@@ -1437,8 +1432,8 @@ export const SKILL_GAMBIT_PROFILES = {
     },
   },
   sk_413_2: {
-    conds: ['aoe_enemies_ge', 'self_ap_ge', 'enemy_imminent_action', 'enemy_in_range', 'self_risk_level', 'sk_413_2_detonation_ready'],
-    starConds: ['aoe_enemies_ge', 'self_ap_ge', 'sk_413_2_detonation_ready'],
+    conds: ['aoe_enemies_ge', 'enemy_in_range', 'self_ap_ge', 'enemy_imminent_action', 'self_risk_level'],
+    starConds: ['aoe_enemies_ge', 'enemy_in_range'],
     tgts: ['max_aoe_enemies', 'focus_target_enemy', 'highest_atk_enemy', 'highest_threat', 'lowest_def_enemy'],
     starTgts: ['max_aoe_enemies', 'focus_target_enemy'],
     defRisk: 'safe',
@@ -2011,8 +2006,8 @@ export const WEAPON_PASSIVES = {
   shield_sword: { name: '持盾守勢', desc: '基礎格擋率 +8%，格擋成功時回復自身 3% 失去生命（保底 +1）。' },
   polearm: { name: '長柄刺擊', desc: '普攻與武器戰技近戰射程 +1（共 2 格），隔格攻擊不觸發近身反擊。' },
   dagger: { name: '背刺穿隙', desc: '側背攻擊（1.3×）自動升級為正背（1.5×）；物理攻擊依目標有效物防越低傷害越高：額外增傷 45% × (100 / (100 + 目標有效物防))²（專剋法袍與破甲目標）。' },
-  bow: { name: '強弓勁弩', desc: '全距離物理攻擊無視目標固定物防（10 + 0.30 × 感知；精準壓制刺客、法師與戰士，打重甲有用但不越界）。' },
-  staff: { name: '魔導共鳴', desc: '普攻為魔法傷害（不可物理格擋），普攻 CTB 後搖減半（+120 ➔ +60）。' },
+  bow: { name: '鷹眼精射', desc: '投射物與遠程物理攻擊命中率 +8%；攻擊距離 ≥ 4 格之目標時遠程物理傷害 +14%（若同時處於高打低 ΔH ≥ +1 再額外 +8%，共 +22%；貼臉 1–3 格無增傷）。' },
+  staff: { name: '魔導共鳴', desc: '普攻為魔法傷害（不可物理格擋）；施放主動法術或治療／護盾技能時，每消耗 1 AP 獲 +6% 魔防穿透（傷害技）或 +5% 治護效果（輔助技），若為詠唱技依詠唱軌距每 30 軌距再加碼 +1%。' },
 };
 
 function inferBehaviorMode(stats, weaponType = null, skills = []) {
@@ -2371,19 +2366,16 @@ export function refreshHeroStats(h, syncSkills = false) {
  * Deterministic 8:2 Dual-Track Growth (growth_counter % 5 === 0 -> Free EV pool).
  * Respects autoStatCap, single-stat 100 cap, evCap, and two-way overflow.
  */
-/** Canonical 28-floor (7 Areas x 4 Floors) naked-stat hard cap: Area 1 = 165/180/192/204 -> Area 7 = 346/352/358/365 */
+/** Canonical 16-floor (4 Areas x 4 Floors, 2:1 aligned with T1-T8 crystals) naked-stat hard cap: Area 1 = 165/180/195/210 -> Area 4 = 330/342/354/365 */
 const FLOOR_NAKED_CAPS = [
-  165, 180, 192, 204, // 第 1 區：+20 / +15 / +12 / +12
-  212, 220, 228, 236, // 第 2 區：+8／層
-  244, 252, 260, 268, // 第 3 區：+8／層（跨過 250 第 2 核心天賦）
-  274, 280, 286, 292, // 第 4 區：+6／層
-  298, 304, 310, 316, // 第 5 區：+6／層
-  322, 328, 334, 340, // 第 6 區：+6／層（跨過 330 第 3 核心天賦）
-  346, 352, 358, 365, // 第 7 區：+6／層，終局對齊 365
+  165, 180, 195, 210, // 第 1 區（T1–T2）：+20 / +15 / +15 / +15
+  225, 240, 255, 270, // 第 2 區（T3–T4）：+15／層（跨過 250 第 2 核心天賦）
+  282, 294, 306, 318, // 第 3 區（T5–T6）：+12／層（跨過 300 滿額 30 配重）
+  330, 342, 354, 365, // 第 4 區（T7–T8）：+12 / +12 / +12 / +11（跨過 330 第 3 核心天賦，終局對齊 365）
 ];
 
 export function getFloorNakedCap(area = 1, floor = 1) {
-  const idx = Math.max(0, Math.min(27, (area - 1) * 4 + (floor - 1)));
+  const idx = Math.max(0, Math.min(FLOOR_NAKED_CAPS.length - 1, (area - 1) * 4 + (floor - 1)));
   return FLOOR_NAKED_CAPS[idx];
 }
 

@@ -13,12 +13,12 @@
       ],
       "behavior_mode": "vanguard",
       "stats": {
-        "STR": 28,
-        "AGI": 14,
-        "CON": 32,
-        "PER": 12,
-        "MAG": 10,
-        "CHA": 12
+        "STR": 34,
+        "AGI": 17,
+        "CON": 39,
+        "PER": 14,
+        "MAG": 12,
+        "CHA": 14
       },
       "skills": [
         {
@@ -74,7 +74,8 @@
           "unlock_floor": 2,
           "desc": "蠻力衝撞改為擊退 2 格並附加【破甲】1 輪"
         }
-      ]
+      ],
+      "defSpec": "heavy_armor"
     },
     {
       "id": "mon_cat",
@@ -86,12 +87,12 @@
       ],
       "behavior_mode": "flank",
       "stats": {
-        "STR": 20,
-        "AGI": 34,
-        "CON": 18,
-        "PER": 18,
-        "MAG": 10,
-        "CHA": 10
+        "STR": 24,
+        "AGI": 40,
+        "CON": 21,
+        "PER": 21,
+        "MAG": 12,
+        "CHA": 12
       },
       "skills": [
         {
@@ -145,7 +146,8 @@
           "unlock_floor": 2,
           "desc": "側襲抓擊流血層數 +1，暴擊時自拉 -40 CTB"
         }
-      ]
+      ],
+      "defSpec": "high_dodge"
     },
     {
       "id": "enemy_oathwood_pup",
@@ -157,12 +159,12 @@
       ],
       "behavior_mode": "vanguard",
       "stats": {
-        "STR": 26,
-        "AGI": 28,
-        "CON": 22,
-        "PER": 16,
-        "MAG": 10,
-        "CHA": 10
+        "STR": 30,
+        "AGI": 31,
+        "CON": 26,
+        "PER": 19,
+        "MAG": 12,
+        "CHA": 12
       },
       "skills": [
         {
@@ -216,7 +218,8 @@
           "unlock_floor": 2,
           "desc": "同場每多 1 隻犬科友軍，自身傷害 +8%"
         }
-      ]
+      ],
+      "defSpec": "balanced"
     },
     {
       "id": "mon_axolotl",
@@ -228,12 +231,12 @@
       ],
       "behavior_mode": "support",
       "stats": {
-        "STR": 12,
-        "AGI": 16,
-        "CON": 24,
-        "PER": 14,
-        "MAG": 22,
-        "CHA": 24
+        "STR": 14,
+        "AGI": 19,
+        "CON": 27,
+        "PER": 16,
+        "MAG": 26,
+        "CHA": 28
       },
       "skills": [
         {
@@ -287,7 +290,8 @@
           "unlock_floor": 2,
           "desc": "泥漿彈命中額外附加 1 層【中毒】"
         }
-      ]
+      ],
+      "defSpec": "high_mdef"
     },
     {
       "id": "v1_knight_boar",
@@ -299,12 +303,12 @@
       ],
       "behavior_mode": "hold_line",
       "stats": {
-        "STR": 30,
-        "AGI": 14,
-        "CON": 38,
-        "PER": 16,
-        "MAG": 10,
-        "CHA": 22
+        "STR": 36,
+        "AGI": 17,
+        "CON": 45,
+        "PER": 19,
+        "MAG": 12,
+        "CHA": 26
       },
       "skills": [
         {
@@ -354,7 +358,8 @@
           "unlock_floor": 2,
           "desc": "重盾戒備期間為相鄰友軍分攤 20% 直擊傷害"
         }
-      ]
+      ],
+      "defSpec": "heavy_armor"
     },
     {
       "id": "v1_mage_cat",
@@ -366,12 +371,12 @@
       ],
       "behavior_mode": "snipe",
       "stats": {
-        "STR": 10,
-        "AGI": 22,
-        "CON": 20,
-        "PER": 24,
-        "MAG": 36,
-        "CHA": 18
+        "STR": 12,
+        "AGI": 26,
+        "CON": 24,
+        "PER": 29,
+        "MAG": 43,
+        "CHA": 21
       },
       "skills": [
         {
@@ -422,7 +427,8 @@
           "unlock_floor": 2,
           "desc": "微風推力射程 +1 並附加緩速 1 輪"
         }
-      ]
+      ],
+      "defSpec": "high_mdef"
     },
     {
       "id": "v1_rogue_cat_girl",
@@ -434,12 +440,12 @@
       ],
       "behavior_mode": "flank",
       "stats": {
-        "STR": 22,
-        "AGI": 36,
-        "CON": 20,
-        "PER": 28,
-        "MAG": 10,
-        "CHA": 14
+        "STR": 26,
+        "AGI": 43,
+        "CON": 24,
+        "PER": 33,
+        "MAG": 12,
+        "CHA": 17
       },
       "skills": [
         {
@@ -489,7 +495,8 @@
           "unlock_floor": 2,
           "desc": "擊殺或背刺暴擊後免費回復 2 步移動"
         }
-      ]
+      ],
+      "defSpec": "high_dodge"
     },
     {
       "id": "scissor_hand",
@@ -502,12 +509,12 @@
       "behavior_mode": "flank",
       "race_trait": "利剪修枝",
       "stats": {
-        "STR": 44,
-        "AGI": 50,
-        "CON": 36,
-        "PER": 24,
-        "MAG": 18,
-        "CHA": 16
+        "STR": 46,
+        "AGI": 51,
+        "CON": 37,
+        "PER": 25,
+        "MAG": 19,
+        "CHA": 17
       },
       "skills": [
         {
@@ -572,7 +579,8 @@
           "unlock_floor": 2,
           "desc": "命中破甲或流血目標時額外 +15% 破勢"
         }
-      ]
+      ],
+      "defSpec": "elite_dodge"
     },
     {
       "id": "elite_scissor_hand",
@@ -585,10 +593,10 @@
       "behavior_mode": "flank",
       "race_trait": "利剪修枝",
       "stats": {
-        "STR": 48,
-        "AGI": 54,
-        "CON": 40,
-        "PER": 26,
+        "STR": 49,
+        "AGI": 55,
+        "CON": 41,
+        "PER": 27,
         "MAG": 20,
         "CHA": 18
       },
@@ -655,7 +663,8 @@
           "unlock_floor": 2,
           "desc": "命中破甲或流血目標時額外 +15% 破勢"
         }
-      ]
+      ],
+      "defSpec": "elite_dodge"
     },
     {
       "id": "boss_oathwood_mad_dog",
@@ -669,12 +678,12 @@
       ],
       "behavior_mode": "vanguard",
       "stats": {
-        "STR": 55,
-        "AGI": 41,
-        "CON": 61,
-        "PER": 24,
-        "MAG": 22,
-        "CHA": 24
+        "STR": 57,
+        "AGI": 42,
+        "CON": 63,
+        "PER": 25,
+        "MAG": 23,
+        "CHA": 25
       },
       "skills": [
         {
@@ -741,6 +750,78 @@
           "kind": "species",
           "unlock_floor": 2,
           "desc": "半血以下施放嗜血咆哮額外賦予自身 1 輪霸體"
+        }
+      ],
+      "defSpec": "balanced"
+    },
+    {
+      "id": "wood_archer",
+      "name": "枯木弓手",
+      "tier": "normal_mid",
+      "sprite": "assets/monsters/enemies/black_tree/wood_archer.png",
+      "personalities": [],
+      "behavior_mode": "snipe",
+      "stats": {
+        "STR": 34,
+        "AGI": 30,
+        "CON": 22,
+        "PER": 41,
+        "MAG": 14,
+        "CHA": 14
+      },
+      "defSpec": "balanced",
+      "skills": [
+        {
+          "id": "m_wood_snipe",
+          "name": "枯枝狙箭",
+          "kind": "attack_skill",
+          "ap": 2,
+          "mp": 0,
+          "cd": 1,
+          "range": 5,
+          "mult": 1.15,
+          "direct": true,
+          "desc": "遠程物理直射狙擊，對空中單位具強威脅。"
+        },
+        {
+          "id": "m_wood_pin",
+          "name": "棘刺緩射",
+          "kind": "attack_skill",
+          "ap": 1,
+          "mp": 0,
+          "cd": 2,
+          "range": 4,
+          "mult": 0.85,
+          "slow_turns": 2,
+          "slow_pct": 0.2,
+          "direct": true,
+          "desc": "輕量遠程物理箭矢並施加 2 輪緩速。"
+        }
+      ],
+      "archetype": "archer",
+      "overworld_behavior": "patrol",
+      "watcher_aggro": "medium",
+      "mutations": [
+        {
+          "id": "mut_archer_keen",
+          "name": "銳目狙擊型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "PER +15%、暴擊率 +8%"
+        },
+        {
+          "id": "mut_archer_swift",
+          "name": "疾風游射型",
+          "kind": "universal",
+          "unlock_floor": 1,
+          "desc": "AGI +15%、移動步數 +1"
+        },
+        {
+          "id": "mut_sp_wood_pierce",
+          "name": "腐木穿甲箭",
+          "kind": "species",
+          "unlock_floor": 2,
+          "desc": "枯枝狙箭無視 20% 物防並附加 1 輪破甲"
         }
       ]
     }

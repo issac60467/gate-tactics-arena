@@ -111,6 +111,8 @@
     "public_rest_hours": 3.0,
     "tent_camp_hours": 4.0,
     "battle_duration_hours": 1.5,
+    "expedition_max_hours": 48.0,
+    "coordinate_warning_hours": 40.0,
     "monthly_payday_day": 30,
     "monthly_salary_mult": 3.5,
     "debt_grace_days": 10
@@ -190,6 +192,17 @@
     "wear_fatigue_weight": 60,
     "wear_trauma_weight": 70,
     "wear_strain_interval_hours": 6,
+    "battle_fatigue": {
+      "start_round": 7,
+      "round_step": 2,
+      "max_gain_per_battle": 6,
+      "max_stacks": 10,
+      "heal_penalty_per_stack": 0.05,
+      "wear_per_stack": 3,
+      "decay_per_game_hour": 1.0,
+      "camp_rest_clear_stacks": 6,
+      "potion_clear_stacks": 3
+    },
     "wear_tiers": [
       { "id": "good", "label": "狀態良好", "min_wear": 0, "max_wear": 39, "stat_mult": 1.00, "strain_per_interval": 0 },
       { "id": "tired", "label": "身心俱疲", "min_wear": 40, "max_wear": 69, "stat_mult": 0.90, "strain_per_interval": 1 },

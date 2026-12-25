@@ -1,0 +1,33 @@
+====================================================================
+版本：v0.9.68
+日期：2026-12-25
+對照規格：docs_wiki/books/03_gear_forging_and_affixes.md、08_area1_dark_forest_bestiary.md
+====================================================================
+
+【本次更新主題：弓被動【鷹眼精射】未暴疊層重製 ＋ sk_405_3/413_2 Gambit 修正 ＋ F1 怪物四象限／素質上調／枯木弓手正式實裝】
+
+一、變更明細
+1. 弓弩基礎被動【鷹眼精射】升級（`web/js/formulas.js`、`web/js/combat_engine.js`、`wiki:03:sec_00`）：
+   - 投射物與遠程物理攻擊命中率 `+8%`；
+   - 每次遠程物理攻擊命中但未觸發暴擊時，疊加 1 層【鷹眼】（下次遠程物理攻擊暴擊率 `+12%`，上限 5 層 `+60%`），觸發暴擊後立即歸零重置。
+2. 修正 `sk_405_3`【奧術超載】與 `sk_413_2`【寒冰稜鏡】在 `formulas.js` 的 Gambit 舊標籤殘留，確保 AI 正確施放。
+3. F1 怪物生態正式升級（`web/data/monsters/area1_floor1.json`、`web/js/combat_engine.js`、`web/js/overworld_engine.js`、`wiki:08:sec_02`）：
+   - 10 隻原 F1 怪基準六維總和上調至經 RL 驗證之開荒曲線（前段 `130`、中後段 `155`、菁英 `195 / 210`、層主 `235`）。
+   - 正式導入四象限防禦特化欄位 `defSpec`（高物防 `×1.85 / 魔防×0.70`、高魔防 `×1.45 / 物防×0.70`、高閃避 `+22% / HP×0.85`、菁英閃避 `+12% / HP×0.85`、均衡），由 `BattleSession` 自動單次套用。
+   - 正式調援 `wood_archer`（枯木弓手，155 總和，遠程物理對空）加入 F1 中後段巡邏／潛行怪群，守礦重裝群維持純近戰。
+
+二、異動檔案
+- web/js/formulas.js
+- web/js/combat_engine.js
+- web/js/overworld_engine.js
+- web/data/monsters/area1_floor1.json
+- tools/rl_real_playtester.mjs
+- tests/test_v0968_eagle_eye_and_f1_monsters.mjs
+- docs_wiki/books/03_gear_forging_and_affixes.md
+- docs_wiki/books/08_area1_dark_forest_bestiary.md
+- 實作確認書.txt
+- UPDATE/0.9.68.txt
+
+三、驗證結果
+- `node --check` ＆ `tests/test_v0968_eagle_eye_and_f1_monsters.mjs`（3/3）＋ `test_v0966`（4/4）：PASS
+- `Zone_00`～`Zone_06` 全 7 分區雜湊鎖定 `[VERIFIED]`：PASS

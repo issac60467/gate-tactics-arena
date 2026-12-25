@@ -156,15 +156,37 @@ export function calcStaminaMax(baseCon, config) {
   return Math.round(config.stamina_and_wear.stamina_base + c * config.stamina_and_wear.stamina_con_mult);
 }
 
+export function calcBattleFatigueGain(battleRounds, config = null) {
+  const bf = config?.stamina_and_wear?.battle_fatigue || {};
+  const startR = Number(bf.start_round ?? 7);
+  const step = Math.max(1, Number(bf.round_step ?? 2));
+  const maxGain = Number(bf.max_gain_per_battle ?? 6);
+  const r = Math.floor(Number(battleRounds || 0));
+  if (r < startR) return 0;
+  return Math.min(maxGain, Math.floor((r - startR) / step) + 1);
+}
+
+export function clearBattleFatigueByPotion(member, config = null) {
+  const clearAmt = Number(config?.stamina_and_wear?.battle_fatigue?.potion_clear_stacks ?? 3);
+  const before = Number(member?.battleFatigue || 0);
+  member.battleFatigue = Math.max(0, Number((before - clearAmt).toFixed(3)));
+  return { before, after: member.battleFatigue, cleared: Number((before - member.battleFatigue).toFixed(3)) };
+}
+
 export function calcWearIndex(member, config) {
   const sw = config.stamina_and_wear;
+  const bfCfg = sw.battle_fatigue || {};
   const maxStam = member.staminaMax || calcStaminaMax(member.baseStats?.CON ?? 20, config);
   const curStam = clamp(member.stamina ?? maxStam, 0, maxStam);
   const fatigueRatio = 1 - curStam / Math.max(1, maxStam);
   const trauma = clamp(Number(member.trauma || 0), 0, 150);
   const analgesicFactor = member.analgesicActive ? 0.5 : 1.0;
   const traumaRatio = clamp((trauma * analgesicFactor) / 100, 0, 1.2);
-  const wear = Math.round(fatigueRatio * sw.wear_fatigue_weight + traumaRatio * sw.wear_trauma_weight);
+  const bfMax = Number(bfCfg.max_stacks ?? 10);
+  const battleFatigue = clamp(Math.floor(Number(member.battleFatigue || 0)), 0, bfMax);
+  const bfWear = battleFatigue * Number(bfCfg.wear_per_stack ?? 3);
+  const battleFatigueHealMult = Number(Math.max(0.5, 1 - battleFatigue * Number(bfCfg.heal_penalty_per_stack ?? 0.05)).toFixed(3));
+  const wear = Math.round(fatigueRatio * sw.wear_fatigue_weight + traumaRatio * sw.wear_trauma_weight + bfWear);
 
   let tier = sw.wear_tiers[0];
   for (const t of sw.wear_tiers) {
@@ -181,17 +203,21 @@ export function calcWearIndex(member, config) {
     strainPerInterval: tier.strain_per_interval,
     fatigueRatio: Number(fatigueRatio.toFixed(3)),
     trauma,
+    battleFatigue,
+    battleFatigueHealMult,
   };
 }
 
 export function applyPostBattleOverworldTrauma(member, battleOutcome, config) {
   const endHpPct = clamp(Number(battleOutcome.endHpPct ?? 100), 0, 100);
+  const startHpPct = clamp(Number(battleOutcome.startHpPct ?? 100), 0, 100);
+  const netHpLoss = Math.max(0, startHpPct - endHpPct);
   const ko = battleOutcome.ko ? 1 : 0;
   const wipe = battleOutcome.wipe ? 1 : 0;
   const effCon = Number(member.effStats?.CON ?? member.baseStats?.CON ?? 20);
   const rawDelta = Math.max(
     0,
-    Math.round((100 - endHpPct) * 0.5) + ko * 50 + wipe * 25 - Math.floor(effCon * 0.15)
+    Math.round(netHpLoss * 0.5) + ko * 50 + wipe * 25 - Math.floor(effCon * 0.15)
   );
   // Per-battle accumulation capped at 150
   member.trauma = clamp((member.trauma || 0) + Math.round(rawDelta * 0.65), 0, 150);
@@ -222,6 +248,8 @@ export function buildOverworldCombatSnapshot(squad, config) {
       ctbSpeedMult: encTier.ctb_speed_mult,
       movePointsDelta: encTier.move_points_delta,
       dodgePctDelta: encTier.dodge_pct_delta,
+      battleFatigue: wearInfo.battleFatigue,
+      battleFatigueHealMult: wearInfo.battleFatigueHealMult,
       grievous: false, // Hard L4 isolation guarantee
     };
   });
@@ -320,6 +348,7 @@ export function settleExpeditionReturnToInfirmary(squad) {
       m.injury_days = Math.min(5, Math.max(Number(m.injury_days || 0), days));
     }
     m.trauma = 0;
+    m.battleFatigue = 0;
     m.analgesicActive = false;
 
     // Out-of-rift stamina tonic overdraft settlement
@@ -341,6 +370,8 @@ export function settleExpeditionReturnToInfirmary(squad) {
     });
   }
   squad.state = 'returned';
+  squad.expeditionElapsedHours = 0;
+  squad._coordWarned = false;
   return results;
 }
 
@@ -866,6 +897,7 @@ export function generateOverworldState(seed, config, playerSquads = []) {
       tradedThisRun: false,
       encounterCooldownHours: 0,
       restCooldownHours: 0,
+      battleFatigue: 0,
     };
   });
 
@@ -878,6 +910,7 @@ export function generateOverworldState(seed, config, playerSquads = []) {
         staminaMax: stamMax,
         stamina: m.stamina ?? stamMax,
         trauma: m.trauma ?? 0,
+        battleFatigue: m.battleFatigue ?? 0,
         strain: m.strain ?? 0,
         hpPct: m.hpPct ?? 100,
       };
@@ -894,6 +927,8 @@ export function generateOverworldState(seed, config, playerSquads = []) {
       autoExplore: Boolean(sq.autoExplore),
       autoReturnOnFullOrTired: Boolean(sq.autoReturnOnFullOrTired),
       autoReturning: false,
+      expeditionElapsedHours: Number(sq.expeditionElapsedHours || 0),
+      _coordWarned: false,
       state: 'moving', // moving | gathering | camping | resting_public | in_battle | returned
       moveProgress: 0,
       actionRemainingHours: 0,
@@ -1226,6 +1261,8 @@ export function buildOverworldBattleEncounter(world, squad, sourceEntity, rng = 
       guildId: sourceEntity.id,
       name: sourceEntity.name,
       enemyHpPct: clamp(Number(sourceEntity.hpPct ?? 100), 15, 100),
+      enemyBattleFatigue: Math.floor(Number(sourceEntity.battleFatigue || 0)),
+      enemyBattleFatigueHealMult: Number(Math.max(0.5, 1 - Math.floor(Number(sourceEntity.battleFatigue || 0)) * 0.05).toFixed(3)),
       useGhostPool: true,
       statMult: 1.0,
       rewardMult: 1.25,
@@ -1285,8 +1322,8 @@ export function buildOverworldBattleEncounter(world, squad, sourceEntity, rng = 
       }
     : {
         territorial: { early: ['mon_boar', 'mon_axolotl'], mid: ['v1_knight_boar', 'mon_boar', 'mon_axolotl'] },
-        stalker: { early: ['mon_cat', 'enemy_oathwood_pup'], mid: ['v1_rogue_cat_girl', 'mon_cat', 'enemy_oathwood_pup'] },
-        patrol: { early: ['enemy_oathwood_pup', 'mon_boar', 'mon_cat'], mid: ['v1_mage_cat', 'enemy_oathwood_pup', 'v1_knight_boar'] },
+        stalker: { early: ['mon_cat', 'enemy_oathwood_pup'], mid: ['v1_rogue_cat_girl', 'mon_cat', 'wood_archer', 'enemy_oathwood_pup'] },
+        patrol: { early: ['enemy_oathwood_pup', 'mon_boar', 'mon_cat'], mid: ['v1_mage_cat', 'wood_archer', 'enemy_oathwood_pup', 'v1_knight_boar'] },
       };
   const pool = poolsByBehavior[behavior] || poolsByBehavior.patrol;
 
@@ -1393,6 +1430,7 @@ function chooseSquadNextTarget(world, squad, config) {
 }
 
 function resolveBackgroundMonsterVsNpc(world, npc, mon, rng, config) {
+  const bfMax = Number(config?.stamina_and_wear?.battle_fatigue?.max_stacks ?? 10);
   const ratio = (npc.power * (npc.hpPct / 100)) / Math.max(1, mon.power * (mon.hpPct / 100));
   if (ratio >= 1.0) {
     mon.alive = false;
@@ -1400,11 +1438,13 @@ function resolveBackgroundMonsterVsNpc(world, npc, mon, rng, config) {
     mon.state = 'staying';
     mon.battlePartnerId = null;
     npc.hpPct = clamp(Math.round(npc.hpPct - (12 + rng() * 14)), 20, 100);
+    npc.battleFatigue = clamp(Number(npc.battleFatigue || 0) + 2, 0, bfMax);
     npc.carriedCrystals += 3;
     npc.state = 'moving';
     npc.battlePartnerId = null;
   } else {
     npc.hpPct = clamp(Math.round(npc.hpPct - (28 + rng() * 15)), 15, 100);
+    npc.battleFatigue = clamp(Number(npc.battleFatigue || 0) + 4, 0, bfMax);
     mon.hpPct = clamp(Math.round(mon.hpPct - 35), 25, 100);
     npc.state = 'moving';
     npc.battlePartnerId = null;
@@ -1417,26 +1457,39 @@ export function finishSquadBattle(world, squad, battleResult, config) {
   squad.state = 'moving';
   squad.actionLabel = '';
 
-  // Apply per-battle HP% persistence, trauma + stamina cost to every member
+  // Apply per-battle HP% persistence, trauma, battleFatigue (+1/2 rounds from R7, starters only) + stamina cost
+  const bfGain = calcBattleFatigueGain(battleResult?.battleRounds, config);
+  const bfMax = Number(config?.stamina_and_wear?.battle_fatigue?.max_stacks ?? 10);
   for (const m of squad.members) {
+    const startHpPct = clamp(Number(m.hpPct ?? 100), 1, 100);
     if (m.role === 'reserve') {
       if (battleResult.victory) {
         m.hpPct = clamp(Math.round((m.hpPct ?? 100) + 10), 1, 100);
       }
-    } else if (battleResult.memberHpPctMap && typeof battleResult.memberHpPctMap[m.id] === 'number') {
-      m.hpPct = clamp(Math.round(battleResult.memberHpPctMap[m.id]), 1, 100);
-    } else if (typeof battleResult.endHpPct === 'number') {
-      m.hpPct = clamp(Math.round(battleResult.endHpPct), 1, 100);
+    } else {
+      if (bfGain > 0) {
+        m.battleFatigue = clamp(Number(m.battleFatigue || 0) + bfGain, 0, bfMax);
+      }
+      if (battleResult.memberHpPctMap && typeof battleResult.memberHpPctMap[m.id] === 'number') {
+        m.hpPct = clamp(Math.round(battleResult.memberHpPctMap[m.id]), 1, 100);
+      } else if (typeof battleResult.endHpPct === 'number') {
+        m.hpPct = clamp(Math.round(battleResult.endHpPct), 1, 100);
+      }
     }
     applyPostBattleOverworldTrauma(
       m,
       {
+        startHpPct,
         endHpPct: m.hpPct ?? battleResult.endHpPct ?? 75,
         ko: Boolean(battleResult.koIds?.includes(m.id)),
         wipe: Boolean(battleResult.wipe),
       },
       config
     );
+  }
+
+  if (bfGain > 0) {
+    world.logs.unshift(`[久戰疲勞] 歷經 ${battleResult.battleRounds} 輪鏖戰，出戰主力累計 +${bfGain} 層【久戰疲勞】（每小時自然退 1 層，紮營／休息處 -6 層）。`);
   }
 
   if (battleResult.victory && battleResult.crystalReward) {
@@ -2065,10 +2118,15 @@ export function stepOverworldHours(world, deltaHours, config) {
       if (npc.restCooldownHours <= 0) {
         npc.state = 'moving';
         npc.hpPct = 100;
+        npc.battleFatigue = 0;
         npc.carriedCrystals = 4 + Math.floor(rng() * 5);
         world.logs.unshift(`[敵會復出] ${npc.name} 結束城內休整，重新派遣隊伍進入裂隙！`);
       }
       continue;
+    }
+    if (npc.state !== 'in_battle' && Number(npc.battleFatigue || 0) > 0) {
+      const bfDec = Number(config?.stamina_and_wear?.battle_fatigue?.decay_per_game_hour ?? 1.0);
+      npc.battleFatigue = Math.max(0, Number((Number(npc.battleFatigue) - deltaHours * bfDec).toFixed(4)));
     }
     if (npc.encounterCooldownHours > 0) {
       npc.encounterCooldownHours = Math.max(0, npc.encounterCooldownHours - deltaHours);
@@ -2139,8 +2197,54 @@ export function stepOverworldHours(world, deltaHours, config) {
   }
 
   // 3. Player Squads tick
+  const bfDecayPerHour = Number(config?.stamina_and_wear?.battle_fatigue?.decay_per_game_hour ?? 1.0);
   for (const sq of world.squads) {
     if (sq.state === 'returned') continue;
+
+    // Natural Battle Fatigue decay (-1 stack per game hour while exploring/resting outside combat)
+    if (sq.state !== 'in_battle' && bfDecayPerHour > 0) {
+      for (const m of sq.members) {
+        if (Number(m.battleFatigue || 0) > 0) {
+          m.battleFatigue = Math.max(0, Number((Number(m.battleFatigue) - deltaHours * bfDecayPerHour).toFixed(4)));
+        }
+      }
+    }
+
+    // 48h World Coordinate Limit: exceeding 48h causes loss of world coordinates (forced emergency ejection, run crystals lost)
+    const maxHours = Number(config?.time?.expedition_max_hours ?? 48);
+    const warnHours = Number(config?.time?.coordinate_warning_hours ?? 40);
+    sq.expeditionElapsedHours = Number((Number(sq.expeditionElapsedHours || 0) + deltaHours).toFixed(3));
+    if (sq.expeditionElapsedHours >= warnHours && !sq._coordWarned && sq.expeditionElapsedHours < maxHours) {
+      sq._coordWarned = true;
+      const leftH = Math.max(0, Math.round(maxHours - sq.expeditionElapsedHours));
+      world.logs.unshift(`⚠️ [世界座標衰退] ${sq.name} 滯留裂隙已滿 ${Math.floor(sq.expeditionElapsedHours)}h（僅剩約 ${leftH}h），超時將失去世界座標無法帶回戰利品！`);
+      if (sq.id === world.focusedSquadId && Array.isArray(world.cruiseEventQueue)) {
+        world.cruiseEventQueue.push({
+          action: 'slow_1x',
+          trigger: 'coordinate_warning',
+          message: `⏳【世界座標警戒】距 48h 返城時限僅剩 ${leftH} 小時，請儘速前往休息處／界門入口或燒毀信標！`,
+        });
+      }
+    }
+    if (sq.expeditionElapsedHours >= maxHours) {
+      sq.q = 0;
+      sq.r = 0;
+      sq.s = 0;
+      sq.path = [];
+      sq.miniMap = null;
+      sq.autoExplore = false;
+      sq.autoReturning = false;
+      sq.inventory.crystals = { T1: 0, T2: 0 };
+      sq.inventory.fruits = 0;
+      for (const m of sq.members) {
+        m.strain = clamp(Number(m.strain || 0) + 15, 0, 100);
+      }
+      sq.state = 'returned';
+      sq.coordinateLost = true;
+      sq.actionLabel = '世界座標失效・緊急彈回';
+      world.logs.unshift(`🌀 [世界座標失效] ${sq.name} 滯留裂隙超過 ${maxHours}h 失去世界座標，遭空間亂流緊急彈回公會（本趟結晶全數遺失，全員 strain +15，裝備完整保留）！`);
+      continue;
+    }
 
     // Periodic Wear -> strain accumulation + track wear_tier_crossed brake trigger
     const wearOrder = { good: 0, tired: 1, strained: 2, critical: 3 };
@@ -2363,19 +2467,23 @@ export function stepOverworldHours(world, deltaHours, config) {
           }
         } else if (sq.state === 'camping') {
           const recMult = Number(sq.campRecoveryMult ?? 1.0);
+          const bfClear = Number(config?.stamina_and_wear?.battle_fatigue?.camp_rest_clear_stacks ?? 6);
           for (const m of sq.members) {
             m.stamina = clamp(m.stamina + Math.round(m.staminaMax * config.stamina_and_wear.tent_stamina_pct * recMult), 0, m.staminaMax);
             m.hpPct = clamp(m.hpPct + Math.round(config.stamina_and_wear.tent_hp_pct * 100 * recMult), 0, 100);
+            m.battleFatigue = Math.max(0, Number(m.battleFatigue || 0) - bfClear);
           }
           sq.campRecoveryMult = 1.0;
           sq.campRaidBonus = 0;
-          world.logs.unshift(`[紮營完成] ${sq.name} 結束帳篷休整，精力回復${recMult < 1 ? '（低階帳篷折半）' : ''}（負傷度仍需回醫務室消除）`);
+          world.logs.unshift(`[紮營完成] ${sq.name} 結束帳篷休整，精力回復${recMult < 1 ? '（低階帳篷折半）' : ''}且久戰疲勞 -${bfClear} 層`);
         } else if (sq.state === 'resting_public') {
+          const bfClear = Number(config?.stamina_and_wear?.battle_fatigue?.camp_rest_clear_stacks ?? 6);
           for (const m of sq.members) {
             m.stamina = clamp(m.stamina + Math.round(m.staminaMax * config.stamina_and_wear.public_rest_stamina_pct), 0, m.staminaMax);
             m.hpPct = clamp(m.hpPct + Math.round(config.stamina_and_wear.public_rest_hp_pct * 100), 0, 100);
+            m.battleFatigue = Math.max(0, Number(m.battleFatigue || 0) - bfClear);
           }
-          world.logs.unshift(`[公用休息處] ${sq.name} 在安全營地完成休整，精力與血量穩定回復`);
+          world.logs.unshift(`[公用休息處] ${sq.name} 在安全營地完成休整，精力血量回復且久戰疲勞 -${bfClear} 層`);
         }
         sq.state = 'moving';
         sq.miniMap = null;

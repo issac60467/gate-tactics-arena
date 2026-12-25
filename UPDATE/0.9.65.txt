@@ -1,0 +1,33 @@
+====================================================================
+版本：v0.9.65
+日期：2026-12-25
+對照規格：docs_wiki/books/06_dual_stat_skills.md、01_world_and_expedition.md
+====================================================================
+
+【本次更新主題：409 護盾階梯校準 ＋ 《淨化術》純淨化與新質變【淨癒洗禮】＋ 負傷度改戰前戰後淨損血 ＋ RL v4 真實多地形與遠程魔物升級】
+
+一、變更明細
+1. 護盾階梯精準校準（`web/data/skills/all_90_skills.json`、`docs_wiki/books/06_dual_stat_skills.md`）：
+   - `sk_409_2`【庇護法陣】：`2 AP ➔ 3 AP`、群盾係數 `0.16 ➔ 0.10`。
+   - `sk_409_3`【誓約壁壘】：群盾係數 `0.16 ➔ 0.12`。
+   - 與單體 `sk_406_2`【守護聖盾】`0.14` 形成清晰階梯（`單體 0.14 > 隨身 0.12 > 定點 3AP 群盾 0.10`）。
+2. `sk_409_1`【淨化術】去副奶化＋新質變（`web/data/skills/all_90_skills.json`、`web/js/combat_engine.js`）：
+   - 移除本體無條件 `0.4×` 微療，回歸純粹解除異常／削扣詛咒。
+   - 新增質變 **【淨癒洗禮】**（`sk_409_1_b5`，2 點）：每成功解除 1 個異常或驅散 1 層詛咒，額外回復 `0.6×` 治療護盾%（9% MaxHP 係數）生命。
+3. 遠征負傷度改採「戰前 vs. 戰後淨損血」（`web/js/overworld_engine.js`）：
+   - `applyPostBattleOverworldTrauma()` 改以 `max(0, startHpPct - endHpPct)` 計算損血負傷，徹底消除殘血進戰無傷通關被重複扣負傷之不公平。
+4. 升級 `tools/rl_real_playtester.mjs` v4：全面接入 5 張真實多地形高台地圖池、真實遠程弓手／毒刺／法師混合魔物陣，以及配重上限內之強化／質變模組基因演化。
+
+二、異動檔案
+- web/data/skills/all_90_skills.json
+- web/js/combat_engine.js
+- web/js/overworld_engine.js
+- tools/rl_real_playtester.mjs
+- tests/test_v0965_shield_purify_trauma.mjs
+- docs_wiki/books/06_dual_stat_skills.md
+- 實作確認書.txt
+- UPDATE/0.9.65.txt
+
+三、驗證結果
+- `node --check` ＆ `node tests/test_v0965_shield_purify_trauma.mjs`（3/3）：PASS
+- `Zone_00`～`Zone_06` 全 7 分區雜湊鎖定 `[VERIFIED]`：PASS

@@ -740,7 +740,9 @@ function renderSidebarAndBanner() {
 
   const hh = String(Math.floor(world.hour)).padStart(2, '0');
   const mm = String(Math.floor((world.hour % 1) * 60)).padStart(2, '0');
-  document.getElementById('owClockText').textContent = `第 ${world.day} 天 ${hh}:${mm}`;
+  const maxH = Number(owConfig?.time?.expedition_max_hours ?? 48);
+  const leftH = Math.max(0, maxH - Number(sq.expeditionElapsedHours || 0));
+  document.getElementById('owClockText').textContent = `第 ${world.day} 天 ${hh}:${mm} ｜ ⏳座標剩餘 ${leftH.toFixed(1)}h/${maxH}h`;
   document.getElementById('owStateBadge').textContent = sq.actionLabel || (sq.state === 'returned' ? '已返城' : '大地圖行軍中');
   const enc = calcSquadEncumbrance(sq, owConfig);
   document.getElementById('owEncText').textContent = `${enc.totalWeight}/${enc.totalCap}（${enc.tier.label}）`;
@@ -807,7 +809,8 @@ function renderSidebarAndBanner() {
     .map((m) => {
       const w = calcWearIndex(m, owConfig);
       const col = w.tierId === 'good' ? '#3fb950' : w.tierId === 'tired' ? '#d29922' : '#f85149';
-      return `<div style="display:flex;justify-content:space-between;font-size:11.5px;margin:2px 0;"><span>${m.name}</span><span style="color:${col}">${w.label}(負荷${w.wear}|精${m.stamina}/${m.staminaMax}|傷${m.trauma})</span></div>`;
+      const bfTxt = w.battleFatigue > 0 ? `|久戰疲勞${w.battleFatigue}層` : '';
+      return `<div style="display:flex;justify-content:space-between;font-size:11.5px;margin:2px 0;"><span>${m.name}</span><span style="color:${col}">${w.label}(負荷${w.wear}|精${m.stamina}/${m.staminaMax}|傷${m.trauma}${bfTxt})</span></div>`;
     })
     .join('');
   if (memberHtml !== renderedMemberHtml) {
@@ -1490,7 +1493,7 @@ export async function initOverworldBridge(bridgeCallbacks) {
   return {
     isExpeditionDispatched: () => Boolean(expeditionDispatched && world && world.squads[0]?.state !== 'returned'),
     exportOverworldSnapshot,
-    onRealBattleFinished({ squadId, victory, endHpPct, memberHpPctMap = null, koIds, encounterSpec = null }) {
+    onRealBattleFinished({ squadId, victory, endHpPct, memberHpPctMap = null, koIds, battleRounds = 1, encounterSpec = null }) {
       if (!world) return;
       const sq = world.squads.find((s) => s.id === squadId) || getFocusedSquad();
       const bandId = encounterSpec?.bandId || 'F1';
@@ -1521,6 +1524,7 @@ export async function initOverworldBridge(bridgeCallbacks) {
           endHpPct,
           memberHpPctMap,
           koIds,
+          battleRounds,
           crystalReward: victory ? { tier: rewardTier, qty: rewardQty } : null,
         },
         owConfig

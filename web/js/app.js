@@ -2742,6 +2742,8 @@ async function startNodeBattle(node) {
       const hpPctRatio = Math.max(0.01, Math.min(1.0, Number(snap.hpPct ?? 100) / 100));
       au.hp = Math.max(1, Math.min(au.maxHp, Math.round(au.maxHp * hpPctRatio)));
       au.movePoints = au.derived?.move_points || au.movePoints || 6;
+      au.battleFatigue = Number(snap.battleFatigue || 0);
+      au.battleFatigueHealMult = Number(snap.battleFatigueHealMult ?? 1.0);
       au.grievous = 0; // Hard L4/L2 firewall
     });
   }
@@ -2765,6 +2767,10 @@ async function startNodeBattle(node) {
       }
       if (hpRatio < 1.0) {
         eu.hp = Math.max(1, Math.round((eu.maxHp || eu.hp || 100) * hpRatio));
+      }
+      if (Number(owSpec.enemyBattleFatigue || 0) > 0) {
+        eu.battleFatigue = Number(owSpec.enemyBattleFatigue);
+        eu.battleFatigueHealMult = Number(owSpec.enemyBattleFatigueHealMult ?? 1.0);
       }
     }
   }
@@ -3963,6 +3969,7 @@ function showPostBattleModal(report, matGain, growthSummary = [], winMeta = null
         endHpPct: avgHpPct,
         memberHpPctMap,
         koIds,
+        battleRounds: Number(battle?.cycleNum || 1),
         encounterSpec: owCtx.encounterSpec || null,
       });
     });

@@ -394,6 +394,45 @@ export const COMBAT_POOL_METHODS = {
     }
   },
 
+  // v0.9.66: Independent hidden decay bar (fixed speed 200, track 500, flat -10 decay per tick)
+  // Coexists with existing resistance/opposing reduction; decoupled from target AGI; leaves DOTs & hard CC untouched.
+  tickHiddenPoolBars(minDt) {
+    if (!minDt || minDt <= 0) return;
+    const adv = minDt * 200;
+    for (const u of this.units) {
+      if (!u || !u.alive) continue;
+      if (u.buffPools) {
+        for (const [bk, bp] of Object.entries(u.buffPools)) {
+          if (bp.decayMode !== 'fixed_turn_end') continue;
+          bp.hiddenBar = (bp.hiddenBar || 0) + adv;
+          while (bp.hiddenBar >= 500 && bp.cur > 0) {
+            bp.hiddenBar -= 500;
+            bp.cur = Math.max(0, bp.cur - Math.round(10 * (bp.decayMult ?? 1.0)));
+          }
+          if (bp.cur <= 0) {
+            delete u.buffPools[bk];
+            if (bk === 'fireHeart') u.fireHeartTurns = 0;
+            if (bk === 'rally') u.rallyTurns = 0;
+          }
+        }
+      }
+      if (u.debuffPools) {
+        for (const [dk, dp] of Object.entries(u.debuffPools)) {
+          dp.hiddenBar = (dp.hiddenBar || 0) + adv;
+          while (dp.hiddenBar >= 500 && dp.cur > 0) {
+            dp.hiddenBar -= 500;
+            dp.cur = Math.max(0, dp.cur - Math.round(10 * (dp.decayMult ?? 1.0)));
+          }
+          if (dp.cur <= 0) {
+            delete u.debuffPools[dk];
+            u[dk] = 0;
+            if (dk === 'frost') u.freeze = 0;
+          }
+        }
+      }
+    }
+  },
+
   executePurify(caster, target, k = 1.0, flatPower = null) {
     if (!target || !target.alive) return 0;
     let power = flatPower;

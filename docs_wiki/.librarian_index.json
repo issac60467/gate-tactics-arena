@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "count": 195,
+  "count": 196,
   "entries": {
     "sk_401_1": {
       "id": "sk_401_1",
@@ -207,7 +207,7 @@
       "array_key": "skills",
       "item_key": "id",
       "item_val": "sk_405_3",
-      "title": "405 【奧術增幅陣】(2AP/CD3/距4)"
+      "title": "405 【奧術超載】(2AP/CD3/距0)"
     },
     "sk_405_4": {
       "id": "sk_405_4",
@@ -234,7 +234,7 @@
       "array_key": "skills",
       "item_key": "id",
       "item_val": "sk_406_1",
-      "title": "406 【聖光治癒】(1AP/CD0/距4)"
+      "title": "406 【聖光治癒】(1AP/CD1/距4)"
     },
     "sk_406_2": {
       "id": "sk_406_2",
@@ -360,7 +360,7 @@
       "array_key": "skills",
       "item_key": "id",
       "item_val": "sk_409_2",
-      "title": "409 【庇護法陣】(2AP/CD3/距4)"
+      "title": "409 【庇護法陣】(3AP/CD3/距4)"
     },
     "sk_409_3": {
       "id": "sk_409_3",
@@ -902,6 +902,15 @@
       "item_val": "boss_oathwood_mad_dog",
       "title": "area1_floor1 誓木狂犬 (mini_boss)"
     },
+    "mon:area1_floor1:wood_archer": {
+      "id": "mon:area1_floor1:wood_archer",
+      "kind": "json_array_item",
+      "file": "web/data/monsters/area1_floor1.json",
+      "array_key": "monsters",
+      "item_key": "id",
+      "item_val": "wood_archer",
+      "title": "area1_floor1 枯木弓手 (normal_mid)"
+    },
     "mon:area1_floor2:bar_dog": {
       "id": "mon:area1_floor2:bar_dog",
       "kind": "json_array_item",
@@ -1144,27 +1153,27 @@
       "kind": "md_section",
       "file": "docs_wiki/books/01_world_and_expedition.md",
       "start_line": 3,
-      "end_line": 178,
+      "end_line": 183,
       "heading": "5v5 爬塔、公會模擬與跨城交流總設計規格",
-      "title": "5v5 爬塔、公會模擬與跨城交流總設計規格 (L3-L178)"
+      "title": "5v5 爬塔、公會模擬與跨城交流總設計規格 (L3-L183)"
     },
     "wiki:01:sec_02": {
       "id": "wiki:01:sec_02",
       "kind": "md_section",
       "file": "docs_wiki/books/01_world_and_expedition.md",
-      "start_line": 179,
-      "end_line": 267,
+      "start_line": 184,
+      "end_line": 272,
       "heading": "地形格與 15×13 地圖池規格",
-      "title": "地形格與 15×13 地圖池規格 (L179-L267)"
+      "title": "地形格與 15×13 地圖池規格 (L184-L272)"
     },
     "wiki:01:sec_03": {
       "id": "wiki:01:sec_03",
       "kind": "md_section",
       "file": "docs_wiki/books/01_world_and_expedition.md",
-      "start_line": 268,
-      "end_line": 334,
+      "start_line": 273,
+      "end_line": 339,
       "heading": "線上即時天下第一武鬥大會 [待定擴充]",
-      "title": "線上即時天下第一武鬥大會 [待定擴充] (L268-L334)"
+      "title": "線上即時天下第一武鬥大會 [待定擴充] (L273-L339)"
     },
     "wiki:02:sec_00": {
       "id": "wiki:02:sec_00",
@@ -1207,18 +1216,18 @@
       "kind": "md_section",
       "file": "docs_wiki/books/03_gear_forging_and_affixes.md",
       "start_line": 1,
-      "end_line": 182,
+      "end_line": 181,
       "heading": "HEADER",
-      "title": "03_gear_forging_and_affixes 檔頭 (L1-L182)"
+      "title": "03_gear_forging_and_affixes 檔頭 (L1-L181)"
     },
     "wiki:03:sec_01": {
       "id": "wiki:03:sec_01",
       "kind": "md_section",
       "file": "docs_wiki/books/03_gear_forging_and_affixes.md",
-      "start_line": 183,
-      "end_line": 188,
+      "start_line": 182,
+      "end_line": 187,
       "heading": "奢華鍛造紅利與拆解 30% 防套利鎖（界門結晶 T1–T8）",
-      "title": "奢華鍛造紅利與拆解 30% 防套利鎖（界門結晶 T1–T8） (L183-L188)"
+      "title": "奢華鍛造紅利與拆解 30% 防套利鎖（界門結晶 T1–T8） (L182-L187)"
     },
     "wiki:04:sec_00": {
       "id": "wiki:04:sec_00",
@@ -1378,117 +1387,117 @@
       "kind": "md_section",
       "file": "docs_wiki/books/06_dual_stat_skills.md",
       "start_line": 126,
-      "end_line": 174,
+      "end_line": 178,
       "heading": "409 體魅・聖殿守護",
-      "title": "409 體魅・聖殿守護 (L126-L174)"
+      "title": "409 體魅・聖殿守護 (L126-L178)"
     },
     "wiki:06:sec_05": {
       "id": "wiki:06:sec_05",
       "kind": "md_section",
       "file": "docs_wiki/books/06_dual_stat_skills.md",
-      "start_line": 175,
-      "end_line": 230,
+      "start_line": 179,
+      "end_line": 234,
       "heading": "410 敏感・暗影刺客神射手",
-      "title": "410 敏感・暗影刺客神射手 (L175-L230)"
+      "title": "410 敏感・暗影刺客神射手 (L179-L234)"
     },
     "wiki:06:sec_06": {
       "id": "wiki:06:sec_06",
       "kind": "md_section",
       "file": "docs_wiki/books/06_dual_stat_skills.md",
-      "start_line": 231,
-      "end_line": 285,
+      "start_line": 235,
+      "end_line": 289,
       "heading": "411 敏魔・瞬影法師",
-      "title": "411 敏魔・瞬影法師 (L231-L285)"
+      "title": "411 敏魔・瞬影法師 (L235-L289)"
     },
     "wiki:06:sec_07": {
       "id": "wiki:06:sec_07",
       "kind": "md_section",
       "file": "docs_wiki/books/06_dual_stat_skills.md",
-      "start_line": 286,
-      "end_line": 336,
+      "start_line": 290,
+      "end_line": 340,
       "heading": "412 敏魅・戰地斥候舞者",
-      "title": "412 敏魅・戰地斥候舞者 (L286-L336)"
+      "title": "412 敏魅・戰地斥候舞者 (L290-L340)"
     },
     "wiki:06:sec_08": {
       "id": "wiki:06:sec_08",
       "kind": "md_section",
       "file": "docs_wiki/books/06_dual_stat_skills.md",
-      "start_line": 337,
-      "end_line": 383,
+      "start_line": 341,
+      "end_line": 386,
       "heading": "413 感魔・元素狙擊手",
-      "title": "413 感魔・元素狙擊手 (L337-L383)"
+      "title": "413 感魔・元素狙擊手 (L341-L386)"
     },
     "wiki:06:sec_09": {
       "id": "wiki:06:sec_09",
       "kind": "md_section",
       "file": "docs_wiki/books/06_dual_stat_skills.md",
-      "start_line": 384,
-      "end_line": 435,
+      "start_line": 387,
+      "end_line": 443,
       "heading": "414 感魅・軍師戰術指揮",
-      "title": "414 感魅・軍師戰術指揮 (L384-L435)"
+      "title": "414 感魅・軍師戰術指揮 (L387-L443)"
     },
     "wiki:06:sec_10": {
       "id": "wiki:06:sec_10",
       "kind": "md_section",
       "file": "docs_wiki/books/06_dual_stat_skills.md",
-      "start_line": 436,
-      "end_line": 489,
+      "start_line": 444,
+      "end_line": 497,
       "heading": "415 魔魅・神官心靈術士",
-      "title": "415 魔魅・神官心靈術士 (L436-L489)"
+      "title": "415 魔魅・神官心靈術士 (L444-L497)"
     },
     "wiki:06:sec_11": {
       "id": "wiki:06:sec_11",
       "kind": "md_section",
       "file": "docs_wiki/books/06_dual_stat_skills.md",
-      "start_line": 490,
-      "end_line": 547,
+      "start_line": 498,
+      "end_line": 555,
       "heading": "416 體敏・武僧柔道家",
-      "title": "416 體敏・武僧柔道家 (L490-L547)"
+      "title": "416 體敏・武僧柔道家 (L498-L555)"
     },
     "wiki:06:sec_12": {
       "id": "wiki:06:sec_12",
       "kind": "md_section",
       "file": "docs_wiki/books/06_dual_stat_skills.md",
-      "start_line": 548,
-      "end_line": 610,
+      "start_line": 556,
+      "end_line": 618,
       "heading": "417 力體・重裝騎士",
-      "title": "417 力體・重裝騎士 (L548-L610)"
+      "title": "417 力體・重裝騎士 (L556-L618)"
     },
     "wiki:06:sec_13": {
       "id": "wiki:06:sec_13",
       "kind": "md_section",
       "file": "docs_wiki/books/06_dual_stat_skills.md",
-      "start_line": 611,
-      "end_line": 663,
+      "start_line": 619,
+      "end_line": 671,
       "heading": "418 力敏・狂戰士",
-      "title": "418 力敏・狂戰士 (L611-L663)"
+      "title": "418 力敏・狂戰士 (L619-L671)"
     },
     "wiki:06:sec_14": {
       "id": "wiki:06:sec_14",
       "kind": "md_section",
       "file": "docs_wiki/books/06_dual_stat_skills.md",
-      "start_line": 664,
-      "end_line": 719,
+      "start_line": 672,
+      "end_line": 727,
       "heading": "419 力魔・魔劍士",
-      "title": "419 力魔・魔劍士 (L664-L719)"
+      "title": "419 力魔・魔劍士 (L672-L727)"
     },
     "wiki:06:sec_15": {
       "id": "wiki:06:sec_15",
       "kind": "md_section",
       "file": "docs_wiki/books/06_dual_stat_skills.md",
-      "start_line": 720,
-      "end_line": 773,
+      "start_line": 728,
+      "end_line": 781,
       "heading": "420 力魅・戰場統帥",
-      "title": "420 力魅・戰場統帥 (L720-L773)"
+      "title": "420 力魅・戰場統帥 (L728-L781)"
     },
     "wiki:06:sec_16": {
       "id": "wiki:06:sec_16",
       "kind": "md_section",
       "file": "docs_wiki/books/06_dual_stat_skills.md",
-      "start_line": 774,
-      "end_line": 828,
+      "start_line": 782,
+      "end_line": 836,
       "heading": "421 體感・哨兵反制專家",
-      "title": "421 體感・哨兵反制專家 (L774-L828)"
+      "title": "421 體感・哨兵反制專家 (L782-L836)"
     },
     "wiki:07:sec_00": {
       "id": "wiki:07:sec_00",
@@ -1603,54 +1612,54 @@
       "kind": "md_section",
       "file": "docs_wiki/books/09_exploration_events.md",
       "start_line": 3,
-      "end_line": 12,
+      "end_line": 11,
       "heading": "探索事件系統總則（3 層事件池與執行紅線）",
-      "title": "探索事件系統總則（3 層事件池與執行紅線） (L3-L12)"
+      "title": "探索事件系統總則（3 層事件池與執行紅線） (L3-L11)"
     },
     "wiki:09:sec_02": {
       "id": "wiki:09:sec_02",
       "kind": "md_section",
       "file": "docs_wiki/books/09_exploration_events.md",
-      "start_line": 13,
-      "end_line": 114,
+      "start_line": 12,
+      "end_line": 113,
       "heading": "全區共通事件池（global｜7 個）",
-      "title": "全區共通事件池（global｜7 個） (L13-L114)"
+      "title": "全區共通事件池（global｜7 個） (L12-L113)"
     },
     "wiki:09:sec_03": {
       "id": "wiki:09:sec_03",
       "kind": "md_section",
       "file": "docs_wiki/books/09_exploration_events.md",
-      "start_line": 115,
-      "end_line": 163,
+      "start_line": 114,
+      "end_line": 162,
       "heading": "第 1 區《幽暗森林》共通事件池（zone_1｜4 個）",
-      "title": "第 1 區《幽暗森林》共通事件池（zone_1｜4 個） (L115-L163)"
+      "title": "第 1 區《幽暗森林》共通事件池（zone_1｜4 個） (L114-L162)"
     },
     "wiki:09:sec_04": {
       "id": "wiki:09:sec_04",
       "kind": "md_section",
       "file": "docs_wiki/books/09_exploration_events.md",
-      "start_line": 164,
-      "end_line": 196,
+      "start_line": 163,
+      "end_line": 195,
       "heading": "第 1 層《密林外圍》專屬事件（zone_1_f1｜2 個）",
-      "title": "第 1 層《密林外圍》專屬事件（zone_1_f1｜2 個） (L164-L196)"
+      "title": "第 1 層《密林外圍》專屬事件（zone_1_f1｜2 個） (L163-L195)"
     },
     "wiki:09:sec_05": {
       "id": "wiki:09:sec_05",
       "kind": "md_section",
       "file": "docs_wiki/books/09_exploration_events.md",
-      "start_line": 197,
-      "end_line": 238,
+      "start_line": 196,
+      "end_line": 237,
       "heading": "第 2 層《密林入侵帶》專屬事件（zone_1_f2｜3 個）",
-      "title": "第 2 層《密林入侵帶》專屬事件（zone_1_f2｜3 個） (L197-L238)"
+      "title": "第 2 層《密林入侵帶》專屬事件（zone_1_f2｜3 個） (L196-L237)"
     },
     "wiki:09:sec_06": {
       "id": "wiki:09:sec_06",
       "kind": "md_section",
       "file": "docs_wiki/books/09_exploration_events.md",
-      "start_line": 239,
-      "end_line": 242,
+      "start_line": 238,
+      "end_line": 241,
       "heading": "第 3～4 層專屬事件預留（zone_1_f3 / zone_1_f4）",
-      "title": "第 3～4 層專屬事件預留（zone_1_f3 / zone_1_f4） (L239-L242)"
+      "title": "第 3～4 層專屬事件預留（zone_1_f3 / zone_1_f4） (L238-L241)"
     },
     "wiki:10:sec_00": {
       "id": "wiki:10:sec_00",
