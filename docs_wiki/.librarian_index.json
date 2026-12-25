@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "count": 196,
+  "count": 195,
   "entries": {
     "sk_401_1": {
       "id": "sk_401_1",
@@ -1133,12 +1133,6 @@
       "file": "web/data/arena/arena_top16_f2.json",
       "title": "arena/arena_top16_f2.json"
     },
-    "data:arena:rl_top16_f2": {
-      "id": "data:arena:rl_top16_f2",
-      "kind": "json_file",
-      "file": "web/data/arena/rl_top16_f2.json",
-      "title": "arena/rl_top16_f2.json"
-    },
     "wiki:01:sec_00": {
       "id": "wiki:01:sec_00",
       "kind": "md_section",
@@ -1207,9 +1201,9 @@
       "kind": "md_section",
       "file": "docs_wiki/books/02_core_stats_and_combat_rules.md",
       "start_line": 62,
-      "end_line": 350,
+      "end_line": 355,
       "heading": "通用基礎指令與狀態位移規則",
-      "title": "通用基礎指令與狀態位移規則 (L62-L350)"
+      "title": "通用基礎指令與狀態位移規則 (L62-L355)"
     },
     "wiki:03:sec_00": {
       "id": "wiki:03:sec_00",
@@ -1514,8 +1508,8 @@
       "file": "docs_wiki/books/07_personalities_mods_and_keystones.md",
       "start_line": 3,
       "end_line": 90,
-      "heading": "50 條五色純戰鬥個性與 0-Token 觸發基準",
-      "title": "50 條五色純戰鬥個性與 0-Token 觸發基準 (L3-L90)"
+      "heading": "45 條五色純戰鬥個性與 0-Token 觸發基準",
+      "title": "45 條五色純戰鬥個性與 0-Token 觸發基準 (L3-L90)"
     },
     "wiki:07:sec_02": {
       "id": "wiki:07:sec_02",

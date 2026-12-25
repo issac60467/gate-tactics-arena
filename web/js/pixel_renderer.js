@@ -389,8 +389,29 @@ export class PixelSpriteAtlas {
   }
 
   getSprite(id, tintOverride = null) {
-    if (!tintOverride && this.externalImages.has(id)) {
-      return this.externalImages.get(id);
+    if (this.externalImages.has(id)) {
+      const extImg = this.externalImages.get(id);
+      if (!tintOverride) return extImg;
+      const extTintKey = `ext::${id}::${tintOverride}`;
+      if (this.cache.has(extTintKey)) return this.cache.get(extTintKey);
+      if (typeof document !== 'undefined') {
+        const w = extImg.naturalWidth || 16;
+        const h = extImg.naturalHeight || 16;
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const g = c.getContext('2d');
+        preparePixelContext(g);
+        g.drawImage(extImg, 0, 0, w, h);
+        // Crisp 3x3 guild-color plume/badge at top-right so rival NPC guilds keep distinct colors
+        g.fillStyle = '#0f172a';
+        g.fillRect(w - 5, 0, 5, 5);
+        g.fillStyle = tintOverride;
+        g.fillRect(w - 4, 1, 3, 3);
+        this.cache.set(extTintKey, c);
+        return c;
+      }
+      return extImg;
     }
     const cacheKey = tintOverride ? `${id}::${tintOverride}` : id;
     if (this.cache.has(cacheKey)) return this.cache.get(cacheKey);

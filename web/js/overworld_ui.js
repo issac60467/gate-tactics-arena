@@ -767,9 +767,14 @@ function renderSidebarAndBanner() {
   if (restBox) {
     const curKey = `${sq.q},${sq.r}`;
     const onUnlockedRest = world.unlockedRestPoints.includes(curKey);
+    const isJammedHere = sq.jammedRestKey === curKey && Number(sq.jammedRestHours || 0) > 0;
     const btns = [];
     if (onUnlockedRest && sq.state !== 'returned') {
-      btns.push(`<button class="pixel-btn gold sm" data-ow-rest-return="1">🏠 從休息處免費返城</button>`);
+      if (isJammedHere) {
+        btns.push(`<button class="pixel-btn sm" disabled title="遭敵對公會篝火背刺干擾，擊退敵方或等待消散後恢復">🔒 傳送陣遭干擾封鎖中</button>`);
+      } else {
+        btns.push(`<button class="pixel-btn gold sm" data-ow-rest-return="1">🏠 從休息處免費返城</button>`);
+      }
     }
     for (const rk of world.unlockedRestPoints) {
       if (rk === curKey && sq.state !== 'returned') continue;
@@ -852,7 +857,7 @@ function renderSidebarAndBanner() {
       actEl.innerHTML = '';
 
       // Optional expandable Enemy Intel button (no meta "PR Tier X" text shown!)
-      const hasCombatTarget = ['post_battle_ambush', 'npc_encounter', 'witness_battle', 'monster_encounter', 'landmark_challenge'].includes(d.type);
+      const hasCombatTarget = ['post_battle_ambush', 'npc_encounter', 'witness_battle', 'campfire_dilemma', 'monster_encounter', 'landmark_challenge'].includes(d.type);
       if (hasCombatTarget) {
         const intelBtn = document.createElement('button');
         intelBtn.className = 'pixel-btn sm';
@@ -888,6 +893,8 @@ function renderSidebarAndBanner() {
               ? buildOverworldBattleEncounter(world, sq, res.landmarkChallenge, world._rngState)
               : res.monsterEntity
               ? buildOverworldBattleEncounter(world, sq, res.monsterEntity, world._rngState)
+              : res.campfireBattle
+              ? buildOverworldBattleEncounter(world, sq, res.campfireBattle, world._rngState)
               : res.eventBattle
               ? {
                   kind: res.eventBattle.kind,
@@ -897,12 +904,16 @@ function renderSidebarAndBanner() {
                   floor: 1,
                   enemyIds: ['mon_boar', 'mon_cat', 'enemy_oathwood_pup', 'mon_axolotl'],
                 }
-              : buildOverworldBattleEncounter(world, sq, d.npcGuild || d.watcher || {}, world._rngState);
+              : buildOverworldBattleEncounter(world, sq, { ...(d.npcGuild || d.watcher || {}), robbedNpcGuild: opt.id === 'ambush' || opt.id === 'lay_ambush' }, world._rngState);
+            const effAllyCtb = typeof res.allyCtbBonus === 'number' ? res.allyCtbBonus : (d.initiator === 'player' ? ambushCtb : 0);
+            const effEnemyCtb = typeof res.enemyCtbBonus === 'number'
+              ? res.enemyCtbBonus
+              : (Number(d.enemyAmbushCtb || 0) > 0 ? Number(d.enemyAmbushCtb) : (d.initiator === 'npc' ? ambushCtb : 0));
             bridge.launchRealBattle({
               squadId: sq.id,
-              label: res.landmarkChallenge?.label || res.monsterEntity?.name || res.eventBattle?.label || d.npcGuild?.name || d.watcher?.name || '界門遭遇戰',
-              allyCtbBonus: d.initiator === 'player' ? ambushCtb : 0,
-              enemyCtbBonus: d.initiator === 'npc' ? ambushCtb : 0,
+              label: res.landmarkChallenge?.label || res.monsterEntity?.name || res.campfireBattle?.name || res.eventBattle?.label || d.npcGuild?.name || d.watcher?.name || '界門遭遇戰',
+              allyCtbBonus: effAllyCtb,
+              enemyCtbBonus: effEnemyCtb,
               floor: encSpec.floor || 1,
               encounterSpec: encSpec,
               memberSnapshots: buildOverworldCombatSnapshot(sq, owConfig),
@@ -1525,7 +1536,10 @@ export async function initOverworldBridge(bridgeCallbacks) {
           memberHpPctMap,
           koIds,
           battleRounds,
-          crystalReward: victory ? { tier: rewardTier, qty: rewardQty } : null,
+          defeatedNpcGuildId: victory && encounterSpec?.kind === 'npc_guild' ? encounterSpec.guildId : null,
+          robbedNpcGuild: Boolean(victory && encounterSpec?.robbedNpcGuild),
+          campfireBetrayal: Boolean(victory && encounterSpec?.campfireBetrayal),
+          crystalReward: victory && encounterSpec?.kind !== 'npc_guild' ? { tier: rewardTier, qty: rewardQty } : null,
         },
         owConfig
       );

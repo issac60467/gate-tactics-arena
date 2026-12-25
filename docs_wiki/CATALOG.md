@@ -1,6 +1,6 @@
 # 館藏簡易總目錄（CATALOG｜常駐白名單直讀）
 
-> 由 `python tools/librarian.py reindex` 自動產生，共 **196** 筆館藏 ID。
+> 由 `python tools/librarian.py reindex` 自動產生，共 **195** 筆館藏 ID。
 > 用法：`python tools/librarian.py search <關鍵字>` ➔ `borrow <ID>` ➔ `update <ID> --hash <HASH> --file <PATCH>`。
 
 ## 一、百科分冊章節（docs_wiki/books/01–10）（62）
@@ -11,7 +11,7 @@
 - `wiki:02:sec_00` | `docs_wiki/books/02_core_stats_and_combat_rules.md` | 02_core_stats_and_combat_rules 檔頭 (L1-L2)
 - `wiki:02:sec_01` | `docs_wiki/books/02_core_stats_and_combat_rules.md` | 【久戰疲勞】PvP 防龜收尾規則（僅限幽靈隊 PvP／天下第一武鬥大會） (L3-L14)
 - `wiki:02:sec_02` | `docs_wiki/books/02_core_stats_and_combat_rules.md` | 六大基礎素質與戰鬥衍生公式 (L15-L61)
-- `wiki:02:sec_03` | `docs_wiki/books/02_core_stats_and_combat_rules.md` | 通用基礎指令與狀態位移規則 (L62-L350)
+- `wiki:02:sec_03` | `docs_wiki/books/02_core_stats_and_combat_rules.md` | 通用基礎指令與狀態位移規則 (L62-L355)
 - `wiki:03:sec_00` | `docs_wiki/books/03_gear_forging_and_affixes.md` | 03_gear_forging_and_affixes 檔頭 (L1-L181)
 - `wiki:03:sec_01` | `docs_wiki/books/03_gear_forging_and_affixes.md` | 奢華鍛造紅利與拆解 30% 防套利鎖（界門結晶 T1–T8） (L182-L187)
 - `wiki:04:sec_00` | `docs_wiki/books/04_tactical_ai_and_monster_rules.md` | 04_tactical_ai_and_monster_rules 檔頭 (L1-L2)
@@ -45,7 +45,7 @@
 - `wiki:06:sec_15` | `docs_wiki/books/06_dual_stat_skills.md` | 420 力魅・戰場統帥 (L728-L781)
 - `wiki:06:sec_16` | `docs_wiki/books/06_dual_stat_skills.md` | 421 體感・哨兵反制專家 (L782-L836)
 - `wiki:07:sec_00` | `docs_wiki/books/07_personalities_mods_and_keystones.md` | 07_personalities_mods_and_keystones 檔頭 (L1-L2)
-- `wiki:07:sec_01` | `docs_wiki/books/07_personalities_mods_and_keystones.md` | 50 條五色純戰鬥個性與 0-Token 觸發基準 (L3-L90)
+- `wiki:07:sec_01` | `docs_wiki/books/07_personalities_mods_and_keystones.md` | 45 條五色純戰鬥個性與 0-Token 觸發基準 (L3-L90)
 - `wiki:07:sec_02` | `docs_wiki/books/07_personalities_mods_and_keystones.md` | 通用強化模組庫（46 條・POE 輔助寶石式｜含 15 顆消耗池寶石） (L91-L180)
 - `wiki:07:sec_03` | `docs_wiki/books/07_personalities_mods_and_keystones.md` | 條件浮現核心天賦盤（21 顆） (L181-L383)
 - `wiki:08:sec_00` | `docs_wiki/books/08_area1_dark_forest_bestiary.md` | 08_area1_dark_forest_bestiary 檔頭 (L1-L2)
@@ -204,7 +204,6 @@
 - `evt:evt_z1f2_rogue_construction` | `web/data/events/zone1_f2/evt_z1f2_rogue_construction.json` | 失控的違建工地 (zone1_f2)
 - `evt:evt_z1f2_unstable_rift` | `web/data/events/zone1_f2/evt_z1f2_unstable_rift.json` | 失控的空間裂縫 (zone1_f2)
 
-## 五、幽靈隊與競技場資料（web/data/ghosts, arena）（3）
+## 五、幽靈隊與競技場資料（web/data/ghosts, arena）（2）
 - `data:ghosts:npc_ghost_squads` | `web/data/ghosts/npc_ghost_squads.json` | ghosts/npc_ghost_squads.json
 - `data:arena:arena_top16_f2` | `web/data/arena/arena_top16_f2.json` | arena/arena_top16_f2.json
-- `data:arena:rl_top16_f2` | `web/data/arena/rl_top16_f2.json` | arena/rl_top16_f2.json

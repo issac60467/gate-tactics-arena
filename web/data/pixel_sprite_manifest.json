@@ -3,7 +3,7 @@
   "tileSize": 16,
   "assetBaseDir": "assets/pixel_sprites",
   "hotSwapNote": "Place matching <id>.png files inside web/assets/pixel_sprites/ and set enabled=true (or leave autoProbe=false until art files exist) to hot-swap procedural placeholders with final pixel art.",
-  "autoProbeExternalPng": false,
+  "autoProbeExternalPng": true,
   "sprites": {
     "gate_portal": { "png": "gate_portal.png", "size": 16, "glow": "rgba(88,166,255,0.42)", "glowRadius": 1.6 },
     "campfire_rest": { "png": "campfire_rest.png", "size": 16, "glow": "rgba(251,146,60,0.48)", "glowRadius": 1.9 },

@@ -15,7 +15,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 
-import { computeCombatStats, buildDefaultGambits } from '../web/js/formulas.js';
+import { computeCombatStats, buildDefaultGambits, buildBehaviorPresetGambits } from '../web/js/formulas.js';
 import { buildHexMap, offsetToCube } from '../web/js/hex_engine.js';
 import { loadAll90Skills } from '../web/js/skills_talents.js';
 import { BattleSession } from '../web/js/combat_engine.js';
@@ -53,7 +53,7 @@ const STAGE_PLAYER_BUDGET = { early: 145, mid: 150, late: 158, elite: 158, boss:
 // Round 2 simulation-only monster target stat sums (formal JSON/wiki untouched)
 const MONSTER_TARGET_SUM = {
   mon_boar: 130, mon_cat: 130, enemy_oathwood_pup: 130, mon_axolotl: 130,
-  v1_knight_boar: 155, v1_mage_cat: 155, v1_rogue_cat_girl: 155,
+  v1_knight_boar: 155, v1_mage_cat: 155, v1_rogue_cat_girl: 155, wood_archer: 155,
   scissor_hand: 195, elite_scissor_hand: 210,
   boss_oathwood_mad_dog: 235,
 };
@@ -86,6 +86,7 @@ const MONSTER_RULES = {
   scissor_hand:          { sig: ['AGI'],        quad: 'elite_dodge', modes: ['flank', 'vanguard'] },
   elite_scissor_hand:    { sig: ['AGI'],        quad: 'elite_dodge', modes: ['flank', 'vanguard'] },
   enemy_oathwood_pup:    { sig: ['STR', 'AGI'], quad: 'balanced',    modes: ['vanguard', 'flank'] },
+  wood_archer:           { sig: ['PER'],        quad: 'balanced',    modes: ['snipe', 'kite'] },
   boss_oathwood_mad_dog: { sig: ['CON'],        quad: 'balanced',    modes: ['vanguard', 'hold_line'] },
 };
 
@@ -106,7 +107,7 @@ const CLUSTERS = {
     earlyFlex: ['enemy_oathwood_pup', 'mon_cat', 'mon_boar'],
     midCore:   ['enemy_oathwood_pup', 'enemy_oathwood_pup', 'mon_cat'],
     lateCore:  ['enemy_oathwood_pup', 'enemy_oathwood_pup', 'v1_mage_cat'],
-    flexPool:  ['enemy_oathwood_pup', 'mon_cat', 'v1_mage_cat'],
+    flexPool:  ['enemy_oathwood_pup', 'mon_cat', 'v1_mage_cat', 'wood_archer'],
   },
   stalker_cat: {
     name: '🐱 潛行黃雀群',
@@ -114,7 +115,7 @@ const CLUSTERS = {
     earlyFlex: ['mon_cat', 'enemy_oathwood_pup', 'mon_axolotl'],
     midCore:   ['v1_rogue_cat_girl', 'mon_cat', 'enemy_oathwood_pup'],
     lateCore:  ['v1_rogue_cat_girl', 'mon_cat', 'v1_rogue_cat_girl'],
-    flexPool:  ['mon_cat', 'enemy_oathwood_pup', 'v1_mage_cat'],
+    flexPool:  ['mon_cat', 'enemy_oathwood_pup', 'v1_mage_cat', 'wood_archer'],
   },
   magic_mix: {
     name: '🔮 魔導混編群',
@@ -122,7 +123,7 @@ const CLUSTERS = {
     earlyFlex: ['mon_axolotl', 'mon_boar', 'mon_cat'],
     midCore:   ['v1_mage_cat', 'mon_axolotl', 'v1_knight_boar'],
     lateCore:  ['v1_mage_cat', 'mon_axolotl', 'v1_mage_cat'],
-    flexPool:  ['mon_axolotl', 'v1_knight_boar', 'v1_rogue_cat_girl'],
+    flexPool:  ['mon_axolotl', 'v1_knight_boar', 'v1_rogue_cat_girl', 'wood_archer'],
   },
 };
 const CLUSTER_IDS = Object.keys(CLUSTERS);
@@ -139,11 +140,21 @@ function mulberry32(seed) {
 }
 
 // ---------- Strict Player Legality Helpers ----------
-function randomStatBuild(rng, budget = START_STAT_BUDGET) {
+const WEAPON_STAT_AFFINITY = {
+  greatsword:   ['STR', 'CON'],
+  shield_sword: ['CON', 'STR', 'CHA'],
+  polearm:      ['STR', 'CON', 'PER'],
+  dagger:       ['AGI', 'PER', 'STR'],
+  bow:          ['PER', 'AGI', 'STR'],
+  staff:        ['MAG', 'CHA', 'CON'],
+};
+
+function randomStatBuild(rng, budget = START_STAT_BUDGET, weapon = null) {
   const st = { STR: 10, AGI: 10, CON: 10, PER: 10, MAG: 10, CHA: 10 };
   let rem = budget - 60;
+  const aff = weapon && WEAPON_STAT_AFFINITY[weapon] ? WEAPON_STAT_AFFINITY[weapon] : null;
   const order = [...STAT_KEYS].sort(() => rng() - 0.5);
-  const primaries = order.slice(0, 2 + (rng() < 0.35 ? 1 : 0));
+  const primaries = aff && rng() < 0.85 ? aff : order.slice(0, 2 + (rng() < 0.35 ? 1 : 0));
   while (rem > 0) {
     const k = rng() < 0.78 ? primaries[Math.floor(rng() * primaries.length)] : STAT_KEYS[Math.floor(rng() * 6)];
     if (st[k] >= 55) continue;
@@ -232,7 +243,7 @@ function buildLegalLoadout(baseStats, weaponType, rng, preferredIds = [], prefer
   return { skills: picked, branches };
 }
 
-function applySkillWithBranch(sk, branchId) {
+function applySkillWithBranch(sk, branchId, weapon = null) {
   if (!sk) return null;
   const out = { ...sk, mods: [] };
   if (branchId && Array.isArray(sk.branches)) {
@@ -245,18 +256,31 @@ function applySkillWithBranch(sk, branchId) {
       out.mods.push(b.id);
     }
   }
+  if (weapon === 'polearm' && out.category === '武器戰技' && out.range === 1) {
+    out.range = 2;
+  }
   return out;
+}
+
+function inferHeroBehaviorMode(weapon, skills) {
+  const hasSupport = (skills || []).some((s) => s.heal_base_mult || s.heal_max_hp_pct || s.shield_max_hp_pct || s.purify);
+  if (weapon === 'staff') return hasSupport ? 'support' : 'kite';
+  if (weapon === 'shield_sword' || weapon === 'polearm') return 'hold_line';
+  if (weapon === 'bow') return 'snipe';
+  if (weapon === 'dagger') return 'flank';
+  return 'vanguard';
 }
 
 // ---------- Blue (Player 7-Hero) Genome ----------
 function randomPlayerGenome(rng) {
   const heroes = [];
   for (let i = 0; i < 7; i++) {
-    const stats = randomStatBuild(rng);
-    const weapon = WEAPON_POOL[Math.floor(rng() * WEAPON_POOL.length)];
+    const weapon = WEAPON_POOL[i < 6 ? i : Math.floor(rng() * WEAPON_POOL.length)];
+    const stats = randomStatBuild(rng, START_STAT_BUDGET, weapon);
     const lo = buildLegalLoadout(stats, weapon, rng);
     heroes.push({ stats, weapon, skills: lo.skills, branches: lo.branches });
   }
+  heroes.sort(() => rng() - 0.5);
   // Rotation preferences: for each encounter type, ordered 7 hero indices (top 5 start)
   const rotationPrefs = {};
   for (const ek of ENCOUNTER_KEYS) {
@@ -404,7 +428,7 @@ function randomRedGenome(rng) {
       frontFirst: rng() < 0.5,
     };
   }
-  const allMidPool = ['mon_boar', 'mon_cat', 'enemy_oathwood_pup', 'mon_axolotl', 'v1_knight_boar', 'v1_mage_cat', 'v1_rogue_cat_girl'];
+  const allMidPool = ['mon_boar', 'mon_cat', 'enemy_oathwood_pup', 'mon_axolotl', 'v1_knight_boar', 'v1_mage_cat', 'v1_rogue_cat_girl', 'wood_archer'];
   const eliteFlex = [0, 1, 2, 3].map(() => allMidPool[Math.floor(rng() * allMidPool.length)]);
   return { species, clusterFlex, eliteFlex };
 }
@@ -440,7 +464,7 @@ function mutateRed(g, rng) {
     if (rng() < 0.20) cf.frontFirst = !cf.frontFirst;
     clusterFlex[cid] = cf;
   }
-  const allMidPool = ['mon_boar', 'mon_cat', 'enemy_oathwood_pup', 'mon_axolotl', 'v1_knight_boar', 'v1_mage_cat', 'v1_rogue_cat_girl'];
+  const allMidPool = ['mon_boar', 'mon_cat', 'enemy_oathwood_pup', 'mon_axolotl', 'v1_knight_boar', 'v1_mage_cat', 'v1_rogue_cat_girl', 'wood_archer'];
   const eliteFlex = [...g.eliteFlex];
   if (rng() < 0.35) eliteFlex[Math.floor(rng() * eliteFlex.length)] = allMidPool[Math.floor(rng() * allMidPool.length)];
   return { species, clusterFlex, eliteFlex };
@@ -481,11 +505,14 @@ function scaleHeroStatsForStage(baseStats, stage) {
 function buildAllyUnit(heroGene, slotIdx, state, activeMap, stage = 'early') {
   const baseStats = scaleHeroStatsForStage(heroGene.stats, stage);
   const d = computeCombatStats(baseStats);
+  if (heroGene.weapon === 'shield_sword') {
+    d.block_pct = Number(Math.min(80, (d.block_pct || 0) + 8).toFixed(1));
+  }
   const legalIds = heroGene.skills.filter((id) => isSkillLegalForHero(skillById.get(id), baseStats, heroGene.weapon));
-  const skills = legalIds.map((id) => applySkillWithBranch(skillById.get(id), heroGene.branches?.[id])).filter(Boolean);
+  const skills = legalIds.map((id) => applySkillWithBranch(skillById.get(id), heroGene.branches?.[id], heroGene.weapon)).filter(Boolean);
   const maxHp = Math.max(60, Math.round(d.max_hp));
   const curHp = Math.max(1, Math.round(maxHp * Math.max(0.10, state.hpPct / 100)));
-  const isSupport = skills.some((s) => s.id === 'sk_406_1' || s.id === 'sk_406_2' || s.id === 'sk_415_2');
+  const behaviorMode = inferHeroBehaviorMode(heroGene.weapon, skills);
   const bf = state.fatigue || 0;
   return {
     id: `ally_${slotIdx}`,
@@ -503,8 +530,8 @@ function buildAllyUnit(heroGene, slotIdx, state, activeMap, stage = 'early') {
     facing: 0,
     skills,
     weaponType: heroGene.weapon,
-    behaviorMode: isSupport ? 'support' : ((heroGene.weapon === 'bow' || heroGene.weapon === 'staff') ? 'kite' : 'vanguard'),
-    gambits: buildDefaultGambits ? buildDefaultGambits(skills, isSupport ? 'support' : 'dps') : [],
+    behaviorMode,
+    gambits: buildBehaviorPresetGambits ? buildBehaviorPresetGambits(skills, behaviorMode) : (buildDefaultGambits ? buildDefaultGambits(skills) : []),
     battleFatigue: bf,
     battleFatigueHealMult: Math.max(0.5, 1 - bf * 0.05),
   };
@@ -903,7 +930,7 @@ async function main() {
 
     const lines = [
       `# 《界門裂隙》RL v5 紅藍對抗共同演化報告（${GENS}代 × 藍${POP}／紅${RED_POP} × 9戰連續爬塔）`,
-      `- **規則基準**：依 \`00_常用與文件中心/怪物RL對抗演化標準_編修稿.txt\`（真實 F1 十怪、4 半固定群落、±20% 總和鎖死、四象限防禦、5＋2 動態輪替、30% 名人堂）`,
+      `- **規則基準**：依 \`00_常用與文件中心/怪物RL對抗演化標準_編修稿.txt\`（真實 F1 十一怪含枯木弓手、4 半固定群落、±20% 總和鎖死、四象限防禦、5＋2 動態輪替、30% 名人堂）`,
       `- **進度狀態**：已完成 **Gen ${gen} / ${GENS}**（${WORKERS} 執行緒背景運行）`,
       `- **開始時間**：${startIso} ｜ **最新寫入**：${new Date().toISOString()}`,
       '',

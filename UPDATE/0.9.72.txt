@@ -1,0 +1,58 @@
+====================================================================
+《界門裂隙：戰棋遠征 × 即時競技場》版本更新紀錄 — v0.9.72
+日期：2026-12-25
+版本：v0.9.72
+主題：公用休息處【篝火囚徒困境】賽局實裝 ＋ 精力疲勞權重與帳篷調整 ＋ 戰弓／長柄 AI 空間站位加權與 Gambit UI 防呆
+Commit：[待本地提交]
+對照規格：
+  - docs_wiki/books/00_system_overview.md（全系統百科速覽：公用休息處篝火囚徒困境、帳篷與身心負荷）
+  - docs_wiki/books/01_world_and_expedition.md（wiki:01:sec_01 身心負荷疲勞權重 80、後備免扣戰鬥精力、帳篷參數與公用休息處篝火囚徒困境）
+  - docs_wiki/books/04_tactical_ai_and_monster_rules.md（wiki:04:sec_02 戰弓【鷹眼精射】≥4 格／高台與長柄【長柄刺擊】2 格免反擊選格加權）
+  - 實作確認書.txt（第一節與第五節燈號同步更新至 v0.9.72）
+====================================================================
+
+一、變更明細
+--------------------------------------------------------------------
+1. 公用休息處【篝火囚徒困境（Campfire Prisoner's Dilemma）】0-Token 重複賽局實裝：
+   - 活體 NPC 公會尋路共用火堆（`web/js/overworld_engine.js`）：當場上競爭 NPC 公會血量 `≤ 65%`、久戰疲勞 `≥ 4` 層或處於 `資源整備` 動向時，會主動尋路前往該層 `public_rest` 駐留休整 `3h`。
+   - 雙向 `PER` 情報不對稱（`evaluateCampfireDilemma`）：公用休息處結界僅阻擋裂隙魔物，不擋其他冒險者公會；當我方與 NPC 公會同格共處時觸發決策。依雙方有效 `PER`（含公關加值）對比識破對方殘血量、攜帶結晶數與背叛傾向提示（綜合對方動向、外交好感、我方行囊結晶誘惑、雙方血量差與過往背刺仇恨 `betrayedByPlayer`）。
+   - 三擇一賽局結算（`resolvePendingDecision` ＋ `overworld_ui.js` ＋ `app.js`）：
+     * **🤝 共享篝火（合作）**：若對方合作則雙贏休滿（回 `85%` 精力、`55%` HP、消 `6` 層久戰疲勞、外交 `+8` 並點亮附近 `2` 處未探索礦點）；若慘遭對方背刺，開戰吃 `-200 CTB` 被伏擊懲罰且休息處傳送陣遭干擾封鎖 `6h`（須打贏或燒傳送信標脫身）。
+     * **🗡️ 暴起黑吃黑（背叛）**：外交 `-35` 並寫入仇恨記憶（日後見面背叛率飆升 `+45%` 且回城策反邊緣人）；若對方無防備則我方享 `-200 CTB` 伏擊先手並於勝戰後劫走對方 `40%–50%` 結晶；若雙方同時拔刀則踢翻篝火（`0` 先手差、`0` 休息回復）正面火併。
+     * **🛡️ 戒備退避（安全閥）**：不開戰、不結仇並免吃 `-200 CTB` 背刺，但放棄本次休整退入鄰格林間（引導玩家動用單次帳篷或信標）。
+   - 實戰地圖與幽靈隊無縫掛載（`web/js/app.js` `launchRealBattle`）：大地圖與篝火公會戰自動匹配載入 5 人合法 NPC 幽靈隊與 `map_campfire_rest` 營火戰場地圖。
+
+2. 大地圖精力【身心負荷】漏洞修補、`5+2` 板凳精力保護與單次帳篷定位拉開：
+   - `web/data/overworld_config.json` ＆ `web/js/overworld_engine.js`：
+     * 將 `wear_fatigue_weight` 由 `60` 調升至 `80`（堵死精力歸 `0` 時 `Wear` 卡在 `60` 永遠不進 `強弩之末 0.78×` 之無損永動漏洞）。
+     * `applyPostBattleOverworldTrauma`：未上場之 `reserve` 板凳後備 `2` 人免扣每場 `cost_battle (20)` 戰鬥精力（僅消耗行軍與採集精力），確保 `5+2` 輪替具備真實體力調度意義。
+     * 單次帳篷（花錢買隱私、避開公用火堆人禍）：負重由 `12` 降至 `8`、回復提升至 `60%` 精力 ＋ `35%` HP ＋ 消減負傷 `trauma -15`、基礎夜襲率由 `30%` 調為 `18%`。
+
+3. 戰弓／長柄 AI 空間站位對齊、Gambit 面板防呆與 RL 演化腳本校正：
+   - `web/js/combat_engine.js`：
+     * `pickBestTileInRange` 新增武器天生空間被動對齊：持 `bow` 攻擊敵方時對距離 `≥ 4` 格（`+24`）與高地 `ΔH ≥ +1`（`+18`）賦予明確正權重並對 `1–3` 格扣分（`-10`），持 `snipe` 戰弓遭貼臉 `≤ 3` 格時允許戰後拉開距離，穩定吃滿【鷹眼精射】`+14%／+22%` 乘區；持 `polearm` 且射程 `2` 格時對 `dist === 2` 加權（`+18`），發揮【長柄刺擊】隔格免反擊優勢。
+   - `web/js/app.js`：修正無頭 UI 巡檢機器人抓出之 `renderGambitEditor()` 空陣列／索引越界 `TypeError` 防呆。
+   - `tools/rl_real_playtester.mjs` ＆ `tools/rl_coevolution_v5.mjs`：改接真實 `buildBehaviorPresetGambits`、武器主副屬性傾向配點、長柄戰技 `range=2`／劍盾 `+8%` 格擋、動態深度推進（`d: 13 ➔ 20 ➔ 27`）與篝火囚徒困境決策分支。
+
+二、異動檔案清單
+--------------------------------------------------------------------
+- `web/data/overworld_config.json`
+- `web/js/overworld_engine.js`
+- `web/js/overworld_ui.js`
+- `web/js/combat_engine.js`
+- `web/js/app.js`
+- `tools/rl_real_playtester.mjs`
+- `tools/rl_coevolution_v5.mjs`
+- `docs_wiki/books/00_system_overview.md`
+- `docs_wiki/books/01_world_and_expedition.md`（經 `librarian.py` 更新）
+- `docs_wiki/books/04_tactical_ai_and_monster_rules.md`（經 `librarian.py` 更新）
+- `實作確認書.txt`
+- `UPDATE/0.9.72.txt`（新增）
+
+三、驗證結果
+--------------------------------------------------------------------
+- `node --check` 全數變更 JS / MJS 模組：0 語法錯誤（PASS）
+- `python -m json.tool web/data/overworld_config.json`：格式合法（PASS）
+- 篝火囚徒困境三分支（共享雙贏／慘遭背刺鎖傳送陣／黑吃黑劫掠與退避）＋ 戰弓 AI 距離 ≥ 4 格選格 ＋ RL 雙腳本冒煙驗證：0 例外、0 NaN（PASS）
+- `librarian.py reindex`、`gen_api_stubs.py`、`audit_tracker.py --verify Zone_00..Zone_06` 全綠燈（PASS）
+====================================================================

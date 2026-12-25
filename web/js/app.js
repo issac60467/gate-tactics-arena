@@ -25,6 +25,7 @@ import {
 } from './crystal_wallet_ui.js';
 import { initCodexUI } from './codex_ui.js';
 import { preparePixelContext } from './pixel_renderer.js';
+import { collectBattleVirtualCtbTokens, renderVirtualCtbTokenHtml } from './formation_ctb_icons.js';
 import { encodeArenaShareCode, decodeAndValidateShareCode } from './arena_share.js';
 import {
   ARMOR_CLASSES,
@@ -1773,7 +1774,10 @@ function openGambitEditor() {
 
 function renderGambitEditor() {
   const allHeroes = [...playerSquad, ...reserveSquad];
+  if (allHeroes.length === 0) return;
+  if (gambitActiveHeroIdx < 0 || gambitActiveHeroIdx >= allHeroes.length) gambitActiveHeroIdx = 0;
   const tabsEl = document.getElementById('gambitHeroTabs');
+  if (!tabsEl) return;
   tabsEl.innerHTML = allHeroes.map((h, i) => `
     <button class="gambit-tab ${i === gambitActiveHeroIdx ? 'active' : ''}" data-idx="${i}">${i >= playerSquad.length ? '🪑' : ''}${h.name}</button>
   `).join('');
@@ -1785,6 +1789,7 @@ function renderGambitEditor() {
   });
 
   const h = allHeroes[gambitActiveHeroIdx];
+  if (!h) return;
   const cardEl = document.getElementById('gambitHeroCard');
   if (cardEl) {
     const spriteUrl = h.appearance
@@ -2754,15 +2759,16 @@ async function startNodeBattle(node) {
     const sMult = Number(owSpec.statMult || 1.0);
     const hpRatio = Math.max(0.15, Math.min(1.0, Number(owSpec.enemyHpPct ?? 100) / 100));
     for (const eu of enemies) {
-      if (sMult > 1.0) {
-        eu.name = `【狂化】${eu.name}`;
+      if (sMult !== 1.0) {
+        if (sMult > 1.0) eu.name = `【狂化】${eu.name}`;
+        else if (owSpec.isJuniorSquad) eu.name = `【見習】${eu.name}`;
         if (eu.derived) {
-          eu.derived.phys_atk = Math.round((eu.derived.phys_atk || 20) * sMult);
-          eu.derived.mag_atk = Math.round((eu.derived.mag_atk || 20) * sMult);
-          eu.derived.phys_def = Math.round((eu.derived.phys_def || 10) * sMult);
-          eu.derived.mag_def = Math.round((eu.derived.mag_def || 10) * sMult);
+          eu.derived.phys_atk = Math.max(1, Math.round((eu.derived.phys_atk || 20) * sMult));
+          eu.derived.mag_atk = Math.max(1, Math.round((eu.derived.mag_atk || 20) * sMult));
+          eu.derived.phys_def = Math.max(0, Math.round((eu.derived.phys_def || 10) * sMult));
+          eu.derived.mag_def = Math.max(0, Math.round((eu.derived.mag_def || 10) * sMult));
         }
-        eu.maxHp = Math.round((eu.maxHp || 300) * sMult);
+        eu.maxHp = Math.max(40, Math.round((eu.maxHp || 300) * sMult));
         eu.hp = eu.maxHp;
       }
       if (hpRatio < 1.0) {
@@ -3020,9 +3026,11 @@ function startRenderLoop() {
 
 function updateCtbTokenPositions() {
   if (!battle || !ctbTrackTokensEl) return;
+  const virtualMap = new Map(collectBattleVirtualCtbTokens(battle).map(t => [t.id, t.ctb]));
   ctbTrackTokensEl.querySelectorAll('.ctb-token').forEach(el => {
     const uid = el.dataset.uid;
-    const cVal = visualCtb.has(uid) ? visualCtb.get(uid) : (battle.getUnit(uid)?.ctb ?? 1000);
+    const fallback = battle.getUnit(uid)?.ctb ?? virtualMap.get(uid) ?? 1000;
+    const cVal = visualCtb.has(uid) ? visualCtb.get(uid) : fallback;
     const pct = Math.max(0, Math.min(100, ((1120 - cVal) / 1120) * 100));
     el.style.left = `${pct.toFixed(1)}%`;
   });
@@ -3083,7 +3091,14 @@ function updateBattleAndAnimations() {
       visualCtb.set(u.id, Math.abs(next - u.ctb) < 1.5 ? u.ctb : next);
     }
   }
-  if (!ctbGlide) updateCtbTokenPositions();
+  if (!ctbGlide) {
+    for (const vTok of collectBattleVirtualCtbTokens(battle)) {
+      const cur = visualCtb.has(vTok.id) ? visualCtb.get(vTok.id) : vTok.ctb;
+      const next = cur + (vTok.ctb - cur) * 0.24;
+      visualCtb.set(vTok.id, Math.abs(next - vTok.ctb) < 1.5 ? vTok.ctb : next);
+    }
+    updateCtbTokenPositions();
+  }
 
   // Advance KO dissolve ghosts
   for (const g of koGhosts) {
@@ -3429,6 +3444,11 @@ function updateBattleAndAnimations() {
           const from = visualCtb.has(u.id) ? visualCtb.get(u.id) : u.ctb;
           const to = Math.max(0, u.ctb - spd * minTicks);
           targets.set(u.id, { from, to });
+        }
+        for (const vTok of collectBattleVirtualCtbTokens(battle)) {
+          const from = visualCtb.has(vTok.id) ? visualCtb.get(vTok.id) : vTok.ctb;
+          const to = vTok.ctbSpeed > 0 ? Math.max(0, vTok.ctb - vTok.ctbSpeed * minTicks) : vTok.ctb;
+          targets.set(vTok.id, { from, to });
         }
         ctbGlide = { progress: 0, speed: 0.055, targets };
         return;
@@ -4273,11 +4293,17 @@ function syncPanels() {
     }
   }
 
-  // Top Horizontal Dynamic CTB Portrait Track
+  // Top Horizontal Dynamic CTB Portrait Track (+ Virtual Formation & Horn Countdown Icons)
+  const virtualTokens = collectBattleVirtualCtbTokens(battle);
+  const zoneTokensHtml = virtualTokens.map((tok, zIdx) => {
+    const cVal = visualCtb.has(tok.id) ? visualCtb.get(tok.id) : tok.ctb;
+    return renderVirtualCtbTokenHtml(tok, cVal, zIdx + 1);
+  }).join('');
+
   const aliveSorted = battle.units
     .filter(u => u.alive)
     .sort((a, b) => b.ctb - a.ctb);
-  ctbTrackTokensEl.innerHTML = aliveSorted.map((u, idx) => {
+  const unitTokensHtml = aliveSorted.map((u, idx) => {
     const cVal = visualCtb.has(u.id) ? visualCtb.get(u.id) : u.ctb;
     const pct = Math.max(0, Math.min(100, ((1120 - cVal) / 1120) * 100));
     const isAct = u.id === battle.activeUnitId && isRunning;
@@ -4286,15 +4312,22 @@ function syncPanels() {
       ? '<span class="ctb-badge" title="蓄力中">⚔️</span>'
       : (ck === 'spell' ? '<span class="ctb-badge" title="詠唱中">🔮</span>' : '');
     return `
-      <div class="ctb-token ${u.faction} ${isAct ? 'active' : ''}" data-uid="${u.id}" style="left:${pct.toFixed(1)}%; z-index:${idx + 2};" title="${u.name}">
+      <div class="ctb-token ${u.faction} ${isAct ? 'active' : ''}" data-uid="${u.id}" style="left:${pct.toFixed(1)}%; z-index:${idx + 4};" title="${u.name}">
         <img src="${u.sprite}" alt="${u.name}" />
         ${badgeHtml}
       </div>
     `;
   }).join('');
+  ctbTrackTokensEl.innerHTML = zoneTokensHtml + unitTokensHtml;
 
   ctbTrackTokensEl.querySelectorAll('.ctb-token').forEach(el => {
     el.addEventListener('click', () => {
+      if (el.classList.contains('ctb-zone-token')) {
+        const tip = el.dataset.zoneTip || '';
+        const hb = document.getElementById('hintBar');
+        if (hb && tip) hb.textContent = `🌀 戰場法陣／環境倒數：${tip}`;
+        return;
+      }
       selectedUnitId = el.dataset.uid;
       syncPanels();
     });
@@ -5677,11 +5710,16 @@ initOverworldBridge({
   },
   launchRealBattle: (req) => {
     currentFloor = req.floor || 1;
+    const matchedGhost = req.encounterSpec?.useGhostPool ? pickMatchedGhostSquad() : null;
     const owNode = {
       id: `ow_battle_${Date.now()}`,
       col: 1,
       row: 0,
-      type: req.encounterSpec?.tier === 'boss' ? 'boss' : (req.encounterSpec?.tier === 'elite' ? 'elite' : 'normal'),
+      type: matchedGhost
+        ? 'ghost'
+        : (req.encounterSpec?.tier === 'boss' ? 'boss' : (req.encounterSpec?.tier === 'elite' ? 'elite' : 'normal')),
+      ghostSquad: matchedGhost,
+      mapId: req.encounterSpec?.mapId || (matchedGhost ? 'map_campfire_rest' : undefined),
       label: req.label || '界門大地圖遭遇戰',
       allyCtbBonus: req.allyCtbBonus || 0,
       enemyCtbBonus: req.enemyCtbBonus || 0,

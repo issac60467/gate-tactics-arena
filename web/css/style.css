@@ -671,6 +671,45 @@ body {
   right: -5px;
   font-size: 11px;
 }
+.ctb-token.ctb-zone-token {
+  top: 76%;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: rgba(15, 22, 30, 0.94);
+  border: 1.8px solid #eab308;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.75);
+}
+.ctb-token.ctb-zone-token.ally { border-color: #66cc72; }
+.ctb-token.ctb-zone-token.enemy { border-color: #f87171; }
+.ctb-token.ctb-zone-token.neutral { border-color: #eab308; }
+.ctb-token.ctb-zone-token:hover {
+  transform: translate(-50%, -50%) scale(1.18);
+  z-index: 25 !important;
+}
+.ctb-zone-svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.85));
+}
+.ctb-zone-stacks {
+  position: absolute;
+  bottom: -6px;
+  right: -6px;
+  padding: 0 3px;
+  min-width: 13px;
+  height: 12px;
+  line-height: 12px;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 700;
+  color: #fef9c3;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  border-radius: 4px;
+  pointer-events: none;
+}
 
 /* ================= GLOBAL FLOATING SKILL TOOLTIP ================= */
 .skill-tooltip {

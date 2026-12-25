@@ -2498,9 +2498,10 @@ export class BattleSession {
     if (hold === 'stay' && stayRisk.ratio < 0.45 && !stayRisk.in_red_zone) return;
     const minFoeDist = Math.min(...liveFoes.map(f => hexDistance(actor.coord, f.coord)));
     const isFront = actor.behaviorMode === 'hold_line' || actor.behaviorMode === 'vanguard';
-    const isKite = actor.behaviorMode === 'kite';
+    const isBowSnipe = actor.behaviorMode === 'snipe' && this.getUnitWeaponType(actor) === 'bow';
+    const isKite = actor.behaviorMode === 'kite' || isBowSnipe;
     const wantRetreat = isKite
-      ? (adjFoes >= 1 || minFoeDist <= 2)
+      ? (adjFoes >= 1 || minFoeDist <= (isBowSnipe ? 3 : 2))
       : tempo === 'fortify'
         ? (!isFront && (adjFoes >= 1 || actor.hp / actor.maxHp < 0.65))
         : (actor.behaviorMode === 'flank' && (adjFoes >= 2 || actor.hp / actor.maxHp < 0.50)) || (!isFront && (adjFoes >= 2 || actor.hp / actor.maxHp < 0.50));
@@ -2710,8 +2711,6 @@ export class BattleSession {
     if (cond === 'sk_405_1_in_formation' || cond === 'sk_405_2_in_formation') return (this.groundZones || []).some(z => z.faction === actor.faction && ['arcane_amp', 'sanctuary', 'bagua'].includes(z.kind) && hexDistance(actor.coord, z.centerCoord) <= z.radius);
     if (cond === 'sk_405_2_has_mag_spec_ap') return (actor.specialAp || []).includes('MAG');
     if (cond === 'sk_405_2_has_other_spec_ap') return (actor.specialAp || []).some(s => s !== 'MAG');
-    if (cond === 'sk_405_3_covers_caster_or_ally') return allies.filter(a => hexDistance(actor.coord, a.coord) <= 2).length >= Number(params.min_count || 1);
-    if (cond === 'sk_405_3_ally_casting_or_burst') return allies.some(a => a.casting || (a.skills || []).some(s => s.kind === 'offensive_spell'));
     if (cond === 'sk_405_4_wall_slots_avail') return (this.groundObjects || []).filter(o => o.kind === 'crystal_wall' && o.faction === actor.faction).length < 3;
     if (cond === 'sk_405_4_ally_can_shatter') return allies.some(a => a.id !== actor.id && (a.skills || []).some(s => (s.aoe_radius || 0) > 0 || (s.range || 1) >= 3));
     if (cond === 'sk_406_1_ally_no_bloom') return allies.some(a => (a.lifeBloomTurns || 0) <= 0);
@@ -2824,9 +2823,6 @@ export class BattleSession {
       const validFoes = foes.filter(f => !f.boss && !f.casting);
       const validAllies = allies.filter(a => a.id !== actor.id && (a.stun || 0) <= 0);
       return validAllies.some(a => validFoes.some(f => (a.ctb || 0) - (f.ctb || 0) >= needGap));
-    }
-    if (cond === 'sk_413_2_detonation_ready') {
-      return (actor.ap || 0) >= 2 || allies.some(a => a.id !== actor.id && (a.ctb || 0) <= 350);
     }
     if (cond === 'sk_413_4_ally_formation_in_line') {
       return (this.groundZones || []).some(z => z.faction === actor.faction && z.layer === 'formation');
@@ -4370,7 +4366,17 @@ export class BattleSession {
         const mySq = allies.reduce((m, a) => (a.maxHp < m.maxHp ? a : m), allies[0]);
         if (hexDistance(tile.coord, target.coord) < hexDistance(mySq.coord, target.coord)) score += 16;
       }
-      // Utility AI v1.0 Continuous ModeHeatmap (replaces step-function thresholds)
+      // Weapon innate spatial passive alignment: Bow【鷹眼精射】(>=4 hexes +14%, ΔH>=+1 +22%) & Polearm【長柄刺擊】(2-hex no counterattack)
+      const actorWp = this.getUnitWeaponType(actor);
+      if (target && target.faction !== actor.faction) {
+        if (actorWp === 'bow' && baseRange > 1) {
+          if (dist >= 4) score += 24;
+          else score -= 10;
+          if ((tile.height || 0) >= (tTile.height || 0) + 1) score += (dist >= 4 ? 18 : 10);
+        } else if (actorWp === 'polearm' && baseRange === 2) {
+          if (dist === 2) score += 18;
+        }
+      }
       const minFoeDist = foes.length > 0 ? Math.min(...foes.map(f => hexDistance(tile.coord, f.coord))) : dist;
       if (isFlank) score += Math.round((Math.abs(tile.row - 6) / 6.0) * 15.0);
       // v2 movePrefs.range scoring (overrides raw behaviorMode distance preference)
@@ -8002,8 +8008,26 @@ export class BattleSession {
       this.log(`🛡️ ${target.name} 格擋成功並觸發【盾反架勢】，反擊 ${actor.name} 造成 ${cntDmg} 物理傷害！`);
     }
 
+    // 423【一箭穿心】(ks_str_per): 單體直射攻擊技依雙方力差＋高低差觸發①重矢破勢（每輪限1次＋脆台-1耐久）與②撞牆【實體束縛】
+    let pierceArrowStanceBreak = false;
+    actor._pierceArrowProb = 0;
+    if (!isAoeSplash && skill.kind === 'attack_skill' && isRanged && !skill.arc && !(skill.aoe_radius > 0) && this.hasKeystone(actor, 'ks_str_per')) {
+      const aStr = actor.effectiveStats?.STR || actor.baseStats?.STR || 20;
+      const tStr = target.effectiveStats?.STR || target.baseStats?.STR || 20;
+      const deltaStrEff = (aStr - tStr) + hDiff * 10;
+      const prob = Math.max(0, Math.min(100, deltaStrEff * 2.5));
+      actor._pierceArrowProb = prob;
+      if (prob > 0 && actor.pierceArrowStanceCycle !== this.cycleNum && this.rollChance(prob, actor, true)) {
+        actor.pierceArrowStanceCycle = this.cycleNum;
+        pierceArrowStanceBreak = true;
+        if (tTile && tTile.terrain === 'fragile' && (tTile.durability || 0) > 0) {
+          tTile.durability = Math.max(0, tTile.durability - 1);
+        }
+      }
+    }
+
     // Affix【磐石護勢】: Immune to next stance_break effect (4-cycle CD)
-    if (target.alive && target.stance && skill.stance_break) {
+    if (target.alive && target.stance && (skill.stance_break || pierceArrowStanceBreak)) {
       if (this.hasAffix(target, 'aff_stance_aegis') && (target.stanceAegisReadyCycle || 0) <= this.cycleNum) {
         target.stanceAegisReadyCycle = this.cycleNum + 4;
         this.addPopup(target, '磐石護勢!', '#91d5ff');
@@ -9431,6 +9455,11 @@ export class BattleSession {
         const isWallHit = !nt || nt.terrain === 'wall';
         this.applyRawDamage(target, colDmg, isWallHit ? `撞牆 -${colDmg}` : `撞人 -${colDmg}`, '#ffa940', source);
         this.applyPoiseDamage(source, target, {}, false, { baseMult: 1.0, ignorePer: true, scale: 1.0, extraStagger: 0 });
+        // 423【一箭穿心】② 貫穿釘擊：撞牆或撞人時依機率附加 1 輪【實體束縛】
+        if ((source?._pierceArrowProb || 0) > 0 && target.alive && this.rollChance(source._pierceArrowProb, source, true)) {
+          target.physicalRoot = Math.max(target.physicalRoot || 0, 1);
+          this.addPopup(target, '📌一箭釘擊!', '#f59e0b');
+        }
         const colBreakTurns = Math.max(kbOpts.collisionArmorBreak || 0, (hasHeavyImpact && isWallHit) ? 1 : 0);
         if (colBreakTurns > 0 && target.alive) {
           target.armorBreak = Math.max(target.armorBreak || 0, colBreakTurns);

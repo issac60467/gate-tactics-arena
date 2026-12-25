@@ -109,6 +109,7 @@
       { "id": "motherlode", "label": "巨型母礦", "weight": 8, "extra_hours": 4.0, "yield_min": 12, "yield_max": 16, "bonus_higher_tier_prob": 0.25, "radius_scale": 0.48 }
     ],
     "public_rest_hours": 3.0,
+    "npc_public_rest_hours": 5.0,
     "tent_camp_hours": 4.0,
     "battle_duration_hours": 1.5,
     "expedition_max_hours": 48.0,
@@ -137,7 +138,7 @@
     "beacon_cost_crystals_same_tier": 25,
     "beacon_required_tier_by_band": { "F1": 1, "F2": 1, "F3": 2, "F4": 2 },
     "tent_limit": 3,
-    "tent_weight": 12,
+    "tent_weight": 8,
     "tent_cost_crystals_same_tier": 8,
     "tent_required_tier_by_band": { "F1": 1, "F2": 1, "F3": 2, "F4": 2 },
     "tent_under_tier_recovery_mult": 0.50,
@@ -185,11 +186,12 @@
     "cost_battle": 20,
     "public_rest_stamina_pct": 0.75,
     "public_rest_hp_pct": 0.45,
-    "tent_stamina_pct": 0.45,
-    "tent_hp_pct": 0.20,
-    "tent_base_raid_chance": 0.30,
+    "tent_stamina_pct": 0.60,
+    "tent_hp_pct": 0.35,
+    "tent_trauma_relief": 15,
+    "tent_base_raid_chance": 0.18,
     "home_daily_stamina_recovery_pct": 0.65,
-    "wear_fatigue_weight": 60,
+    "wear_fatigue_weight": 80,
     "wear_trauma_weight": 70,
     "wear_strain_interval_hours": 6,
     "battle_fatigue": {
@@ -259,10 +261,26 @@
       }
     },
     "roster": [
-      { "id": "npc_iron_wolf", "name": "鐵狼戰團", "level": 3, "relation": -25, "avg_per": 34, "power": 860, "preferred_band": "F2", "color": "#e06c75" },
-      { "id": "npc_silver_owl", "name": "銀鴞商會", "level": 5, "relation": 20, "avg_per": 48, "power": 960, "preferred_band": "F3", "color": "#61afef" },
-      { "id": "npc_moss_lantern", "name": "苔燈互助會", "level": 3, "relation": 45, "avg_per": 38, "power": 780, "preferred_band": "F1", "color": "#98c379" }
+      { "id": "npc_iron_wolf", "name": "鐵狼戰團・主力團", "parent_guild_id": "npc_iron_wolf", "level": 3, "relation": -25, "avg_per": 34, "power": 860, "preferred_band": "F2", "color": "#e06c75" },
+      { "id": "npc_iron_wolf_jr", "name": "鐵狼戰團・幼狼見習隊", "parent_guild_id": "npc_iron_wolf", "is_junior_squad": true, "level": 2, "relation": -25, "avg_per": 26, "power": 680, "preferred_band": "F1", "color": "#f28b82" },
+      { "id": "npc_silver_owl", "name": "銀鴞商會・主力勘探團", "parent_guild_id": "npc_silver_owl", "level": 5, "relation": 20, "avg_per": 48, "power": 960, "preferred_band": "F3", "color": "#61afef" },
+      { "id": "npc_silver_owl_jr", "name": "銀鴞商會・青羽實習隊", "parent_guild_id": "npc_silver_owl", "is_junior_squad": true, "bonus_crystals": 6, "level": 3, "relation": 20, "avg_per": 36, "power": 720, "preferred_band": "F1", "color": "#7dcfff" },
+      { "id": "npc_moss_lantern", "name": "苔燈互助會・巡林隊", "parent_guild_id": "npc_moss_lantern", "level": 3, "relation": 45, "avg_per": 38, "power": 780, "preferred_band": "F1", "color": "#98c379" }
     ]
+  },
+  "campfire_dilemma": {
+    "coop_stamina_pct": 0.85,
+    "coop_hp_pct": 0.55,
+    "coop_relation_delta": 8,
+    "coop_reveal_nodes": 2,
+    "betray_loot_ratio_min": 0.40,
+    "betray_loot_ratio_max": 0.50,
+    "betray_relation_delta": -35,
+    "ambush_ctb": 200,
+    "camp_sentry_surprise_ctb": 150,
+    "npc_seek_rest_hp_pct": 65,
+    "npc_seek_rest_fatigue": 4,
+    "rest_lock_hours_on_sucker": 6
   },
   "town_relax_venues": {
     "tavern": {

@@ -17,7 +17,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 
-import { computeCombatStats, buildDefaultGambits } from '../web/js/formulas.js';
+import { computeCombatStats, buildDefaultGambits, buildBehaviorPresetGambits } from '../web/js/formulas.js';
 import { buildHexMap, offsetToCube } from '../web/js/hex_engine.js';
 import { loadAll90Skills } from '../web/js/skills_talents.js';
 import { BattleSession } from '../web/js/combat_engine.js';
@@ -123,14 +123,25 @@ const OW_CLUSTERS = {
 };
 const OW_CLUSTER_IDS = Object.keys(OW_CLUSTERS);
 
-function randomStatBuild(rng) {
+const WEAPON_STAT_AFFINITY = {
+  greatsword:   { pri: ['STR', 'CON'], armor: ['plate', 'leather'] },
+  shield_sword: { pri: ['CON', 'STR', 'CHA'], armor: ['plate', 'leather'] },
+  polearm:      { pri: ['STR', 'CON', 'PER'], armor: ['plate', 'leather'] },
+  dagger:       { pri: ['AGI', 'PER', 'STR'], armor: ['leather'] },
+  bow:          { pri: ['PER', 'AGI', 'STR'], armor: ['leather', 'robe'] },
+  staff:        { pri: ['MAG', 'CHA', 'CON'], armor: ['robe', 'leather'] },
+};
+
+function randomStatBuild(rng, weaponType = null) {
   const st = { STR: 10, AGI: 10, CON: 10, PER: 10, MAG: 10, CHA: 10 };
-  let rem = START_STAT_BUDGET - 60; // 90 points to allocate freely
-  // Pick 2 primary focus stats for coherent builds, then distribute rest
-  const p1 = STAT_KEYS[Math.floor(rng() * 6)];
-  const p2 = STAT_KEYS[Math.floor(rng() * 6)];
+  let rem = START_STAT_BUDGET - 60;
+  const aff = weaponType && WEAPON_STAT_AFFINITY[weaponType] ? WEAPON_STAT_AFFINITY[weaponType].pri : null;
+  const p1 = aff && rng() < 0.85 ? aff[0] : STAT_KEYS[Math.floor(rng() * 6)];
+  const p2 = aff && rng() < 0.80 ? aff[1 % aff.length] : STAT_KEYS[Math.floor(rng() * 6)];
+  const p3 = aff && aff.length >= 3 && rng() < 0.65 ? aff[2] : STAT_KEYS[Math.floor(rng() * 6)];
   while (rem > 0) {
-    const k = rng() < 0.42 ? p1 : (rng() < 0.65 ? p2 : STAT_KEYS[Math.floor(rng() * 6)]);
+    const roll = rng();
+    const k = roll < 0.42 ? p1 : (roll < 0.68 ? p2 : (roll < 0.82 ? p3 : STAT_KEYS[Math.floor(rng() * 6)]));
     if (st[k] < 55) {
       const add = Math.min(rem, 55 - st[k], 1 + Math.floor(rng() * 5));
       st[k] += add;
@@ -209,9 +220,13 @@ function repairLegalLoadout(preferredIds, baseStats, weaponType, rng) {
 }
 
 function randomGenome(rng) {
-  const statBuilds = Array.from({ length: 7 }, () => randomStatBuild(rng));
-  const weaponTypes = Array.from({ length: 7 }, () => WEAPON_POOL[Math.floor(rng() * WEAPON_POOL.length)]);
-  const armorClasses = Array.from({ length: 7 }, () => ARMOR_POOL[Math.floor(rng() * ARMOR_POOL.length)]);
+  const weaponTypes = Array.from({ length: 7 }, (_, i) => WEAPON_POOL[i < 6 ? i : Math.floor(rng() * WEAPON_POOL.length)]);
+  weaponTypes.sort(() => rng() - 0.5);
+  const statBuilds = Array.from({ length: 7 }, (_, i) => randomStatBuild(rng, weaponTypes[i]));
+  const armorClasses = Array.from({ length: 7 }, (_, i) => {
+    const pool = WEAPON_STAT_AFFINITY[weaponTypes[i]]?.armor || ARMOR_POOL;
+    return rng() < 0.85 ? pool[Math.floor(rng() * pool.length)] : ARMOR_POOL[Math.floor(rng() * ARMOR_POOL.length)];
+  });
   const skillLoadouts = Array.from({ length: 7 }, (_, i) => repairLegalLoadout([], statBuilds[i], weaponTypes[i], rng));
   const branchPicks = Array.from({ length: 7 }, (_, i) => {
     const bp = {};
@@ -352,7 +367,7 @@ function applyGearToStats(baseStats, gearMap = {}) {
   return eff;
 }
 
-function applySkillWithBranch(sk, branchId) {
+function applySkillWithBranch(sk, branchId, weaponType = null) {
   if (!sk) return null;
   const out = { ...sk, mods: [] };
   if (branchId && Array.isArray(sk.branches)) {
@@ -365,7 +380,20 @@ function applySkillWithBranch(sk, branchId) {
       out.mods.push(b.id);
     }
   }
+  if (weaponType === 'polearm' && out.category === '武器戰技' && out.range === 1) {
+    out.range = 2;
+  }
   return out;
+}
+
+function inferHeroBehaviorMode(weaponType, skills) {
+  const hasSupport = (skills || []).some((s) => s.heal_base_mult || s.heal_max_hp_pct || s.shield_max_hp_pct || s.purify);
+  if (weaponType === 'staff') return hasSupport ? 'support' : 'kite';
+  if (hasSupport && weaponType === 'shield_sword') return 'hold_line';
+  if (weaponType === 'shield_sword' || weaponType === 'polearm') return 'hold_line';
+  if (weaponType === 'bow') return 'snipe';
+  if (weaponType === 'dagger') return 'flank';
+  return 'vanguard';
 }
 
 function makeCombatUnit(m, faction, idx, hpMult, statMult, loadoutIds, weaponType, gearMap = {}, wearInfo = null, activeMap = null, branchMap = null) {
@@ -375,11 +403,14 @@ function makeCombatUnit(m, faction, idx, hpMult, statMult, loadoutIds, weaponTyp
   }
   const effectiveStats = applyGearToStats(baseStats, gearMap);
   const d = computeCombatStats(effectiveStats);
+  if (weaponType === 'shield_sword') {
+    d.block_pct = Number(Math.min(80, (d.block_pct || 0) + 8).toFixed(1));
+  }
   // Strict legality guard at battle entry (with optional evolved branch within weight cap!)
   const legalIds = faction === 'ally'
     ? (loadoutIds || []).filter((id) => isSkillLegalForHero(skillById.get(id), m.baseStats || baseStats, weaponType))
     : (loadoutIds || ['sk_401_1', 'sk_402_1', 'sk_405_1']);
-  const skills = legalIds.map((id) => applySkillWithBranch(skillById.get(id), branchMap?.[id])).filter(Boolean);
+  const skills = legalIds.map((id) => applySkillWithBranch(skillById.get(id), branchMap?.[id], weaponType)).filter(Boolean);
   // Pick guaranteed walkable tile on multi-terrain map
   let col = faction === 'ally' ? 2 + (idx % 2) : 11 + (idx % 2);
   let row = 2 + idx * 2;
@@ -397,7 +428,8 @@ function makeCombatUnit(m, faction, idx, hpMult, statMult, loadoutIds, weaponTyp
   }
   const maxHp = Math.max(50, Math.round(d.max_hp));
   const curHp = Math.max(1, Math.round(maxHp * hpMult));
-  const isSupport = skills.some((s) => s.id === 'sk_406_1' || s.id === 'sk_406_2' || s.id === 'sk_415_2');
+  const behaviorMode = inferHeroBehaviorMode(weaponType || 'greatsword', skills);
+  const heroStub = { weaponType: weaponType || 'greatsword', skillBranches: branchMap || {} };
   return {
     id: `${faction}_${m.id || idx}`,
     name: m.name || `${faction}_${idx}`,
@@ -414,8 +446,8 @@ function makeCombatUnit(m, faction, idx, hpMult, statMult, loadoutIds, weaponTyp
     facing: faction === 'ally' ? 0 : 3,
     skills,
     weaponType: weaponType || 'greatsword',
-    behaviorMode: isSupport ? 'support' : ((weaponType === 'bow' || weaponType === 'staff') ? 'kite' : 'vanguard'),
-    gambits: buildDefaultGambits ? buildDefaultGambits(skills, isSupport ? 'support' : 'dps') : [],
+    behaviorMode,
+    gambits: buildBehaviorPresetGambits ? buildBehaviorPresetGambits(skills, behaviorMode) : (buildDefaultGambits ? buildDefaultGambits(skills, heroStub) : []),
     battleFatigue: Number(wearInfo?.battleFatigue || 0),
     battleFatigueHealMult: Number(wearInfo?.battleFatigueHealMult ?? 1.0),
   };
@@ -581,6 +613,8 @@ function evaluateGenome(genome, seed, simDays) {
   let battlesWon = 0, battlesLost = 0, battlesDraw = 0, frenziedKills = 0;
   let crystalsCollected = 0, itemsForged = 0, maxGearTierForged = 0;
   let coordLosses = 0, contractsSigned = 0, defections = 0;
+  let tentsPitched = 0, beaconsBurned = 0;
+  let campfireCoopWins = 0, campfireBattles = 0, campfireWithdraws = 0;
   let storedTents = 2, storedBeacons = 1;
 
   for (let day = 1; day <= simDays && !gs.game_over; day++) {
@@ -645,7 +679,8 @@ function evaluateGenome(genome, seed, simDays) {
           inventory: { potions: 6, tents: useTents, beacons: useBeacons, fruits: 0, crystals: { T1: 0, T2: 0 } },
         }]);
         ow.enableInteractiveMonsterDecision = true;
-        ow.autoExploreMaxD = 13;
+        const avgNaked = party.reduce((s, p) => s + STAT_KEYS.reduce((a, k) => a + (p.baseStats[k] || 0), 0), 0) / Math.max(1, party.length);
+        ow.autoExploreMaxD = avgNaked >= 162 ? 27 : (avgNaked >= 154 ? 20 : 13);
         const sq = ow.squads[0];
         sq.autoExplore = true;
         sq.autoReturnOnFullOrTired = true;
@@ -694,6 +729,33 @@ function evaluateGenome(genome, seed, simDays) {
               } else {
                 resolvePendingDecision(ow, 'evade', owCfg);
               }
+            } else if (dec.type === 'campfire_dilemma' && dec.npcGuild) {
+              const defectP = dec.campfireIntel?.npcDefectProb ?? 0.35;
+              const campChoice = defectP >= 0.45
+                ? (sq.inventory.tents > 0 || sq.inventory.beacons > 0 ? 'campfire_withdraw' : 'campfire_betray')
+                : 'campfire_coop';
+              const cRes = resolvePendingDecision(ow, campChoice, owCfg);
+              if (cRes?.outcome === 'mutual_coop') campfireCoopWins++;
+              else if (cRes?.outcome?.startsWith('withdraw')) campfireWithdraws++;
+              if (cRes?.enteredBattle) {
+                campfireBattles++;
+                const starters = sq.members.slice(0, 5);
+                for (let i = 0; i < sq.members.length; i++) sq.members[i].role = i < 5 ? 'main' : 'reserve';
+                const fakeNpcMon = { d: 8, frenzied: (cRes.enemyCtbBonus || 0) > 0, behavior: 'patrol' };
+                const bRes = runRealTacticalBattle(starters, fakeNpcMon, 'magic_mix', genome, heroGearMaps, rng, anomalies);
+                if (bRes.victory) {
+                  battlesWon++;
+                  finishSquadBattle(ow, sq, { ...bRes, defeatedNpcGuildId: dec.npcGuild.id, robbedNpcGuild: Boolean(cRes.campfireBattle?.robbedNpcGuild), campfireBetrayal: Boolean(cRes.campfireBattle?.campfireBetrayal) }, owCfg);
+                } else {
+                  if (bRes.wipe) { battlesLost++; runWiped = true; }
+                  else battlesDraw++;
+                  finishSquadBattle(ow, sq, bRes, owCfg);
+                  if (!runWiped && sq.jammedRestKey && sq.inventory.beacons > 0) {
+                    if (useTeleportBeacon(ow, sq, owCfg, 1).ok) beaconsBurned++;
+                    break;
+                  }
+                }
+              }
             } else {
               resolvePendingDecision(ow, dec.options?.[0]?.id || 'leave', owCfg);
             }
@@ -703,9 +765,11 @@ function evaluateGenome(genome, seed, simDays) {
           if (avgWear >= genome.retreatWear || sq.expeditionElapsedHours >= 42) {
             const retRest = returnFromUnlockedRestPoint(ow, sq);
             if (retRest.ok) break;
-            if (sq.inventory.tents > 0 && sq.state === 'moving' && sq.expeditionElapsedHours <= 38) startTentCamp(ow, sq, owCfg);
-            else if (sq.inventory.beacons > 0) { useTeleportBeacon(ow, sq, owCfg, 1); break; }
-            else sq.autoReturning = true;
+            if (sq.inventory.tents > 0 && sq.state === 'moving' && sq.expeditionElapsedHours <= 38) {
+              if (startTentCamp(ow, sq, owCfg).ok) tentsPitched++;
+            } else if (sq.inventory.beacons > 0 && (sq.expeditionElapsedHours >= 43 || avgWear >= 82)) {
+              if (useTeleportBeacon(ow, sq, owCfg, 1).ok) { beaconsBurned++; break; }
+            } else sq.autoReturning = true;
           }
         }
 
@@ -773,6 +837,7 @@ function evaluateGenome(genome, seed, simDays) {
     bankrupt: Boolean(gs.game_over),
     battlesWon, battlesLost, battlesDraw, frenziedKills,
     crystalsCollected, itemsForged, maxGearTierForged, coordLosses,
+    tentsPitched, beaconsBurned, campfireCoopWins, campfireBattles, campfireWithdraws,
     contractsSigned, defections, anomalies,
   };
 }
@@ -824,13 +889,15 @@ if (!isMainThread) {
     });
   }
 
-  function writeCheckpoint(startedAt, curGen, genHistory, globalBest, totalAnomalies, skillStats) {
+  function writeCheckpoint(startedAt, curGen, genHistory, globalBest, totalAnomalies, skillStats, weaponStats) {
     const cg = globalBest.genome;
     const cr = globalBest.res;
     const topSkills = [...skillStats.entries()]
       .filter(([, v]) => v.picks >= 5)
       .sort((a, b) => (b[1].fitSum / b[1].picks) - (a[1].fitSum / a[1].picks))
       .slice(0, 15);
+    const wpRows = [...weaponStats.entries()]
+      .sort((a, b) => (b[1].fitSum / Math.max(1, b[1].picks)) - (a[1].fitSum / Math.max(1, a[1].picks)));
 
     const loadoutSummary = cg.skillLoadouts
       .map((arr, i) => {
@@ -848,21 +915,22 @@ if (!isMainThread) {
     }).join('\n');
 
     const md = [
-      `# 《界門裂隙》v0.9.66 全真大地圖 RL v5 演化報告（${NUM_GENS}代 × ${POP_SIZE}人 × ${SIM_DAYS}天）`,
-      `- **規則環境**：145➔165 真實開荒成長 ＋ 5＋2 動態輪替 ＋ F1 真實十怪四象限（重甲 ×1.85）＋ 48h 座標時限 ＋ 久戰疲勞 ＋ 虛擬跑條 ＋ **100% 嚴格合法性鎖定**`,
+      `# 《界門裂隙》v0.9.72 全真大地圖 RL v5.2 演化報告（${NUM_GENS}代 × ${POP_SIZE}人 × ${SIM_DAYS}天）`,
+      `- **規則環境**：精力疲勞權重 80（後備免扣戰鬥精力）＋ 公用休息處【篝火囚徒困境】＋ 帳篷重 8（回 60%精/35%血/負傷-15）＋ 戰弓 ≥4 格／高台＆長柄 2 格空間 AI ＋ F1 十一怪四象限 ＋ **100% 嚴格合法性鎖定**`,
       `- **進度狀態**：已完成 **Gen ${curGen} / ${NUM_GENS}**（${NUM_WORKERS} 執行緒背景靜默運行）`,
       `- **開始時間**：${startedAt} ｜ **最新寫入**：${new Date().toISOString()}`,
       ``,
       `## 一、演化學習曲線`,
-      `| 世代 | 最佳適應度 | 平均適應度 | 冠軍方針 | 勝場 | 滅團 | 座標失聯 | 鍛造件數 | 累計結晶能 |`,
-      `| :---: | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: |`,
+      `| 世代 | 最佳適應度 | 平均適應度 | 冠軍方針 | 勝場 | 滅團 | 紮營/信標 | 篝火(合/戰/退) | 鍛造件數 | 累計結晶能 |`,
+      `| :---: | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |`,
       ...genHistory
         .filter((h, i) => i === 0 || (h.gen % 5 === 0) || h.gen === curGen)
-        .map((h) => `| Gen ${h.gen} | **${h.bestFit}** | ${h.avgFit} | \`${h.bestPolicy}\` | ${h.bestWins} | ${h.bestWipes} | ${h.bestCoordLoss} | ${h.bestForged}(T${h.bestTier}) | ${h.bestCrystals} |`),
+        .map((h) => `| Gen ${h.gen} | **${h.bestFit}** | ${h.avgFit} | \`${h.bestPolicy}\` | ${h.bestWins} | ${h.bestWipes} | ${h.bestTents}/${h.bestBeacons} | ${h.bestCampCoop}/${h.bestCampFight}/${h.bestCampWithdraw} | ${h.bestForged}(T${h.bestTier}) | ${h.bestCrystals} |`),
       ``,
-      `## 二、100% 合法冠軍 7 人遠征隊（145 起步真實成長至 165＋5＋2 動態輪替）`,
+      `## 二、100% 合法冠軍 7 人遠征隊（145 起步真實成長＋5＋2 動態輪替）`,
       `- **探索方針**：\`${POLICIES[cg.policyIdx]}\` ｜ **單趟時長**：\`${cg.maxExpedHours}h / 48h\` ｜ **撤退負荷**：\`Wear >= ${cg.retreatWear}\``,
-      `- **輪替門檻**：血量 < \`${cg.benchHpThreshold}%\` 或久戰疲勞 ≥ \`${cg.benchFatigueThreshold}\` 層 ｜ **狂化接戰**：\`${Math.round(cg.fightFrenziedProb * 100)}%\` ｜ **補給**：帳篷 \`${cg.carryTents}\`、信標 \`${cg.carryBeacons}\``,
+      `- **輪替門檻**：血量 < \`${cg.benchHpThreshold}%\` 或久戰疲勞 ≥ \`${cg.benchFatigueThreshold}\` 層 ｜ **狂化接戰**：\`${Math.round(cg.fightFrenziedProb * 100)}%\` ｜ **出團攜帶設定**：帳篷 \`${cg.carryTents}\`、信標 \`${cg.carryBeacons}\``,
+      `- **冠軍 180 天補給＆篝火賽局實績**：實際搭帳篷 **${cr.tentsPitched}** 次｜燒信標 **${cr.beaconsBurned}** 次｜篝火雙贏 **${cr.campfireCoopWins}** 次／火堆開戰 **${cr.campfireBattles}** 次／戒備退避 **${cr.campfireWithdraws}** 次`,
       `- **鍛造策略**：保留底金 \`${cg.forgeReserve} 能\` ｜ 目標 \`T${cg.targetForgeTier}\` ｜ \`${FORGE_PRIOS[cg.forgePrioIdx]}\``,
       `- **冠軍 180 天戰績**：勝 **${cr.battlesWon}**／平 **${cr.battlesDraw}**／滅團 **${cr.battlesLost}**（狂化首殺 **${cr.frenziedKills}**｜超時失聯 **${cr.coordLosses}**）｜鍛造 **${cr.itemsForged}** 件｜累計結晶 **${cr.crystalsCollected}** 能`,
       `- **冠軍 7 人合法起手配點與配招（145 點起步）**：`,
@@ -870,12 +938,17 @@ if (!isMainThread) {
       `- **各群落 5＋2 動態輪替偏好**：`,
       rotSummary,
       ``,
-      `## 三、嚴格門檻下 90 招表現 Top 15`,
+      `## 三、六大武器登場數與平均適應度`,
+      `| 武器類型 | 累計席次數 | 平均戰役適應度 |`,
+      `| :--- | :---: | :---: |`,
+      ...wpRows.map(([wt, v]) => `| \`${wt}\` | ${v.picks} | **${Math.round(v.fitSum / Math.max(1, v.picks))}** |`),
+      ``,
+      `## 四、嚴格門檻下 90 招表現 Top 15`,
       `| 排名 | 招式名稱 | 登場次數 | 平均戰役適應度 |`,
       `| :---: | :--- | :---: | :---: |`,
       ...topSkills.map(([id, v], i) => `| #${i + 1} | ${skillById.get(id)?.name || id} (\`${id}\`) | ${v.picks} | **${Math.round(v.fitSum / v.picks)}** |`),
       ``,
-      `## 四、底層引擎健檢`,
+      `## 五、底層引擎健檢`,
       `- 戰棋引擎拋錯：**${totalAnomalies.combatErrors.length}** ｜ 超 300 步場次：**${totalAnomalies.maxTurnHits}** ｜ NaN 異常：**${totalAnomalies.nanCount}**`,
     ].join('\n');
 
@@ -887,6 +960,7 @@ if (!isMainThread) {
     const evoRng = createRng(BASE_SEED);
     const totalAnomalies = { combatErrors: [], maxTurnHits: 0, nanCount: 0 };
     const skillStats = new Map();
+    const weaponStats = new Map();
     let pop = Array.from({ length: POP_SIZE }, () => randomGenome(evoRng));
     const genHistory = [];
     let globalBest = null;
@@ -898,6 +972,12 @@ if (!isMainThread) {
         totalAnomalies.nanCount += res.anomalies.nanCount;
         for (const e of res.anomalies.combatErrors) {
           if (totalAnomalies.combatErrors.length < 20) totalAnomalies.combatErrors.push(e);
+        }
+        for (const wt of genome.weaponTypes) {
+          const wCur = weaponStats.get(wt) || { picks: 0, fitSum: 0 };
+          wCur.picks += 1;
+          wCur.fitSum += res.fitness;
+          weaponStats.set(wt, wCur);
         }
         for (const slotArr of genome.skillLoadouts) {
           for (const sid of slotArr) {
@@ -922,12 +1002,17 @@ if (!isMainThread) {
         bestWins: best.res.battlesWon,
         bestWipes: best.res.battlesLost,
         bestCoordLoss: best.res.coordLosses,
+        bestTents: best.res.tentsPitched,
+        bestBeacons: best.res.beaconsBurned,
+        bestCampCoop: best.res.campfireCoopWins,
+        bestCampFight: best.res.campfireBattles,
+        bestCampWithdraw: best.res.campfireWithdraws,
         bestForged: best.res.itemsForged,
         bestTier: best.res.maxGearTierForged,
         bestCrystals: best.res.crystalsCollected,
       });
 
-      writeCheckpoint(startedAt, gen, genHistory, globalBest, totalAnomalies, skillStats);
+      writeCheckpoint(startedAt, gen, genHistory, globalBest, totalAnomalies, skillStats, weaponStats);
       console.log(`[Gen ${gen}/${NUM_GENS}] best=${best.res.fitness} avg=${avgFit} policy=${POLICIES[best.genome.policyIdx]} wins=${best.res.battlesWon} coordLoss=${best.res.coordLosses} errs=${totalAnomalies.combatErrors.length}`);
 
       const eliteCnt = Math.max(3, Math.floor(POP_SIZE * 0.25));

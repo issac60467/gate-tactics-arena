@@ -30,6 +30,122 @@ function getCachedSpriteImg(url) {
   return img.complete && img.naturalWidth > 0 ? img : null;
 }
 
+// Kenney CC0 16x16 Interior Tiles & Props (Tiny Dungeon & Tiny Town)
+const GUILD_TILE_KEYS = [
+  'floor_stone', 'floor_wood', 'floor_brick', 'door_wood', 'door_arch',
+  'bed', 'table', 'stool', 'anvil', 'forge_furnace', 'bookshelf',
+  'alchemy_basin', 'chest', 'barrel', 'crate', 'potion_red',
+  'potion_blue', 'potion_green', 'sword', 'shield', 'hammer',
+  'signpost', 'target_dummy',
+];
+if (typeof Image !== 'undefined') {
+  for (const k of GUILD_TILE_KEYS) {
+    getCachedSpriteImg(`assets/pixel_sprites/guild/${k}.png`);
+  }
+}
+
+function drawGuildKenneyTile(ctx, key, cx, cy, drawSize = 28, alpha = 1) {
+  const img = getCachedSpriteImg(`assets/pixel_sprites/guild/${key}.png`);
+  if (!img) return false;
+  preparePixelContext(ctx);
+  if (alpha < 1) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(img, Math.round(cx - drawSize / 2), Math.round(cy - drawSize / 2), drawSize, drawSize);
+    ctx.restore();
+  } else {
+    ctx.drawImage(img, Math.round(cx - drawSize / 2), Math.round(cy - drawSize / 2), drawSize, drawSize);
+  }
+  return true;
+}
+
+function fillRoomKenneyFloor(ctx, x, y, w, h, tileKey = 'floor_wood', alpha = 0.22) {
+  const img = getCachedSpriteImg(`assets/pixel_sprites/guild/${tileKey}.png`);
+  if (!img) return;
+  const step = 32;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  preparePixelContext(ctx);
+  ctx.globalAlpha = alpha;
+  for (let ty = y; ty < y + h; ty += step) {
+    for (let tx = x; tx < x + w; tx += step) {
+      ctx.drawImage(img, tx, ty, step, step);
+    }
+  }
+  ctx.restore();
+}
+
+const STATION_PIXEL_COMPOSITE = {
+  gm_bed:            [{ k: 'bed', dx: -10, dy: 0, s: 28 }, { k: 'chest', dx: 14, dy: 2, s: 22 }],
+  sim_board:         [{ k: 'table', dx: 0, dy: 2, s: 28 }, { k: 'shield', dx: -8, dy: -4, s: 16 }, { k: 'sword', dx: 8, dy: -4, s: 16 }],
+  gm_desk:           [{ k: 'table', dx: -5, dy: 2, s: 26 }, { k: 'bookshelf', dx: 11, dy: -2, s: 22 }],
+  mentor_post:       [{ k: 'bookshelf', dx: -12, dy: 0, s: 28 }, { k: 'target_dummy', dx: 13, dy: 1, s: 26 }],
+  infirmary:         [{ k: 'bed', dx: -11, dy: 1, s: 28 }, { k: 'potion_red', dx: 13, dy: 2, s: 22 }],
+  forge_anvil:       [{ k: 'forge_furnace', dx: -13, dy: -1, s: 28 }, { k: 'anvil', dx: 11, dy: 3, s: 26 }],
+  dorm_portal:       [{ k: 'door_arch', dx: -12, dy: 0, s: 28 }, { k: 'bed', dx: 13, dy: 1, s: 24 }],
+  comm_board:        [{ k: 'signpost', dx: -10, dy: 0, s: 26 }, { k: 'crate', dx: 12, dy: 2, s: 22 }],
+  social_log:        [{ k: 'bookshelf', dx: -8, dy: 0, s: 26 }, { k: 'stool', dx: 12, dy: 4, s: 20 }],
+  tactics_tbl:       [{ k: 'table', dx: 0, dy: 2, s: 28 }, { k: 'hammer', dx: 11, dy: -3, s: 18 }],
+  front_desk:        [{ k: 'table', dx: -14, dy: 1, s: 26 }, { k: 'table', dx: 10, dy: 1, s: 26 }, { k: 'chest', dx: 24, dy: -1, s: 20 }],
+  alchemy_lab:       [{ k: 'alchemy_basin', dx: -10, dy: 0, s: 28 }, { k: 'potion_blue', dx: 11, dy: -2, s: 20 }, { k: 'potion_green', dx: 18, dy: 4, s: 18 }],
+  pr_counter:        [{ k: 'table', dx: -9, dy: 2, s: 26 }, { k: 'chest', dx: 12, dy: 1, s: 24 }],
+  tavern_door:       [{ k: 'door_wood', dx: -10, dy: 0, s: 26 }, { k: 'barrel', dx: 13, dy: 2, s: 22 }],
+  arena_door:        [{ k: 'door_arch', dx: -10, dy: 0, s: 26 }, { k: 'sword', dx: 11, dy: -1, s: 22 }, { k: 'shield', dx: 18, dy: 3, s: 18 }],
+  back_to_main:      [{ k: 'door_wood', dx: 0, dy: 0, s: 30 }],
+  dorm_upgrade_post: [{ k: 'signpost', dx: -9, dy: 0, s: 26 }, { k: 'crate', dx: 11, dy: 3, s: 22 }],
+};
+
+function drawStationPixelArt(ctx, st) {
+  const parts = STATION_PIXEL_COMPOSITE[st.id];
+  if (!parts) return false;
+  let drewAny = false;
+  for (const p of parts) {
+    if (drawGuildKenneyTile(ctx, p.k, st.x + p.dx, st.y + p.dy, p.s, 1)) {
+      drewAny = true;
+    }
+  }
+  return drewAny;
+}
+
+const MAIN_HALL_DECOR_PROPS = [
+  // GM Room cozy corner
+  { k: 'bookshelf', x: 42, y: 52, s: 26 },
+  { k: 'stool', x: 242, y: 162, s: 20 },
+  // Mentor Training Hall weapon rack & target dummies
+  { k: 'target_dummy', x: 344, y: 60, s: 26 },
+  { k: 'target_dummy', x: 586, y: 60, s: 26 },
+  { k: 'sword', x: 344, y: 162, s: 22 },
+  { k: 'shield', x: 366, y: 162, s: 22 },
+  // Infirmary extra patient beds & medicine shelf
+  { k: 'bed', x: 676, y: 66, s: 26 },
+  { k: 'bed', x: 904, y: 66, s: 26 },
+  { k: 'potion_red', x: 912, y: 162, s: 20 },
+  { k: 'potion_green', x: 892, y: 162, s: 20 },
+  // Forge weapon/armor corner, glowing furnace aura & barrels
+  { k: 'barrel', x: 44, y: 242, s: 24 },
+  { k: 'crate', x: 68, y: 242, s: 24 },
+  { k: 'hammer', x: 46, y: 374, s: 22 },
+  { k: 'shield', x: 72, y: 374, s: 22 },
+  // Main Hall tavern tables, stools & ale barrels
+  { k: 'barrel', x: 274, y: 232, s: 24 },
+  { k: 'barrel', x: 274, y: 258, s: 24 },
+  { k: 'table', x: 332, y: 356, s: 28 },
+  { k: 'stool', x: 308, y: 358, s: 20 },
+  { k: 'stool', x: 356, y: 358, s: 20 },
+  { k: 'table', x: 602, y: 356, s: 28 },
+  { k: 'stool', x: 578, y: 358, s: 20 },
+  { k: 'stool', x: 626, y: 358, s: 20 },
+  // Alchemy shelves & crates
+  { k: 'bookshelf', x: 716, y: 236, s: 26 },
+  { k: 'potion_blue', x: 916, y: 236, s: 20 },
+  { k: 'crate', x: 916, y: 328, s: 24 },
+  // PR Office archives
+  { k: 'bookshelf', x: 716, y: 400, s: 26 },
+  { k: 'chest', x: 916, y: 492, s: 24 },
+];
+
 const GM_SPRITE_URL = renderPaperDollDataUrl({
   gender: 'M', age: 'young', skin: '#f5cfa6', hairStyle: 'swept_back', hairColor: '#2c1d11',
   eyeStyle: 'sharp', beard: 'none', tunic: '#274c77', armorType: 'cloth', helmetType: 'none', weaponType: 'none',
@@ -855,26 +971,37 @@ export function initLiveGuildHall(deps) {
     ctx.fillStyle = '#1d1712';
     ctx.fillRect(0, 0, HALL_W, HALL_H);
 
-    // 1. Rooms
+    // 1. Rooms (with Kenney 16x16 CC0 stone/wood pixel floor textures)
     for (const rm of HALL_ROOMS) {
       ctx.fillStyle = rm.floor;
       ctx.fillRect(rm.x, rm.y, rm.w, rm.h);
+      const floorTile = (rm.id === 'forge' || rm.id === 'alchemy' || rm.id === 'mentor')
+        ? 'floor_brick'
+        : (rm.id === 'infirmary' ? 'floor_stone' : 'floor_wood');
+      fillRoomKenneyFloor(ctx, rm.x, rm.y, rm.w, rm.h, floorTile, 0.22);
       ctx.strokeStyle = 'rgba(255,255,255,0.035)';
       ctx.lineWidth = 1;
-      for (let gx = rm.x + 24; gx < rm.x + rm.w; gx += 24) {
+      for (let gx = rm.x + 32; gx < rm.x + rm.w; gx += 32) {
         ctx.beginPath(); ctx.moveTo(gx, rm.y); ctx.lineTo(gx, rm.y + rm.h); ctx.stroke();
       }
-      for (let gy = rm.y + 24; gy < rm.y + rm.h; gy += 24) {
+      for (let gy = rm.y + 32; gy < rm.y + rm.h; gy += 32) {
         ctx.beginPath(); ctx.moveTo(rm.x, gy); ctx.lineTo(rm.x + rm.w, gy); ctx.stroke();
       }
-      ctx.fillStyle = 'rgba(18,14,10,0.78)';
+      ctx.fillStyle = 'rgba(18,14,10,0.82)';
       ctx.fillRect(rm.x + 6, rm.y + 5, 136, 18);
       ctx.fillStyle = '#f5e6c8';
       ctx.font = 'bold 11px sans-serif';
       ctx.fillText(rm.name, rm.x + 11, rm.y + 18);
     }
 
-    // 2. Solid Thick Architectural Walls (for easy art tile swap later)
+    // 1b. Ambient Room Pixel Props + Warm Forge / Alchemy Glows
+    drawWarmLightGlow(ctx, 105, 295, 62, 'rgba(251,146,60,0.28)', pulse * 1.8);
+    drawWarmLightGlow(ctx, 806, 274, 54, 'rgba(52,211,153,0.22)', pulse * 1.5);
+    for (const dp of MAIN_HALL_DECOR_PROPS) {
+      drawGuildKenneyTile(ctx, dp.k, dp.x, dp.y, dp.s, 0.92);
+    }
+
+    // 2. Solid Thick Architectural Walls
     ctx.fillStyle = '#110d0a';
     ctx.strokeStyle = '#6e563a';
     ctx.lineWidth = 1.5;
@@ -887,10 +1014,11 @@ export function initLiveGuildHall(deps) {
     ctx.lineWidth = 3;
     ctx.strokeRect(16, 16, HALL_W - 32, HALL_H - 32);
 
-    // 3. Carved Wooden Doorways & Thresholds
+    // 3. Carved Wooden Doorways & Thresholds (with Kenney pixel door planks)
     for (const dr of HALL_DOORS) {
       ctx.fillStyle = '#6c5132';
       ctx.fillRect(dr.x, dr.y, dr.w, dr.h);
+      drawGuildKenneyTile(ctx, 'door_wood', dr.x + dr.w / 2, dr.y + dr.h / 2, 18, 0.85);
       ctx.fillStyle = '#c89b54';
       if (dr.dir === 'h') {
         ctx.fillRect(dr.x, dr.y, 4, dr.h);
@@ -901,22 +1029,25 @@ export function initLiveGuildHall(deps) {
       }
     }
 
-    // 4. Interactive Stations
+    // 4. Interactive Stations (Kenney 16x16 CC0 furniture composites with emoji fallback)
     for (const st of HALL_STATIONS) {
       const isNear = near?.kind === 'station' && near.obj.id === st.id;
       const rx = st.x - st.w / 2;
       const ry = st.y - st.h / 2;
       if (isNear) {
-        drawWarmLightGlow(ctx, st.x, st.y, 44, 'rgba(255,216,102,0.45)', pulse * 2);
+        drawWarmLightGlow(ctx, st.x, st.y, 46, 'rgba(255,216,102,0.48)', pulse * 2);
       }
-      ctx.fillStyle = isNear ? '#5c4422' : '#2a2119';
+      ctx.fillStyle = isNear ? 'rgba(92, 68, 34, 0.88)' : 'rgba(34, 26, 19, 0.82)';
       ctx.fillRect(rx, ry, st.w, st.h);
       ctx.strokeStyle = isNear ? '#ffd866' : '#8a6f47';
       ctx.lineWidth = isNear ? 2.5 : 1.5;
       ctx.strokeRect(rx, ry, st.w, st.h);
-      ctx.font = '18px sans-serif';
+      if (!drawStationPixelArt(ctx, st)) {
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(st.icon, st.x, st.y + 6);
+      }
       ctx.textAlign = 'center';
-      ctx.fillText(st.icon, st.x, st.y + 6);
       if (st.id === 'gm_desk' && getGuildHallBridge?.()?.hasUnreadDeskDossier?.()) {
         const badgeY = ry - 10 + Math.sin(pulse * 2.5) * 2.5;
         ctx.fillStyle = '#d97706';
@@ -994,20 +1125,22 @@ export function initLiveGuildHall(deps) {
     const rosterById = new Map((gs?.roster || []).map((m) => [m.id, m]));
     const slots = buildDormBedSlots(bedInfo.beds);
 
-    // Dormitory floor
+    // Dormitory floor (with Kenney CC0 warm wood floor tiles)
     ctx.fillStyle = '#2b231d';
     ctx.fillRect(16, 16, HALL_W - 32, HALL_H - 32);
+    fillRoomKenneyFloor(ctx, 16, 16, 818, HALL_H - 32, 'floor_wood', 0.20);
     ctx.strokeStyle = 'rgba(255,255,255,0.04)';
     ctx.lineWidth = 1;
-    for (let gx = 40; gx < HALL_W - 16; gx += 24) {
+    for (let gx = 48; gx < HALL_W - 16; gx += 32) {
       ctx.beginPath(); ctx.moveTo(gx, 16); ctx.lineTo(gx, HALL_H - 16); ctx.stroke();
     }
-    for (let gy = 40; gy < HALL_H - 16; gy += 24) {
+    for (let gy = 48; gy < HALL_H - 16; gy += 32) {
       ctx.beginPath(); ctx.moveTo(16, gy); ctx.lineTo(HALL_W - 16, gy); ctx.stroke();
     }
     // Right corridor strip
     ctx.fillStyle = '#382d23';
     ctx.fillRect(834, 16, 110, HALL_H - 32);
+    fillRoomKenneyFloor(ctx, 834, 16, 110, HALL_H - 32, 'floor_stone', 0.22);
     ctx.strokeStyle = '#b39570';
     ctx.lineWidth = 3;
     ctx.strokeRect(16, 16, HALL_W - 32, HALL_H - 32);
@@ -1030,15 +1163,19 @@ export function initLiveGuildHall(deps) {
       if (isNearBed) {
         drawWarmLightGlow(ctx, sl.x, sl.y, 38, 'rgba(255,216,102,0.42)', pulse * 2);
       }
-      // Wooden bed frame
+      // Wooden bed frame + Kenney 16x16 pixel cot texture
       ctx.fillStyle = owner ? '#6e4e2e' : '#3d332a';
       ctx.fillRect(rx, ry, sl.w, sl.h);
+      drawGuildKenneyTile(ctx, 'bed', rx + 13, sl.y, Math.min(24, sl.h - 2), 0.92);
       // Pillow
       ctx.fillStyle = '#f3ebd8';
-      ctx.fillRect(rx + 4, ry + 5, 11, sl.h - 10);
+      ctx.fillRect(rx + 4, ry + 5, 10, sl.h - 10);
       // Blanket
-      ctx.fillStyle = owner ? (owner.injured ? '#a83232' : '#4a7c59') : '#544a42';
+      ctx.fillStyle = owner ? (owner.injured ? 'rgba(168,50,50,0.88)' : 'rgba(74,124,89,0.86)') : 'rgba(84,74,66,0.82)';
       ctx.fillRect(rx + 17, ry + 4, sl.w - 21, sl.h - 8);
+      if (owner) {
+        drawGuildKenneyTile(ctx, 'chest', rx + sl.w - 10, ry + sl.h - 9, 14, 0.85);
+      }
       ctx.strokeStyle = isNearBed ? '#ffd866' : '#9c7d54';
       ctx.lineWidth = isNearBed ? 2 : 1;
       ctx.strokeRect(rx, ry, sl.w, sl.h);
@@ -1076,14 +1213,17 @@ export function initLiveGuildHall(deps) {
       const rx = st.x - st.w / 2;
       const ry = st.y - st.h / 2;
       if (isNear) drawWarmLightGlow(ctx, st.x, st.y, 44, 'rgba(255,216,102,0.45)', pulse * 2);
-      ctx.fillStyle = isNear ? '#5c4422' : '#2a2119';
+      ctx.fillStyle = isNear ? 'rgba(92, 68, 34, 0.88)' : 'rgba(42, 33, 25, 0.84)';
       ctx.fillRect(rx, ry, st.w, st.h);
       ctx.strokeStyle = isNear ? '#ffd866' : '#b39570';
       ctx.lineWidth = isNear ? 2.5 : 1.5;
       ctx.strokeRect(rx, ry, st.w, st.h);
-      ctx.font = '18px sans-serif';
+      if (!drawStationPixelArt(ctx, st)) {
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(st.icon, st.x, st.y + 6);
+      }
       ctx.textAlign = 'center';
-      ctx.fillText(st.icon, st.x, st.y + 6);
       ctx.font = '10px sans-serif';
       ctx.fillStyle = isNear ? '#ffe89e' : '#cbb795';
       ctx.fillText(st.label.split('（')[0], st.x, ry + st.h + 12);

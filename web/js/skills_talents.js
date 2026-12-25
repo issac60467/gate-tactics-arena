@@ -64,7 +64,7 @@ export const CORE_KEYSTONES = [
   { id: 'ks_con_cha', name: '殉道聖光', stats: ['CON', 'CHA'], reqSum: 120, desc: '受擊傷害 25% 存入聖光池（上限 30% MaxHP），輪初均分治療半徑 2 環內受傷友軍。', effect: { lowHpDr: 0.85, healMult: 1.15 } },
   { id: 'ks_str_agi', name: '迅猛連擊', stats: ['STR', 'AGI'], reqSum: 120, desc: '近戰暴擊或擊殺時當輪 CTB 後搖 AP 懲罰歸 0，並回復 2 點步數池再走 1 格。', effect: { critPull: 80, vsBleedMult: 1.15 } },
   { id: 'ks_mag_cha', name: '厄咒主宰', stats: ['MAG', 'CHA'], reqSum: 120, desc: '詛咒建池 apply_power +15；目標每帶 1 種詛咒承受魔傷 +8%（上限 +24%），被解或死亡時爆出反噬魔傷。', effect: { magDmgMult: 1.12, curseApplyBonus: 15 } },
-  { id: 'ks_str_per', name: '一箭穿心', stats: ['STR', 'PER'], reqSum: 120, desc: '單體直射攻擊技依雙方力量差＋高地差觸發【破勢】與撞牆【實體束縛】。', effect: { physPen: 0.15 } },
+  { id: 'ks_str_per', name: '一箭穿心', stats: ['STR', 'PER'], reqSum: 120, desc: '單體直射攻擊技依雙方力量差＋高地差觸發【破勢】與撞牆【實體束縛】。', effect: { pierceArrowHeart: true } },
   { id: 'ks_str_cha', name: '勢如破竹', stats: ['STR', 'CHA'], reqSum: 120, desc: '造成失衡／暈眩／擊退時，為半徑 2 環友軍拉條 -50 並對目標附加魅力強化版【易傷】。', effect: { critPull: 50, applyVuln: true } },
   { id: 'ks_con_mag', name: '魔鎧霸體', stats: ['CON', 'MAG'], reqSum: 120, desc: '持盾（shield > 0）期間完全免疫【擊退／拉拽／暈眩】且護盾吸傷免詠唱退條。', effect: { shieldCcImmune: true } },
 ];
@@ -246,16 +246,14 @@ export function applySkillBranches(skill, selectedBranchIds = []) {
     if (m.snipePierceLine) copy.snipePierceLine = true;
     if (m.snipeExtraApCritDmg) copy.snipeExtraApCritDmg = (copy.snipeExtraApCritDmg || 0) + m.snipeExtraApCritDmg;
     if (m.snipeKillRefundAp) copy.snipeKillRefundAp = true;
-    if (m.mpOverride !== undefined) copy.mp = Math.max(0, m.mpOverride);
-    if (m.mpDelta) copy.mp = Math.max(0, (copy.mp || 0) + m.mpDelta);
     if (m.cdOverride !== undefined) copy.cd = Math.max(0, m.cdOverride);
+    if (m.base_cd_override !== undefined) copy.cd = Math.max(0, m.base_cd_override);
     if (m.multOverride !== undefined) copy.mult = m.multOverride;
-    if (m.freeMpInZone) copy.freeMpInZone = true;
+    if (m.multAdd) copy.mult = Number(((copy.mult || 0) + m.multAdd).toFixed(2));
+    if (m.purifyKOverride !== undefined) copy.purifyK = m.purifyKOverride;
+    if (m.castTrackOverride !== undefined) copy.casting_track = Math.max(0, m.castTrackOverride);
     if (m.meditateBurst4Ap) copy.meditateBurst4Ap = true;
     if (m.meditateZoneBonusAp) copy.meditateZoneBonusAp = (copy.meditateZoneBonusAp || 0) + m.meditateZoneBonusAp;
-    if (m.arcaneReverseZone) copy.arcaneReverseZone = true;
-  if (m.arcaneSpellSureHitZone) copy.arcaneSpellSureHitZone = true;
-    if (m.zoneMpDiscount) copy.zoneMpDiscount = Math.max(copy.zoneMpDiscount || 0, m.zoneMpDiscount);
     if (m.zoneRadiusBonus) copy.zoneRadiusBonus = (copy.zoneRadiusBonus || 0) + m.zoneRadiusBonus;
     if (m.crystalExplodeBreak) copy.crystalExplodeBreak = true;
     if (m.crystalCoverDr) copy.crystalCoverDr = Math.max(copy.crystalCoverDr || 0, m.crystalCoverDr);
@@ -431,6 +429,18 @@ export function applySkillBranches(skill, selectedBranchIds = []) {
     if (m.frost_turns) copy.frost_turns = Math.max(copy.frost_turns || 0, m.frost_turns);
     if (m.armor_break_turns) copy.armor_break_turns = Math.max(copy.armor_break_turns || 0, m.armor_break_turns);
     if (m.shieldBonus && copy.shield_max_hp_pct) copy.shield_max_hp_pct = Number((copy.shield_max_hp_pct + m.shieldBonus).toFixed(2));
+    // Generic pass-through for direct boolean/numeric flags (bearProtectOwner, falconBloodGuard, purifyHealPerRemoved, overload*, etc.)
+    const TRANSFORMED_KEYS = new Set([
+      'multBonus', 'multAdd', 'multOverride', 'cdDelta', 'cdOverride', 'base_cd_override',
+      'apDelta', 'apOverride', 'rangeOverride', 'rangeBonus', 'knockbackBonus', 'knockbackOverride',
+      'aoeRadiusOverride', 'stunOverride', 'aoeCenterSelf', 'arcOverride', 'castTrackDelta',
+      'castTrackOverride', 'purifyKOverride', 'frostBonusTurns', 'shieldBonus',
+    ]);
+    for (const [mk, mv] of Object.entries(m)) {
+      if (!TRANSFORMED_KEYS.has(mk) && copy[mk] === undefined) {
+        copy[mk] = mv;
+      }
+    }
   }
   return copy;
 }
@@ -448,7 +458,7 @@ export function getUnlockedKeystoneSlots(h) {
 }
 
 export function getMaxSkillWeight(h) {
-  return Math.min(30, Math.max(12, Math.floor(getHeroNakedSum(h) / 10) + 4));
+  return Math.min(30, Math.floor(Math.max(0, getHeroNakedSum(h)) / 10));
 }
 
 export function checkKeystoneRequirement(h, ks) {

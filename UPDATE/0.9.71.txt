@@ -1,0 +1,63 @@
+====================================================================
+《界門裂隙：戰棋遠征 × 即時競技場》版本更新紀錄 — v0.9.71
+日期：2026-12-25
+版本：v0.9.71
+主題：戰場頂部 CTB 行動條 10 款法陣／援軍號角虛擬倒數圖示實裝 ＋ Kenney CC0 37 張 16×16 大地圖與公會室內像素素材熱替換
+Commit：[待本地提交]
+對照規格：
+  - docs_wiki/books/02_core_stats_and_combat_rules.md（wiki:02:sec_03 地面法陣與援軍號角虛擬 CTB 跑條暨頂部行動條顯示規則）
+  - 00_常用與文件中心/開發工具與免費素材清單.md（Game-icons.net CC-BY 3.0 向量圖示 ＋ Kenney Tiny Town / Tiny Dungeon CC0 16×16 像素包）
+  - 實作確認書.txt（第五節：現代像素 2D 渲染管線與 Kenney 16×16 熱替換、頂部 CTB 法陣倒數圖示）
+====================================================================
+
+一、變更明細
+--------------------------------------------------------------------
+1. 戰場頂部 CTB 行動條「10 款法陣／援軍號角虛擬倒數小圖示 UI」正式實裝：
+   - 新增 `web/js/formation_ctb_icons.js`：自 `Game-icons.net`（CC-BY 3.0，完整作者標註於 `web/assets/pixel_sprites/LICENSE_ASSETS.txt`）精選匯入 10 款原版 SVG 向量圖示路徑：
+     * `thunder_jail`（雷獄｜跑速 280）➔ `lightning-storm`
+     * `burning` / `fire_warn`（燃燒／火警｜跑速 280）➔ `flame`
+     * `abyss_vortex`（深淵漩渦｜跑速 280）➔ `vortex`
+     * `sanctuary`（庇護法陣｜跑速 150）➔ `magic-shield`
+     * `frost_ground`（冰霜領域｜跑速 200）➔ `snowflake-2`
+     * `smoke` / `poison_mist`（煙霧／毒霧｜跑速 200）➔ `smoke-bomb`
+     * `mirage_mist`（鏡花水月｜跑速 200）➔ `water-splash`
+     * `bagua` / `arcane_amp` / `arcane_reverse`（八卦／奧術結界｜跑速 150/200）➔ `yin-yang`
+     * `tornado` / `wind_field` / `haste_trail`（狂風／疾風尾流｜跑速 280/200）➔ `tornado`
+     * `patrol_horn`（《豬公爵的豪華行軍帳》第 6/12/18 輪援軍號角）➔ `hunting-horn`
+   - 串接 `web/js/app.js` 與 `web/css/style.css`：
+     * 以 `24×24px` 陣營色框（我方綠／敵方紅／中立金）與剩餘輪數角標（`×N`／`N輪`／`將至`）掛載於頂部 CTB 行動條下軌（`top: 76%`），不遮擋英雄圓形頭像。
+     * 完整接入 `ctbGlide` 60fps 平滑推進動畫與點擊提示列（點擊小圖示可於下方 `hintBar` 查看法陣座標、半徑、虛擬跑速與精確剩餘軌距）；`buffPools`／`debuffPools` 維持隱藏衰退不上頂部條。
+
+2. Kenney（Tiny Town & Tiny Dungeon，CC0 1.0）37 張 `16×16` 像素素材挑選與熱替換掛載：
+   - **大地圖與小地圖 14 組物件熱替換**（`web/assets/pixel_sprites/*.png` ＋ `web/data/pixel_sprite_manifest.json` 啟用 `"autoProbeExternalPng": true`）：
+     * 掛載 `gate_portal.png`、`campfire_rest.png`、`tent_camp.png`、`crystal_t1.png`、`crystal_t2.png`、`crystal_motherlode.png`、`monster_normal.png`、`monster_frenzied.png`、`monster_boss.png`、`area_boss.png`、`squad_player.png`、`squad_npc.png`、`actor_main.png`、`actor_reserve.png`。
+     * 升級 `web/js/pixel_renderer.js` `PixelSpriteAtlas.getSprite()`：當外部 PNG 搭配 `tintOverride`（如各競爭 NPC 公會代表色）時，自動烘焙保留原像素騎士並於右上角繪製 `3×3` 公會色徽羽飾。
+   - **活體像素公會本館＆後院宿舍館 23 組室內家具／地板／木門升級**（`web/assets/pixel_sprites/guild/*.png` ＋ `web/js/guild_live_hall.js`）：
+     * 各房間與宿舍鋪設 `floor_wood`／`floor_stone`／`floor_brick` `16×16` 像素地磚紋理與 `door_wood`／`door_arch` 像素木門。
+     * 15 座主館工作站與 2 座宿舍設施全數替換為 Kenney 像素家具組合（熔岩鍛造爐＋鐵砧、綠光煉藥釜＋紅藍綠藥水瓶、木床＋寶箱、書櫃＋訓練箭靶、木桌＋木凳＋酒桶＋告示牌），並保留未載入首幀之平滑退回防呆。
+
+3. 百科與治理同步：
+   - 同步更新 `wiki:02:sec_03`（清理殘留版本號前綴，補齊頂部 CTB 行動條顯示地面法陣與特殊援軍號角虛擬倒數圖示之現行規則）。
+   - 將 `web/js/guild_live_hall.js` 與 `web/js/formation_ctb_icons.js` 正式納管至 `audit_zones.json` `Zone_06`，重新生成 `API_STUBS.md` 與 `DAILY_BRIEFING_LATEST.md`。
+
+二、異動檔案清單
+--------------------------------------------------------------------
+- `web/js/formation_ctb_icons.js`（新增）
+- `web/assets/pixel_sprites/*.png`、`web/assets/pixel_sprites/guild/*.png`、`web/assets/pixel_sprites/LICENSE_ASSETS.txt`（新增 37 張 16×16 PNG 與授權聲明）
+- `web/data/pixel_sprite_manifest.json`
+- `web/js/pixel_renderer.js`
+- `web/js/app.js`
+- `web/css/style.css`
+- `web/js/guild_live_hall.js`
+- `docs_wiki/books/02_core_stats_and_combat_rules.md`（`wiki:02:sec_03`）
+- `00_常用與文件中心/開發工具與免費素材清單.md`、`備忘錄.txt`、`audit_zones.json`、`實作確認書.txt`
+- `tests/test_v0971_formation_ctb_and_sprites.mjs`（新增）
+
+三、驗證結果
+--------------------------------------------------------------------
+- `node --check`（`formation_ctb_icons.js`、`pixel_renderer.js`、`app.js`、`guild_live_hall.js`）：PASS
+- `python -m json.tool`（`pixel_sprite_manifest.json`、`audit_zones.json`）：PASS
+- `node tests/test_v0971_formation_ctb_and_sprites.mjs`：3/3 PASS（含 10 款 SVG 路徑、實戰虛擬跑條推進與號角倒數、37 張 16×16 PNG IHDR 檔頭尺寸校驗）
+- `node tests/test_v0970_audit_cleanup.mjs` ＆ `node tests/test_v0966_ecology_and_virtual_bars.mjs`：全數 PASS
+- `Zone_00`～`Zone_06` 七大分區雜湊鎖定：全數 `[VERIFIED]`
+====================================================================

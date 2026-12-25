@@ -1,0 +1,16 @@
+Gate Tactics Arena — External Visual Assets Attribution & License Notice
+========================================================================
+
+1. Kenney 16x16 Pixel Art Packs (`web/assets/pixel_sprites/*.png` & `web/assets/pixel_sprites/guild/*.png`)
+   - Packs: "Tiny Town" & "Tiny Dungeon" by Kenney (https://kenney.nl)
+   - License: CC0 1.0 Universal (Public Domain — commercial & non-commercial use, no attribution required)
+
+2. Formation & Environment Virtual CTB Vector Icons (`web/js/formation_ctb_icons.js`)
+   - Source: Game-icons.net (https://game-icons.net)
+   - License: Creative Commons Attribution 3.0 Unported (CC BY 3.0 — https://creativecommons.org/licenses/by/3.0/)
+   - Individual Icon Credits:
+     * "lightning-storm", "vortex", "magic-shield", "snowflake-2", "water-splash", "tornado", "hunting-horn" by Lorc (https://lorcblog.blogspot.com)
+     * "flame" by Carl Olsen (https://twitter.com/unstoppableCarl)
+     * "smoke-bomb" by DarkZaitzev (https://www.deviantart.com/darkzaitzev)
+     * "yin-yang" by Delapouite (https://delapouite.com)
+   - Modifications: Foreground SVG paths scaled to 18x18px and dynamically tinted per tactical element/faction on the top CTB action bar.

@@ -73,7 +73,7 @@ import { getSkillReqThreshold } from './player_legality.js';
 
 export const DEFAULT_NPC_GUILDS = [
   { id: 'npc_iron_wolf', name: '鐵狼戰團', style: '好戰掠奪型', relation: -15 },
-  { id: 'npc_silver_crow', name: '銀鴉商會', style: '精算交易型', relation: 10 },
+  { id: 'npc_silver_owl', name: '銀鴞商會', style: '精算交易型', relation: 10 },
   { id: 'npc_moss_lantern', name: '苔燈互助會', style: '友善互助型', relation: 35 },
 ];
 

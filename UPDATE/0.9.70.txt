@@ -1,0 +1,36 @@
+====================================================================
+版本：v0.9.70
+日期：2026-12-25
+對照規格：docs_wiki/books/00_system_overview.md、02_core_stats_and_combat_rules.md、07_personalities_mods_and_keystones.md
+====================================================================
+
+【本次更新主題：全百科 × 七大分區（Zone_00–06）大體檢修復 —— 配重雙軌統一、90 招分支零漏抄、核心天賦【一箭穿心】完整實裝、死碼退役檔清理與百科對齊】
+
+一、變更明細
+1. 修復前端配重公式雙軌打架與技能分支漏抄（`web/js/skills_talents.js`）：
+   - `getMaxSkillWeight()` 由舊版 `+4` 統一對齊百科與 `player_legality.js` 之 `min(30, floor(裸體總和 / 10))`。
+   - `applySkillBranches()` 清除舊 MP 時代殘留欄位，補齊 `multAdd`、`purifyKOverride`、`castTrackOverride`、`base_cd_override` 並加入通用安全轉發，確保近期新增與全部 293+ 分支鍵 100% 零漏接。
+2. 完整實裝核心天賦 `ks_str_per`【一箭穿心】第 07 冊確定性規則（`web/js/skills_talents.js`、`web/js/combat_engine.js`）：
+   - 單體直射攻擊技依 `ΔSTR_eff = (攻方有效STR - 守方有效STR) + ΔH × 10`（`prob = clamp(ΔSTR_eff × 2.5%, 0%, 100%)`）判定 ① 重矢破勢（每輪 1 次拆態勢＋脆弱平台 `-1` 耐久）與 ② 貫穿釘擊（擊退撞牆／撞人附加 1 輪【實體束縛】）。
+3. 清理 0 引用退役舊檔與孤兒 Gambit 死碼：
+   - 刪除已退役且 0 引用之 `web/js/dispatch_engine.js`（同步更新 `audit_zones.json`）、`web/overworld_prototype.html`、`web/data/maps/f1_exam_route.json`、`web/data/maps/f2_exam_route.json`、`tools/sim_f1_exam_progression.mjs`、`web/data/arena/rl_top16_f2.json`。
+   - 移除 `formulas.js` 與 `combat_engine.js` 中無任何技能引用之 3 條孤兒 Gambit 條件（`sk_405_3_covers_caster_or_ally`、`sk_405_3_ally_casting_or_burst`、`sk_413_2_detonation_ready`）。
+4. 同步百科文實微差（`00_system_overview.md`、`wiki:02:sec_02`、`wiki:02:sec_03`、`wiki:07:sec_01`）並補充免費小圖示／像素素材網站（`Game-icons.net`、`Itch.io CC0 16×16`）至 `開發工具與免費素材清單.md`。
+
+二、異動檔案
+- web/js/skills_talents.js
+- web/js/formulas.js
+- web/js/combat_engine.js
+- audit_zones.json
+- docs_wiki/books/00_system_overview.md
+- docs_wiki/books/02_core_stats_and_combat_rules.md
+- docs_wiki/books/07_personalities_mods_and_keystones.md
+- 00_常用與文件中心/開發工具與免費素材清單.md
+- 實作確認書.txt
+- UPDATE/0.9.70.txt
+- tests/test_v0970_audit_cleanup.mjs
+- （刪除 6 個退役無引用舊檔）
+
+三、驗證結果
+- `node --check` ＆ `tests/test_v0970_audit_cleanup.mjs`（4/4）＋ `v0.9.66/0.9.68` 回歸測試：PASS
+- `Zone_00`～`Zone_06` 全 7 分區雜湊鎖定 `[VERIFIED]`：PASS

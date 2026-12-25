@@ -219,10 +219,12 @@ export function applyPostBattleOverworldTrauma(member, battleOutcome, config) {
     0,
     Math.round(netHpLoss * 0.5) + ko * 50 + wipe * 25 - Math.floor(effCon * 0.15)
   );
-  // Per-battle accumulation capped at 150
+  // Per-battle accumulation capped at 150 (reserve bench spares battle stamina cost, only spending stamina on march/gather)
   member.trauma = clamp((member.trauma || 0) + Math.round(rawDelta * 0.65), 0, 150);
-  const maxStam = member.staminaMax || calcStaminaMax(member.baseStats?.CON ?? 20, config);
-  member.stamina = clamp((member.stamina ?? maxStam) - config.stamina_and_wear.cost_battle, 0, maxStam);
+  if (member.role !== 'reserve') {
+    const maxStam = member.staminaMax || calcStaminaMax(member.baseStats?.CON ?? 20, config);
+    member.stamina = clamp((member.stamina ?? maxStam) - config.stamina_and_wear.cost_battle, 0, maxStam);
+  }
   return calcWearIndex(member, config);
 }
 
@@ -869,13 +871,27 @@ export function generateOverworldState(seed, config, playerSquads = []) {
     }
   }
 
-  // 5. Spawn living NPC Competitive Guilds
+  // 5. Spawn living NPC Competitive Guilds (Main veteran squads + Junior trainee squads sharing parentGuildId diplomacy/grudge)
   const stanceKeys = Object.keys(config.npc_guilds.stances);
+  const publicRestTiles = Array.from(tiles.values()).filter((t) => t.landmark === 'public_rest');
   const npcGuilds = config.npc_guilds.roster.map((g, idx) => {
-    const startTile = pickWalkableInBand(g.preferred_band, (t) => t.d >= 3) || tiles.get('2,-1');
+    let startTile = pickWalkableInBand(g.preferred_band, (t) => t.d >= 3) || tiles.get('2,-1');
+    let initState = 'moving';
+    let initTimer = 3;
+    let initHp = 100;
+    // Organic living world: 35% chance an F1/F2 squad starts resting at or near its band's public_rest campfire
+    const bandRest = publicRestTiles.find((rt) => rt.bandId === g.preferred_band);
+    if (bandRest && rng() < 0.35) {
+      startTile = bandRest;
+      initState = 'resting_public';
+      initTimer = Number(config?.time?.npc_public_rest_hours ?? 5.0);
+      initHp = 58 + Math.floor(rng() * 18);
+    }
     const stance = g.relation < 0 ? 'hostile_hunt' : stanceKeys[(idx + 1) % stanceKeys.length];
     return {
       id: g.id,
+      parentGuildId: g.parent_guild_id || g.id,
+      isJuniorSquad: Boolean(g.is_junior_squad),
       name: g.name,
       level: g.level,
       relation: g.relation,
@@ -887,16 +903,19 @@ export function generateOverworldState(seed, config, playerSquads = []) {
       q: startTile.q,
       r: startTile.r,
       s: startTile.s,
-      state: 'moving', // moving | staying | in_battle
-      stateTimer: 3,
+      state: initState, // moving | staying | resting_public | in_battle | resting_town
+      stateTimer: initTimer,
       moveProgress: 0,
-      hpPct: 100,
-      carriedCrystals: 4 + Math.floor(rng() * 6),
+      hpPct: initHp,
+      carriedCrystals: (g.bonus_crystals || 4) + Math.floor(rng() * 6),
       battlePartnerId: null,
       battleRemainingHours: 0,
       tradedThisRun: false,
       encounterCooldownHours: 0,
       restCooldownHours: 0,
+      restSpotCooldownHours: 0,
+      campfireCooldownHours: 0,
+      betrayedByPlayer: false,
       battleFatigue: 0,
     };
   });
@@ -1126,20 +1145,68 @@ export function startTentCamp(world, squad, config, tentTier = 1) {
   const reqMap = config.encumbrance.tent_required_tier_by_band || { F1: 1, F2: 1, F3: 2, F4: 2 };
   const reqTier = Number(reqMap[curTile?.bandId || 'F1'] ?? 1);
   const underTier = tentTier < reqTier;
-  // Single-use tent consumed immediately on pitching
+  // Single-use tent consumed immediately on pitching (underTier leaks campfire scent +1 aggro ring & penalizes night-watch PER)
   squad.inventory.tents -= 1;
   squad.state = 'camping';
+  squad.campUnderTier = underTier;
   squad.campRecoveryMult = underTier ? Number(config.encumbrance.tent_under_tier_recovery_mult ?? 0.5) : 1.0;
   squad.campRaidBonus = underTier ? Number(config.encumbrance.tent_under_tier_raid_bonus ?? 0.25) : 0;
   squad.actionRemainingHours = config.time.tent_camp_hours;
-  squad.actionLabel = underTier ? `低階 T${tentTier} 帳篷紮營（效率折半）` : `T${tentTier} 單次帳篷紮營中`;
+  squad.actionLabel = underTier ? `低階 T${tentTier} 帳篷紮營（氣味外洩・效率折半）` : `T${tentTier} 單次帳篷紮營中`;
   squad.miniMap = createMiniMapScene(squad, 'camping', world._rngState);
   world.logs.unshift(
     underTier
-      ? `[紮營警戒] ${squad.name} 於深層使用低階 T${tentTier} 帳篷（回復折半且夜襲風險 +25%）`
-      : `[紮營] ${squad.name} 消耗 1 頂 T${tentTier} 單次帳篷原地紮營（預計 ${config.time.tent_camp_hours}h，需守夜防襲）`
+      ? `[紮營警戒] ${squad.name} 於深層使用低階 T${tentTier} 帳篷（回復折半且營火氣味外洩使周圍魔物與敵會嗅覺 +1 格）`
+      : `[紮營] ${squad.name} 消耗 1 頂 T${tentTier} 單次帳篷原地紮營（預計 ${config.time.tent_camp_hours}h，由高 PER 成員守夜放哨）`
   );
   return { ok: true, underTier, recoveryMult: squad.campRecoveryMult };
+}
+
+/** Synchronize relation & betrayal grudge across all squads sharing the same parent guild (rookie trainee + main veteran). */
+export function syncParentGuildDiplomacy(world, npc, nextRelation, betrayedFlag = false) {
+  if (!npc) return;
+  const clamped = clamp(Math.round(nextRelation), -100, 100);
+  npc.relation = clamped;
+  if (betrayedFlag) npc.betrayedByPlayer = true;
+  const pId = npc.parentGuildId || npc.id;
+  if (!world?.npcGuilds || !pId) return;
+  let notifiedVeteran = false;
+  for (const g of world.npcGuilds) {
+    if ((g.parentGuildId || g.id) === pId) {
+      g.relation = clamped;
+      if (betrayedFlag) {
+        g.betrayedByPlayer = true;
+        if (g.id !== npc.id && !g.isJuniorSquad && npc.isJuniorSquad && !notifiedVeteran) {
+          notifiedVeteran = true;
+          world.logs?.unshift(`⚠️ [本家記仇] 我方劫掠【${npc.name}】的消息已傳回本家，深層【${g.name}】已將我方列為必殺報復目標！`);
+        }
+      }
+    }
+  }
+}
+
+/** Evaluate night-watch sentry PER check & apply proportional partial sleep recovery when a tent camp is raided mid-sleep. */
+function resolveInterruptedTentCampSentry(world, squad, intruderPer, intruderName, config) {
+  const tentHours = Math.max(0.5, Number(config?.time?.tent_camp_hours ?? 4.0));
+  const sleptRatio = clamp(1 - Number(squad.actionRemainingHours || 0) / tentHours, 0.15, 0.75) * 0.5 * Number(squad.campRecoveryMult ?? 1.0);
+  for (const m of squad.members || []) {
+    m.stamina = clamp(m.stamina + Math.round(m.staminaMax * config.stamina_and_wear.tent_stamina_pct * sleptRatio), 0, m.staminaMax);
+    m.hpPct = clamp(m.hpPct + Math.round(config.stamina_and_wear.tent_hp_pct * 100 * sleptRatio), 0, 100);
+  }
+  const prBonus = Number(config?.perception_and_ambush?.pr_tier_per_bonus?.[String(world?.prTier || 3)] ?? 0);
+  const maxPer = Math.max(...(squad.members || []).map((m) => Number(m.effStats?.PER ?? m.baseStats?.PER ?? 20)), 20) + prBonus;
+  const reqPer = Number(intruderPer || 32) + (squad.campUnderTier ? 8 : 0);
+  const sentryPassed = maxPer >= reqPer;
+  const surpriseCtb = sentryPassed ? 0 : Number(config?.campfire_dilemma?.camp_sentry_surprise_ctb ?? 150);
+  squad.campUnderTier = false;
+  squad.campRecoveryMult = 1.0;
+  squad.campRaidBonus = 0;
+  world.logs?.unshift(
+    sentryPassed
+      ? `👁️ [守夜驚醒] 放哨成員（有效 PER ${maxPer} ≥ ${reqPer}）提前察覺【${intruderName}】逼近踢醒全隊，免遭夜襲先手懲罰！`
+      : `💥 [睡夢遭襲] 守夜哨兵未察覺異動（有效 PER ${maxPer} < ${reqPer}），【${intruderName}】掀翻帳篷突襲（敵方獲 -${surpriseCtb} CTB 先手）！`
+  );
+  return { sentryPassed, surpriseCtb, maxPer, reqPer };
 }
 
 export function teleportSquadToRestPoint(world, squad, restKey, config) {
@@ -1160,12 +1227,15 @@ export function teleportSquadToRestPoint(world, squad, restKey, config) {
   return { ok: true, coord: { q: tile.q, r: tile.r, s: tile.s } };
 }
 
-/** Free return to guild when standing on any unlocked public_rest safe hub (0 beacons spent). */
+/** Free return to guild when standing on any unlocked public_rest safe hub (0 beacons spent; blocked while jammed by campfire ambush). */
 export function returnFromUnlockedRestPoint(world, squad) {
   const rk = hexKey(squad.q, squad.r);
   const tile = world.tiles.get(rk);
   if (!tile || tile.landmark !== 'public_rest' || !world.unlockedRestPoints.includes(rk)) {
     return { ok: false, reason: 'not_on_unlocked_rest_point' };
+  }
+  if (squad.jammedRestKey === rk && Number(squad.jammedRestHours || 0) > 0) {
+    return { ok: false, reason: 'rest_point_jammed' };
   }
   if (world.pendingDecision?.squadId === squad.id) {
     world.pendingDecision = null;
@@ -1259,13 +1329,18 @@ export function buildOverworldBattleEncounter(world, squad, sourceEntity, rng = 
     return {
       kind: 'npc_guild',
       guildId: sourceEntity.id,
+      parentGuildId: sourceEntity.parentGuildId || sourceEntity.id,
+      isJuniorSquad: Boolean(sourceEntity.isJuniorSquad),
       name: sourceEntity.name,
+      mapId: sourceEntity.mapId || 'map_campfire_rest',
+      robbedNpcGuild: Boolean(sourceEntity.robbedNpcGuild),
+      campfireBetrayal: Boolean(sourceEntity.campfireBetrayal),
       enemyHpPct: clamp(Number(sourceEntity.hpPct ?? 100), 15, 100),
       enemyBattleFatigue: Math.floor(Number(sourceEntity.battleFatigue || 0)),
       enemyBattleFatigueHealMult: Number(Math.max(0.5, 1 - Math.floor(Number(sourceEntity.battleFatigue || 0)) * 0.05).toFixed(3)),
       useGhostPool: true,
-      statMult: 1.0,
-      rewardMult: 1.25,
+      statMult: sourceEntity.isJuniorSquad ? 0.88 : 1.0,
+      rewardMult: sourceEntity.isJuniorSquad ? 1.15 : 1.25,
     };
   }
 
@@ -1500,7 +1575,14 @@ export function finishSquadBattle(world, squad, battleResult, config) {
   if (battleResult.victory && battleResult.defeatedNpcGuildId) {
     const npc = (world.npcGuilds || []).find((g) => g.id === battleResult.defeatedNpcGuildId);
     if (npc) {
-      markNpcGuildDefeatedInOverworld(world, squad, npc, Boolean(battleResult.robbedNpcGuild), world._rngState || Math.random);
+      markNpcGuildDefeatedInOverworld(
+        world,
+        squad,
+        npc,
+        Boolean(battleResult.robbedNpcGuild),
+        world._rngState || Math.random,
+        Boolean(battleResult.campfireBetrayal)
+      );
     }
   }
 
@@ -1574,6 +1656,8 @@ export function raiseSquadAlertOrDecision(world, decision, isCritical = false) {
           ? `戰後黃雀在後：${decision.watcher?.name || '敵襲'}`
           : decision.type === 'witness_battle'
           ? `目擊交戰：${decision.npcGuild?.name || 'NPC 公會'}`
+          : decision.type === 'campfire_dilemma'
+          ? `🔥 篝火囚徒困境：${decision.npcGuild?.name || 'NPC 公會'}`
           : `公會遭遇：${decision.npcGuild?.name || 'NPC 公會'}`,
     };
     return 'banner';
@@ -1614,11 +1698,17 @@ export function tickRedAlertBanner(world, dtRealSec, config) {
   const opts = b.decision.options || [];
   let chosen = opts[opts.length - 1]?.id || 'evade';
   if (sq?.standingOrder === 'fight_first') {
-    const fightOpt = opts.find((o) => ['ambush', 'lay_ambush', 'fight_defend', 'fight_watcher'].includes(o.id));
+    const fightOpt = opts.find((o) => ['ambush', 'lay_ambush', 'fight_defend', 'fight_watcher', 'campfire_betray'].includes(o.id));
     if (fightOpt) chosen = fightOpt.id;
   } else {
-    const safeOpt = opts.find((o) => ['evade', 'pack_and_leave', 'peaceful_pass', 'accept_trade', 'trade', 'drop_and_run'].includes(o.id));
-    if (safeOpt) chosen = safeOpt.id;
+    if (b.decision.type === 'campfire_dilemma') {
+      const safeCampId = (b.decision.npcGuild?.relation ?? 0) >= 20 ? 'campfire_coop' : 'campfire_withdraw';
+      const cOpt = opts.find((o) => o.id === safeCampId);
+      if (cOpt) chosen = cOpt.id;
+    } else {
+      const safeOpt = opts.find((o) => ['evade', 'pack_and_leave', 'peaceful_pass', 'accept_trade', 'trade', 'drop_and_run'].includes(o.id));
+      if (safeOpt) chosen = safeOpt.id;
+    }
   }
   world.pendingDecision = b.decision;
   resolvePendingDecision(world, chosen, config);
@@ -1766,7 +1856,7 @@ export function applyOverworldEventOption(world, squad, eventObj, optionId, conf
       case 'npc_guild_diplomacy': {
         const targetG = world.npcGuilds[0];
         if (targetG) {
-          targetG.relation = clamp(targetG.relation + Number(eff.delta || 0), -100, 100);
+          syncParentGuildDiplomacy(world, targetG, targetG.relation + Number(eff.delta || 0), false);
           summaries.push(`${targetG.name}好感 ${eff.delta >= 0 ? '+' : ''}${eff.delta}`);
         }
         break;
@@ -1802,6 +1892,69 @@ export function applyOverworldEventOption(world, squad, eventObj, optionId, conf
   return { ok: true, summaries, launchBattle };
 }
 
+/**
+ * Deterministic Campfire Prisoner's Dilemma evaluator at shared `public_rest` hubs:
+ * Barrier blocks monsters, NOT rival guilds. Computes NPC defection probability & PER-gated asymmetric intel.
+ */
+export function evaluateCampfireDilemma(world, squad, npc, config) {
+  const cdCfg = config?.campfire_dilemma || {};
+  const prBonus = Number(config?.perception_and_ambush?.pr_tier_per_bonus?.[String(world?.prTier || 3)] ?? 0);
+  const maxPer = Math.max(...(squad.members || []).map((m) => Number(m.effStats?.PER ?? m.baseStats?.PER ?? 20)), 20) + prBonus;
+  const scouted = maxPer >= Number(npc.avgPer || 35);
+
+  const stanceBaseMap = {
+    hostile_hunt: 0.65,
+    aggressive_push: 0.32,
+    restock_idle: 0.15,
+    friendly_coop: 0.05,
+  };
+  const baseProb = stanceBaseMap[npc.stance] ?? 0.25;
+  const relMod = -clamp(Number(npc.relation || 0), -100, 100) * 0.0045;
+  const grudgeMod = npc.betrayedByPlayer ? 0.45 : 0;
+  const carriedEnergy =
+    Number(squad.inventory?.crystals?.T1 || 0) +
+    Number(squad.inventory?.crystals?.T2 || 0) * 3 +
+    Number(squad.inventory?.fruits || 0) * 15;
+  const lootTemptMod = clamp(carriedEnergy / 80, 0, 0.28);
+  const playerAvgHp = (squad.members || []).reduce((s, m) => s + Number(m.hpPct ?? 100), 0) / Math.max(1, (squad.members || []).length);
+  const hpAdvMod = clamp((Number(npc.hpPct ?? 100) - playerAvgHp) * 0.004, -0.15, 0.20);
+  const npcDefectProb = Number(clamp(baseProb + relMod + grudgeMod + lootTemptMod + hpAdvMod, 0.03, 0.95).toFixed(3));
+
+  let intentHint = '篝火搖曳，看不透對方真實意圖（PER 未識破）';
+  if (scouted) {
+    if (npcDefectProb >= 0.55) intentHint = `⚠️ 殺機畢露（對方手按兵刃頻瞄我方行囊｜血量 ${Math.round(npc.hpPct)}%、攜結晶 ${npc.carriedCrystals || 0} 顆）`;
+    else if (npcDefectProb >= 0.25) intentHint = `👀 暗藏戒心（對方神色猶豫、視線游移｜血量 ${Math.round(npc.hpPct)}%、攜結晶 ${npc.carriedCrystals || 0} 顆）`;
+    else intentHint = `🍵 神態放鬆（對方卸甲烤火無明顯敵意｜血量 ${Math.round(npc.hpPct)}%、攜結晶 ${npc.carriedCrystals || 0} 顆）`;
+  }
+  return { scouted, maxPer, npcDefectProb, intentHint, carriedEnergy };
+}
+
+function raiseCampfireDilemma(world, squad, npc, config) {
+  const intel = evaluateCampfireDilemma(world, squad, npc, config);
+  const body =
+    `公用休息處結界僅阻擋裂隙魔物，無法阻攔其他冒險者公會！目前【${npc.name}】（外交 ${npc.relation}）正與我方同處一室圍繞篝火。\n` +
+    `🔍 偵查判讀：${intel.intentHint}`;
+  const options = [
+    { id: 'campfire_coop', label: '🤝 共享篝火（雙贏回 85% 精力＋55% 血＋外交 +8＋礦點情報；若遭背刺吃 -200 CTB 且封鎖傳送陣）' },
+    { id: 'campfire_betray', label: '🗡️ 暴起黑吃黑（若對方無防備享 -200 CTB 先手搶 40%–50% 結晶；外交 -35 結深仇，若同時拔刀則雙輸火併）' },
+    { id: 'campfire_withdraw', label: '🛡️ 戒備退避（免遭火堆背刺且不結仇，但放棄本次休整退入林間，需改搭帳篷或返城）' },
+  ];
+  world.logs.unshift(`🔥 [篝火共處] ${squad.name} 於公用休息處撞見【${npc.name}】，陷入篝火囚徒困境！`);
+  return raiseSquadAlertOrDecision(
+    world,
+    {
+      type: 'campfire_dilemma',
+      squadId: squad.id,
+      npcGuild: npc,
+      campfireIntel: intel,
+      title: `🔥 篝火共處・囚徒困境：遭遇【${npc.name}】`,
+      body,
+      options,
+    },
+    intel.npcDefectProb >= 0.45 || npc.relation < 0
+  );
+}
+
 export function resolvePendingDecision(world, choiceId, config) {
   const dec = world.pendingDecision;
   if (!dec) return { ok: false };
@@ -1809,6 +1962,123 @@ export function resolvePendingDecision(world, choiceId, config) {
   world.pendingDecision = null;
   world.pausedReason = null;
   if (!squad) return { ok: false };
+
+  if (dec.type === 'campfire_dilemma' && dec.npcGuild) {
+    const npc = dec.npcGuild;
+    const rng = world._rngState || Math.random;
+    const cdCfg = config?.campfire_dilemma || {};
+    const intel = dec.campfireIntel || evaluateCampfireDilemma(world, squad, npc, config);
+    const npcDefects = rng() < intel.npcDefectProb;
+    const ambushCtb = Number(cdCfg.ambush_ctb ?? 200);
+    npc.campfireCooldownHours = 12;
+
+    if (choiceId === 'campfire_withdraw') {
+      const rMax = config.map.sector_r_max;
+      const nbs = getNeighborsInSector(squad.q, squad.r, rMax, world.tiles);
+      if (nbs.length > 0) {
+        const stepOut = nbs[Math.floor(rng() * nbs.length)];
+        squad.q = stepOut.q;
+        squad.r = stepOut.r;
+        squad.s = stepOut.s;
+      }
+      squad.state = 'moving';
+      squad.miniMap = null;
+      squad.actionRemainingHours = 0;
+      squad.actionLabel = '戒備退離休息處';
+      squad.avoidRestHours = 4;
+      world.logs.unshift(
+        npcDefects
+          ? `🛡️ [識破殺機] ${squad.name} 果斷退離篝火，恰見【${npc.name}】手按刀柄撲空！雖未獲休整，但成功免遭 -${ambushCtb} CTB 背刺！`
+          : `🛡️ [謹慎退避] ${squad.name} 不願冒險共用篝火，悄然退回林間（未獲休整，可改搭單次帳篷）。`
+      );
+      return { ok: true, outcome: npcDefects ? 'withdraw_dodged_betrayal' : 'withdraw_safe', npcDefects };
+    }
+
+    if (choiceId === 'campfire_coop') {
+      if (!npcDefects) {
+        const stamPct = Number(cdCfg.coop_stamina_pct ?? 0.85);
+        const hpPct = Number(cdCfg.coop_hp_pct ?? 0.55);
+        const relDelta = Number(cdCfg.coop_relation_delta ?? 8);
+        const bfClear = Number(config?.stamina_and_wear?.battle_fatigue?.camp_rest_clear_stacks ?? 6);
+        for (const m of squad.members) {
+          m.stamina = clamp(m.stamina + Math.round(m.staminaMax * stamPct), 0, m.staminaMax);
+          m.hpPct = clamp(m.hpPct + Math.round(hpPct * 100), 0, 100);
+          m.battleFatigue = Math.max(0, Number(m.battleFatigue || 0) - bfClear);
+        }
+        npc.hpPct = clamp(Math.round((npc.hpPct ?? 70) + hpPct * 100), 1, 100);
+        npc.battleFatigue = Math.max(0, Number(npc.battleFatigue || 0) - bfClear);
+        npc.restSpotCooldownHours = 10;
+        npc.state = 'moving';
+        syncParentGuildDiplomacy(world, npc, Number(npc.relation || 0) + relDelta, false);
+        let revealed = 0;
+        const maxRev = Number(cdCfg.coop_reveal_nodes ?? 2);
+        for (const t of world.tiles.values()) {
+          if (revealed >= maxRev) break;
+          if (!t.discovered && t.resourceNode && hexDistance(squad, t) <= 9) {
+            t.discovered = true;
+            revealed++;
+          }
+        }
+        squad.state = 'moving';
+        squad.miniMap = null;
+        squad.actionRemainingHours = 0;
+        squad.actionLabel = '共享篝火休整完畢';
+        world.logs.unshift(`🤝 [篝火雙贏] 與【${npc.name}】共享熱湯與情報！全隊回 ${Math.round(stamPct * 100)}% 精力／${Math.round(hpPct * 100)}% 生命、好感 +${relDelta}${revealed > 0 ? `，並獲贈 ${revealed} 處礦點座標` : ''}！`);
+        return { ok: true, outcome: 'mutual_coop', npcDefects: false, revealed };
+      }
+      // Sucker's Payoff: betrayed while trusting! Jam teleport anchor & suffer enemy -200 CTB ambush!
+      squad.jammedRestKey = hexKey(squad.q, squad.r);
+      squad.jammedRestHours = Number(cdCfg.rest_lock_hours_on_sucker ?? 6);
+      squad.state = 'in_battle';
+      squad.miniMap = null;
+      squad.actionRemainingHours = config.time.battle_duration_hours;
+      squad.actionLabel = `遭 ${npc.name} 篝火背刺交戰中`;
+      npc.encounterCooldownHours = 8;
+      world.logs.unshift(`🗡️ [慘遭背刺] 我方卸甲共享篝火時，【${npc.name}】突然暴起發難並封鎖休息處傳送陣（敵方獲 -${ambushCtb} CTB 伏擊先手）！`);
+      return {
+        ok: true,
+        enteredBattle: true,
+        outcome: 'sucker_betrayed',
+        npcDefects: true,
+        allyCtbBonus: 0,
+        enemyCtbBonus: ambushCtb,
+        campfireBattle: { ...npc, type: 'npc_guild', mapId: 'map_campfire_rest', robbedNpcGuild: false, campfireBetrayal: false },
+      };
+    }
+
+    if (choiceId === 'campfire_betray') {
+      const relDrop = Number(cdCfg.betray_relation_delta ?? -35);
+      syncParentGuildDiplomacy(world, npc, Number(npc.relation || 0) + relDrop, true);
+      npc.encounterCooldownHours = 8;
+      squad.state = 'in_battle';
+      squad.miniMap = null;
+      squad.actionRemainingHours = config.time.battle_duration_hours;
+      if (!npcDefects) {
+        squad.actionLabel = `伏擊 ${npc.name}（篝火黑吃黑）`;
+        world.logs.unshift(`🗡️ [完美黑吃黑] 趁【${npc.name}】毫無防備暴起突襲（我方享 -${ambushCtb} CTB 先手，外交 ${relDrop} 結下深仇）！`);
+        return {
+          ok: true,
+          enteredBattle: true,
+          outcome: 'temptation_ambush',
+          npcDefects: false,
+          allyCtbBonus: ambushCtb,
+          enemyCtbBonus: 0,
+          campfireBattle: { ...npc, type: 'npc_guild', mapId: 'map_campfire_rest', robbedNpcGuild: true, campfireBetrayal: true },
+        };
+      }
+      squad.actionLabel = `與 ${npc.name} 踢翻篝火火併中`;
+      world.logs.unshift(`⚔️ [雙輸火併] 我方與【${npc.name}】竟在同一刻拔刀踢翻篝火！雙方皆無先手且泡湯休整，正面慘烈開戰（外交 ${relDrop}）！`);
+      return {
+        ok: true,
+        enteredBattle: true,
+        outcome: 'mutual_defection',
+        npcDefects: true,
+        allyCtbBonus: 0,
+        enemyCtbBonus: 0,
+        campfireBattle: { ...npc, type: 'npc_guild', mapId: 'map_campfire_rest', robbedNpcGuild: true, campfireBetrayal: true },
+      };
+    }
+  }
 
   if (dec.type === 'exploration_event' && dec.eventObj) {
     const evRes = applyOverworldEventOption(world, squad, dec.eventObj, choiceId, config);
@@ -1882,9 +2152,9 @@ export function resolvePendingDecision(world, choiceId, config) {
   if (choiceId === 'trade' || choiceId === 'accept_trade') {
     if (dec.npcGuild && !dec.npcGuild.tradedThisRun) {
       dec.npcGuild.tradedThisRun = true;
-      dec.npcGuild.relation = clamp(dec.npcGuild.relation + 5, -100, 100);
+      syncParentGuildDiplomacy(world, dec.npcGuild, dec.npcGuild.relation + 5, false);
       squad.inventory.potions = Math.min(config.encumbrance.potion_limit, (squad.inventory.potions || 0) + 1);
-      world.logs.unshift(`[公會交易] ${squad.name} 與 ${dec.npcGuild.name} 互換補給，獲得 1 瓶藥水（好感 +5）`);
+      world.logs.unshift(`[公會交易] ${squad.name} 與 ${dec.npcGuild.name} 互換補給，獲得 1 瓶藥水（母公會好感同步 +5）`);
     }
     return { ok: true };
   }
@@ -1990,14 +2260,16 @@ export function stepOverworldHours(world, deltaHours, config) {
       mon.chasingSquadId = null;
     }
     if (!chaseTarget) {
-      const aggroRadius = mon.behavior === 'stalker' ? 2 : 1;
+      const baseAggro = mon.behavior === 'stalker' ? 2 : 1;
       const nearby = activeFieldSquads
         .filter((s) => {
           const st = world.tiles.get(hexKey(s.q, s.r));
           if (!st || st.bandId !== mon.bandId) return false;
           const d = hexDistance(mon, s);
           if (d <= 1) return true;
-          return aggroRadius >= 2 && d <= 2 && (s.state === 'gathering' || s.state === 'camping');
+          const scentExtra = s.state === 'camping' && s.campUnderTier ? 1 : 0;
+          const effAggro = baseAggro + scentExtra;
+          return effAggro >= 2 && d <= effAggro && (s.state === 'gathering' || s.state === 'camping');
         })
         .sort((a, b) => hexDistance(mon, a) - hexDistance(mon, b))[0];
       if (nearby) {
@@ -2055,7 +2327,12 @@ export function stepOverworldHours(world, deltaHours, config) {
           const caughtSq = activeFieldSquads.find((s) => s.q === mon.q && s.r === mon.r);
           if (caughtSq) {
             mon.chasingSquadId = null;
-            if (caughtSq.state === 'gathering' || caughtSq.state === 'camping') {
+            const wasCampingHere = caughtSq.state === 'camping';
+            let campSentry = null;
+            if (caughtSq.state === 'gathering' || wasCampingHere) {
+              if (wasCampingHere) {
+                campSentry = resolveInterruptedTentCampSentry(world, caughtSq, 30 + (mon.frenzied ? 10 : 0), mon.name, config);
+              }
               caughtSq.miniMap = null;
               caughtSq.state = 'moving';
             }
@@ -2065,9 +2342,9 @@ export function stepOverworldHours(world, deltaHours, config) {
               caughtSq.id === world.focusedSquadId &&
               !world.pendingDecision
             ) {
-              const opts = mon.frenzied
+              const opts = mon.frenzied || (wasCampingHere && campSentry && !campSentry.sentryPassed)
                 ? [
-                    { id: 'fight_monster_tactical', label: '⚔️ 迎戰【狂化魔物群】（15×13 戰棋｜1.5× 豐厚結晶）' },
+                    { id: 'fight_monster_tactical', label: `⚔️ ${wasCampingHere ? '倉促迎戰夜襲魔物' : '迎戰【狂化魔物群】'}${campSentry?.surpriseCtb ? `（敵享 -${campSentry.surpriseCtb} CTB）` : ''}` },
                     { id: 'burn_beacon', label: '🌀 緊急燒毀傳送信標撤離' },
                   ]
                 : [
@@ -2080,13 +2357,21 @@ export function stepOverworldHours(world, deltaHours, config) {
                   type: 'monster_encounter',
                   squadId: caughtSq.id,
                   monster: mon,
-                  title: `❗ 遭魔物追上突襲：${mon.name}`,
-                  body: '附近警戒的裂隙魔物群已追上我方小隊並發起突襲，即將展開戰鬥！',
+                  campRaid: wasCampingHere,
+                  enemyAmbushCtb: campSentry?.surpriseCtb || 0,
+                  title: wasCampingHere
+                    ? `⛺ 帳篷夜襲：${mon.name} 撲破營地！`
+                    : `❗ 遭魔物追上突襲：${mon.name}`,
+                  body: wasCampingHere
+                    ? (campSentry?.sentryPassed
+                        ? '守夜哨兵及時踢醒全隊備戰，雖帳篷折損但免受偷襲先手懲罰！'
+                        : `守夜哨兵未察覺異動，敵群趁睡夢撲入營帳（敵方獲 -${campSentry?.surpriseCtb || 150} CTB 夜襲先手）！`)
+                    : '附近警戒的裂隙魔物群已追上我方小隊並發起突襲，即將展開戰鬥！',
                   options: opts,
                 },
                 true
               );
-              world.logs.unshift(`[遭怪追上] ${mon.name} 追上了 ${caughtSq.name}，觸發遭遇戰！`);
+              world.logs.unshift(`[${wasCampingHere ? '帳篷夜襲' : '遭怪追上'}] ${mon.name} 突襲了 ${caughtSq.name}！`);
               if (mode === 'modal') return world;
             } else {
               caughtSq.state = 'in_battle';
@@ -2131,6 +2416,12 @@ export function stepOverworldHours(world, deltaHours, config) {
     if (npc.encounterCooldownHours > 0) {
       npc.encounterCooldownHours = Math.max(0, npc.encounterCooldownHours - deltaHours);
     }
+    if ((npc.restSpotCooldownHours || 0) > 0) {
+      npc.restSpotCooldownHours = Math.max(0, npc.restSpotCooldownHours - deltaHours);
+    }
+    if ((npc.campfireCooldownHours || 0) > 0) {
+      npc.campfireCooldownHours = Math.max(0, npc.campfireCooldownHours - deltaHours);
+    }
     if (npc.state === 'in_battle') {
       npc.battleRemainingHours -= deltaHours;
       if (npc.battleRemainingHours <= 0) {
@@ -2146,6 +2437,17 @@ export function stepOverworldHours(world, deltaHours, config) {
     }
 
     npc.stateTimer -= deltaHours;
+    if (npc.state === 'resting_public') {
+      if (npc.stateTimer <= 0) {
+        const bfClear = Number(config?.stamina_and_wear?.battle_fatigue?.camp_rest_clear_stacks ?? 6);
+        npc.hpPct = clamp(Math.round((npc.hpPct ?? 60) + 45), 1, 100);
+        npc.battleFatigue = Math.max(0, Number(npc.battleFatigue || 0) - bfClear);
+        npc.restSpotCooldownHours = 10;
+        npc.state = 'moving';
+        npc.stateTimer = 4 + Math.floor(rng() * 4);
+      }
+      continue;
+    }
     if (npc.state === 'staying') {
       // Resting or gathering crystals in tile
       if (npc.stateTimer <= 0) {
@@ -2159,18 +2461,74 @@ export function stepOverworldHours(world, deltaHours, config) {
         npc.stateTimer = 4 + Math.floor(rng() * 5);
       }
     } else if (npc.state === 'moving') {
-      npc.moveProgress += deltaHours / 1.9;
+      npc.moveProgress += deltaHours / 1.35;
       if (npc.moveProgress >= 1) {
         npc.moveProgress -= 1;
-        const nbs = getNeighborsInSector(npc.q, npc.r, rMax, world.tiles);
-        if (nbs.length > 0) {
-          const pick = nbs[Math.floor(rng() * nbs.length)];
-          npc.q = pick.q;
-          npc.r = pick.r;
-          npc.s = pick.s;
+        const seekHp = Number(config?.campfire_dilemma?.npc_seek_rest_hp_pct ?? 65);
+        const seekBf = Number(config?.campfire_dilemma?.npc_seek_rest_fatigue ?? 4);
+        const wantPublicRest =
+          (npc.restSpotCooldownHours || 0) <= 0 &&
+          ((npc.hpPct ?? 100) <= seekHp || Number(npc.battleFatigue || 0) >= seekBf || (npc.stance === 'restock_idle' && rng() < 0.55));
+        let movedByIntent = false;
+        if (wantPublicRest) {
+          let bestRest = null;
+          let bestDist = Infinity;
+          for (const t of world.tiles.values()) {
+            if (t.landmark === 'public_rest') {
+              const d = hexDistance(npc, t);
+              if (d < bestDist) { bestDist = d; bestRest = t; }
+            }
+          }
+          if (bestRest && (bestRest.q !== npc.q || bestRest.r !== npc.r)) {
+            const p = findHexPath(world.tiles, npc, bestRest, rMax);
+            if (p.length > 0) {
+              npc.q = p[0].q;
+              npc.r = p[0].r;
+              npc.s = p[0].s;
+              movedByIntent = true;
+            }
+          }
+        }
+        // Hostile / grudging NPC squads spot player campfire smoke or mining within 2-3 hexes and stalk in to raid!
+        if (!movedByIntent && (npc.encounterCooldownHours || 0) <= 0 && (npc.stance === 'hostile_hunt' || npc.betrayedByPlayer || (npc.relation ?? 0) <= -20)) {
+          const preySq = activeFieldSquads.find((s) => {
+            if (s.state !== 'camping' && s.state !== 'gathering') return false;
+            const smokeRange = s.state === 'camping' && s.campUnderTier ? 3 : 2;
+            return hexDistance(npc, s) <= smokeRange;
+          });
+          if (preySq && (preySq.q !== npc.q || preySq.r !== npc.r)) {
+            const p = findHexPath(world.tiles, npc, preySq, rMax);
+            if (p.length > 0) {
+              npc.q = p[0].q;
+              npc.r = p[0].r;
+              npc.s = p[0].s;
+              movedByIntent = true;
+            }
+          }
+        }
+        if (!movedByIntent) {
+          const nbs = getNeighborsInSector(npc.q, npc.r, rMax, world.tiles);
+          if (nbs.length > 0) {
+            const pick = nbs[Math.floor(rng() * nbs.length)];
+            npc.q = pick.q;
+            npc.r = pick.r;
+            npc.s = pick.s;
+          }
+        }
+        const npcTile = world.tiles.get(hexKey(npc.q, npc.r));
+        if (npcTile?.landmark === 'public_rest' && (npc.restSpotCooldownHours || 0) <= 0) {
+          npc.state = 'resting_public';
+          npc.stateTimer = Number(config?.time?.npc_public_rest_hours ?? config.time.public_rest_hours ?? 5.0);
+          const sharedSq = world.squads.find(
+            (s) => s.state !== 'returned' && s.state !== 'in_battle' && s.q === npc.q && s.r === npc.r
+          );
+          if (sharedSq && (npc.campfireCooldownHours || 0) <= 0 && sharedSq.id === world.focusedSquadId && !world.pendingDecision && !world.redAlertBanner) {
+            const mode = raiseCampfireDilemma(world, sharedSq, npc, config);
+            if (mode === 'modal') return world;
+          }
+          continue;
         }
         // NPC guild silently consumes any unvisited Track-A hidden event on this hex (NEVER notifies player!)
-        const npcTile = world.tiles.get(hexKey(npc.q, npc.r));
         if (npcTile?.hiddenEvent) {
           npcTile.hiddenEvent = false;
           npc.carriedCrystals += 2;
@@ -2307,6 +2665,13 @@ export function stepOverworldHours(world, deltaHours, config) {
     if (sq.eventCooldownHours > 0) {
       sq.eventCooldownHours = Math.max(0, sq.eventCooldownHours - deltaHours);
     }
+    if ((sq.jammedRestHours || 0) > 0) {
+      sq.jammedRestHours = Math.max(0, sq.jammedRestHours - deltaHours);
+      if (sq.jammedRestHours <= 0) sq.jammedRestKey = null;
+    }
+    if ((sq.avoidRestHours || 0) > 0) {
+      sq.avoidRestHours = Math.max(0, sq.avoidRestHours - deltaHours);
+    }
 
     // In-battle squad stays in place, immune to mid-battle interruption, records watchers
     if (sq.state === 'in_battle') {
@@ -2343,6 +2708,17 @@ export function stepOverworldHours(world, deltaHours, config) {
     if (sq.state === 'gathering' || sq.state === 'camping' || sq.state === 'resting_public') {
       tickMiniMapScene(world, sq, deltaHours, rng);
 
+      // Shared public_rest barrier blocks monsters, NOT rival guilds -> trigger Campfire Prisoner's Dilemma!
+      if (sq.state === 'resting_public') {
+        const coNpc = world.npcGuilds.find(
+          (g) => g.state !== 'in_battle' && g.state !== 'resting_town' && (g.campfireCooldownHours || 0) <= 0 && g.q === sq.q && g.r === sq.r
+        );
+        if (coNpc && sq.id === world.focusedSquadId && !world.pendingDecision && !world.redAlertBanner) {
+          const mode = raiseCampfireDilemma(world, sq, coNpc, config);
+          if (mode === 'modal') return world;
+        }
+      }
+
       // External moving monsters can walk onto the tile and interrupt! (except public_rest safe zone)
       if (sq.state !== 'resting_public') {
         const intrudingMon = world.monsters.find(
@@ -2350,6 +2726,10 @@ export function stepOverworldHours(world, deltaHours, config) {
         );
         if (intrudingMon) {
           intrudingMon.chasingSquadId = null;
+          const wasCampingHere = sq.state === 'camping';
+          const campSentry = wasCampingHere
+            ? resolveInterruptedTentCampSentry(world, sq, 30 + (intrudingMon.frenzied ? 10 : 0), intrudingMon.name, config)
+            : null;
           sq.miniMap = null;
           if (
             world.enableInteractiveMonsterDecision &&
@@ -2358,9 +2738,9 @@ export function stepOverworldHours(world, deltaHours, config) {
             !world.pendingDecision
           ) {
             sq.state = 'moving';
-            const opts = intrudingMon.frenzied
+            const opts = intrudingMon.frenzied || (wasCampingHere && campSentry && !campSentry.sentryPassed)
               ? [
-                  { id: 'fight_monster_tactical', label: '⚔️ 迎戰【狂化魔物群】（15×13 戰棋｜1.5× 豐厚結晶）' },
+                  { id: 'fight_monster_tactical', label: `⚔️ ${wasCampingHere ? '倉促迎戰夜襲魔物' : '迎戰【狂化魔物群】'}${campSentry?.surpriseCtb ? `（敵享 -${campSentry.surpriseCtb} CTB）` : ''}` },
                   { id: 'burn_beacon', label: '🌀 緊急燒毀傳送信標撤離' },
                 ]
               : [
@@ -2373,13 +2753,19 @@ export function stepOverworldHours(world, deltaHours, config) {
                 type: 'monster_encounter',
                 squadId: sq.id,
                 monster: intrudingMon,
-                title: `❗ 作業遇襲：${intrudingMon.name} 撲入營地！`,
-                body: `${sq.name} 正在現場作業時遭外部魔物群追上闖入，立即中斷作業迎戰！`,
+                campRaid: wasCampingHere,
+                enemyAmbushCtb: campSentry?.surpriseCtb || 0,
+                title: wasCampingHere ? `⛺ 帳篷夜襲：${intrudingMon.name} 撲破營地！` : `❗ 作業遇襲：${intrudingMon.name} 撲入現場！`,
+                body: wasCampingHere
+                  ? (campSentry?.sentryPassed
+                      ? '守夜哨兵提前察覺草叢異動踢醒全隊，免遭夜襲先手懲罰！'
+                      : `守夜哨兵未察覺異動，魔物趁睡夢撲入營帳（敵方獲 -${campSentry?.surpriseCtb || 150} CTB 夜襲先手）！`)
+                  : `${sq.name} 正在現場作業時遭外部魔物群追上闖入，立即中斷作業迎戰！`,
                 options: opts,
               },
               true
             );
-            world.logs.unshift(`[遇襲打斷] ${sq.name} 正在現場作業時被 ${intrudingMon.name} 撞上，直接進入戰鬥！`);
+            world.logs.unshift(`[${wasCampingHere ? '帳篷夜襲' : '遇襲打斷'}] ${sq.name} 正在現場作業時被 ${intrudingMon.name} 突襲！`);
             if (mode === 'modal') return world;
           }
           sq.state = 'in_battle';
@@ -2392,10 +2778,22 @@ export function stepOverworldHours(world, deltaHours, config) {
         }
 
         const intrudingNpc = world.npcGuilds.find(
-          (g) => g.state !== 'in_battle' && (g.encounterCooldownHours || 0) <= 0 && g.q === sq.q && g.r === sq.r
+          (g) => g.state !== 'in_battle' && g.state !== 'resting_town' && (g.encounterCooldownHours || 0) <= 0 && g.q === sq.q && g.r === sq.r
         );
         if (intrudingNpc && sq.id === world.focusedSquadId && !world.pendingDecision && !world.redAlertBanner) {
+          const wasCampingNpc = sq.state === 'camping';
+          let campSentryNpc = null;
+          if (wasCampingNpc && (intrudingNpc.stance === 'hostile_hunt' || intrudingNpc.betrayedByPlayer || (intrudingNpc.relation ?? 0) <= -20)) {
+            campSentryNpc = resolveInterruptedTentCampSentry(world, sq, intrudingNpc.avgPer, intrudingNpc.name, config);
+            sq.miniMap = null;
+            sq.state = 'moving';
+          }
           const dec = resolveEncounterInitiative(sq, intrudingNpc, 'inside', world.prTier, rng, config);
+          if (campSentryNpc && !campSentryNpc.sentryPassed) {
+            dec.initiator = 'npc';
+            dec.npcIntent = 'ambush';
+            dec.ambushPreview = { ...(dec.ambushPreview || {}), ctbBonus: Math.max(dec.ambushPreview?.ctbBonus || 0, campSentryNpc.surpriseCtb) };
+          }
           const isCrit = dec.initiator === 'npc' && dec.npcIntent === 'ambush';
           const mode = raiseSquadAlertOrDecision(
             world,
@@ -2403,11 +2801,12 @@ export function stepOverworldHours(world, deltaHours, config) {
               type: 'npc_encounter',
               squadId: sq.id,
               npcGuild: intrudingNpc,
+              campRaid: wasCampingNpc,
               ...dec,
             },
             isCrit
           );
-          world.logs.unshift(`[外部逼近] ${intrudingNpc.name} 靠近了 ${sq.name} 所在的區域！`);
+          world.logs.unshift(`[${wasCampingNpc ? '公會摸營' : '外部逼近'}] ${intrudingNpc.name} 摸近了 ${sq.name} 所在的${wasCampingNpc ? '帳篷營地' : '作業區'}！`);
           if (mode === 'modal') return world;
         }
       }
@@ -2468,14 +2867,17 @@ export function stepOverworldHours(world, deltaHours, config) {
         } else if (sq.state === 'camping') {
           const recMult = Number(sq.campRecoveryMult ?? 1.0);
           const bfClear = Number(config?.stamina_and_wear?.battle_fatigue?.camp_rest_clear_stacks ?? 6);
+          const traumaRelief = Math.round(Number(config?.stamina_and_wear?.tent_trauma_relief ?? 15) * recMult);
           for (const m of sq.members) {
             m.stamina = clamp(m.stamina + Math.round(m.staminaMax * config.stamina_and_wear.tent_stamina_pct * recMult), 0, m.staminaMax);
             m.hpPct = clamp(m.hpPct + Math.round(config.stamina_and_wear.tent_hp_pct * 100 * recMult), 0, 100);
+            m.trauma = Math.max(0, Number(m.trauma || 0) - traumaRelief);
             m.battleFatigue = Math.max(0, Number(m.battleFatigue || 0) - bfClear);
           }
+          sq.campUnderTier = false;
           sq.campRecoveryMult = 1.0;
           sq.campRaidBonus = 0;
-          world.logs.unshift(`[紮營完成] ${sq.name} 結束帳篷休整，精力回復${recMult < 1 ? '（低階帳篷折半）' : ''}且久戰疲勞 -${bfClear} 層`);
+          world.logs.unshift(`[紮營完成] ${sq.name} 結束帳篷休整，精力血量回復${traumaRelief > 0 ? `、負傷 -${traumaRelief}` : ''}${recMult < 1 ? '（低階帳篷折半）' : ''}且久戰疲勞 -${bfClear} 層`);
         } else if (sq.state === 'resting_public') {
           const bfClear = Number(config?.stamina_and_wear?.battle_fatigue?.camp_rest_clear_stacks ?? 6);
           for (const m of sq.members) {
@@ -2708,15 +3110,22 @@ export function stepOverworldHours(world, deltaHours, config) {
           }
         }
 
-        // 3) Check Public Rest Spot (permanently unlock as teleport anchor on first arrival!)
+        // 3) Check Public Rest Spot (permanently unlock as teleport anchor on first arrival; shared with rival NPC guilds!)
         if (curTile?.landmark === 'public_rest') {
           const rk = hexKey(curTile.q, curTile.r);
           if (!world.unlockedRestPoints.includes(rk)) {
             world.unlockedRestPoints.push(rk);
             world.logs.unshift(`[解鎖傳送點] ${sq.name} 點亮了 ${curTile.bandId} 公用休息處！日後出征可直接傳送至此。`);
           }
+          const restNpc = world.npcGuilds.find(
+            (g) => g.state !== 'in_battle' && g.state !== 'resting_town' && (g.campfireCooldownHours || 0) <= 0 && g.q === sq.q && g.r === sq.r
+          );
+          if (restNpc && sq.id === world.focusedSquadId && !world.pendingDecision && !world.redAlertBanner) {
+            const mode = raiseCampfireDilemma(world, sq, restNpc, config);
+            if (mode === 'modal') return world;
+          }
           const avgWear = sq.members.reduce((s, m) => s + calcWearIndex(m, config).wear, 0) / sq.members.length;
-          if (avgWear >= 35) {
+          if ((sq.avoidRestHours || 0) <= 0 && avgWear >= 35) {
             sq.state = 'resting_public';
             sq.actionRemainingHours = config.time.public_rest_hours;
             sq.actionLabel = '公用休息處休整中';
@@ -2798,24 +3207,32 @@ export function stepOverworldHours(world, deltaHours, config) {
  * - Forces 10–15 days town recovery (`restCooldownHours = 240..360`)
  * - If robbed, steals 30%–50% of carried crystals and drops diplomacy by -30 (feeds Case 5 hostile poaching)
  */
-export function markNpcGuildDefeatedInOverworld(world, squad, npcGuild, robbed = false, rng = Math.random) {
+export function markNpcGuildDefeatedInOverworld(world, squad, npcGuild, robbed = false, rng = Math.random, campfireBetrayal = false) {
   if (!npcGuild) return null;
   const restDays = 10 + Math.floor(rng() * 6); // 10..15 days
   npcGuild.restCooldownHours = restDays * 24;
   npcGuild.state = 'resting_town';
   npcGuild.hpPct = 100;
   npcGuild.battlePartnerId = null;
+  if (squad?.jammedRestKey) {
+    squad.jammedRestKey = null;
+    squad.jammedRestHours = 0;
+  }
 
   let looted = 0;
   if (robbed) {
-    const ratio = 0.30 + rng() * 0.20; // 30%..50%
+    const minR = campfireBetrayal ? 0.40 : 0.30;
+    const maxR = 0.50;
+    const ratio = minR + rng() * (maxR - minR);
     looted = Math.max(0, Math.round(Number(npcGuild.carriedCrystals || 0) * ratio));
     npcGuild.carriedCrystals = Math.max(0, Number(npcGuild.carriedCrystals || 0) - looted);
-    npcGuild.relation = clamp(Number(npcGuild.relation || 0) - 30, -100, 100);
+    if (!campfireBetrayal) {
+      syncParentGuildDiplomacy(world, npcGuild, Number(npcGuild.relation || 0) - 30, true);
+    }
     if (squad?.inventory?.crystals) {
       squad.inventory.crystals.T1 = (squad.inventory.crystals.T1 || 0) + looted;
     }
-    world?.logs?.unshift(`[劫掠結仇] 擊潰殘血的【${npcGuild.name}】並奪得 ${looted} 顆結晶（好感 -30，對方回城休整 ${restDays} 天，日後將伺機策反我方不滿邊緣人）！`);
+    world?.logs?.unshift(`[劫掠結仇] 擊潰【${npcGuild.name}】並奪得 ${looted} 顆結晶（目前好感 ${npcGuild.relation}，對方回城休整 ${restDays} 天，日後見面背叛率大增且將伺機策反我方邊緣人）！`);
   } else {
     world?.logs?.unshift(`[敵會敗退] 【${npcGuild.name}】敗退回城休整 ${restDays} 天。`);
   }

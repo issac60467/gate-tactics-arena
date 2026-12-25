@@ -49,50 +49,50 @@
 - `const RISK_LEVEL_OPTIONS` (L310)
 - `const ALLY_RISK_LEVEL_OPTIONS` (L318)
 - `const GAMBIT_COND_CATALOG` (L324)
-- `const GAMBIT_TGT_CATALOG` (L452)
-- `function normalizeGambitRule(rule)` (L509) — Normalize legacy Gambit rules (self_ap_ge_3/4/5, aoe_enemies_ge_2/3, first_turn, ally_risk_level)
-- `const ENEMY_GAMBIT_CONDITIONS` (L542)
-- `const ALLY_GAMBIT_CONDITIONS` (L551)
-- `const ENEMY_GAMBIT_TARGETS` (L556)
-- `const ALLY_GAMBIT_TARGETS` (L563)
-- `const PULL_GAMBIT_TARGETS` (L568)
-- `const SELF_GAMBIT_CONDITIONS` (L575)
-- `const SELF_GAMBIT_TARGETS` (L580)
-- `const SKILL_GAMBIT_PROFILES` (L585)
-- `function getSkillAwareGambitPools(sk, hero = null)` (L1657) — v2 Skill-aware Gambit 2.0 pool filter with data-driven 401-406 profiles, dynamic bounds & ⭐ sorting
-- `function isSelfBuffSkill(sk)` (L1752)
-- `function isPullCtbSkill(sk)` (L1756)
-- `function isAllySupportSkill(sk)` (L1760)
-- `function buildDefaultGambits(skills, hero = null)` (L1764)
-- `function buildBehaviorPresetGambits(skills, mode)` (L1828) — docs/03 Sec 7: 1-Click Behavior Preset Gambit Sorter
-- `const HERO_STARTER_SKILLS` (L1852)
-- `const SKILL_CATEGORIES` (L1854)
-- `function isSkillUsableWithWeapon(sk, weaponType)` (L1856)
-- `function formatSkillTooltip(sk)` (L1863)
-- `function gradeStat(capVal)` (L1904)
-- `function gradeTotalPotential(totalCap)` (L1912)
-- `function computeSpecialApStats(nakedStats)` (L1921) — v2: Naked-only 6-stat Special AP orbs (Scheme 1: a>=85, a+0.8b>=166, a+0.8b+0.7c>=224 & c>=60).
-- `function computeInnatePoiseMax(effStats)` (L1941) — v2: Innate Poise Bar max (50 + top1 * 1.1 + top2 * 0.6 over {CON, STR, MAG}; applies to all units incl. summons).
-- `function computeApplyPower(effStats, track = 'magic', useConApply = false)` (L1948) — v2: Unified 0.7 / 0.3 dual-core apply_power for Soft CC, Curses, Hard CC, Displacement, Buffs, Dispel, Purify.
-- `function computeResistPower(effStats, track = 'magic')` (L1961) — v2: Unified top-2-of-3 average resist_power for Soft CC, Curses, Hard CC, Displacement.
-- `function computeCombatStats(s)` (L1970)
-- `const WEAPON_PASSIVES` (L2009)
-- `function meetsSkillReq(stats, sk, inheritedSkillId = null)` (L2036)
-- `function getAvailableWeaponSkills(stats, weaponType, inheritedSkillId = null)` (L2062)
-- `function unlockWeaponSkills(stats, weaponType)` (L2075)
-- `const GUILD_REP_CURVES` (L2097)
-- `function generateTavernHero(uid, usedNames = new Set()` (L2107)
-- `function generateTavernBatch(count = 5, usedNames = new Set()` (L2273)
-- `function refreshHeroStats(h, syncSkills = false)` (L2289) — Recompute derived stats (equipped gear, zero armor AGI penalty) and sync paper-doll & weapon skills.
-- `function getFloorNakedCap(area = 1, floor = 1)` (L2385)
-- `function getHeroGrowthSum(h)` (L2390)
-- `function applyGrowthPoints(h, points, maxNakedSum = 365)` (L2395)
-- `function syncHeroGuildFreePoints(h, guildFreePtsTotal = 0, maxNakedSum = 365)` (L2436)
-- `function allocateEvPoint(h, statKey, maxNakedSum = 365)` (L2453)
-- `function autoAllocateFreePoints(h, maxNakedSum = 365)` (L2468)
-- `const MONSTER_COMMON_VARIANTS` (L2502)
-- `const MONSTER_SIGNATURE_VARIANTS` (L2541)
-- `function rollAndApplyMonsterVariant(baseStats, monsterId, behaviorMode = 'vanguard', floor = 1, isBoss = false)` (L2564)
+- `const GAMBIT_TGT_CATALOG` (L449)
+- `function normalizeGambitRule(rule)` (L506) — Normalize legacy Gambit rules (self_ap_ge_3/4/5, aoe_enemies_ge_2/3, first_turn, ally_risk_level)
+- `const ENEMY_GAMBIT_CONDITIONS` (L539)
+- `const ALLY_GAMBIT_CONDITIONS` (L548)
+- `const ENEMY_GAMBIT_TARGETS` (L553)
+- `const ALLY_GAMBIT_TARGETS` (L560)
+- `const PULL_GAMBIT_TARGETS` (L565)
+- `const SELF_GAMBIT_CONDITIONS` (L572)
+- `const SELF_GAMBIT_TARGETS` (L577)
+- `const SKILL_GAMBIT_PROFILES` (L582)
+- `function getSkillAwareGambitPools(sk, hero = null)` (L1649) — v2 Skill-aware Gambit 2.0 pool filter with data-driven 401-406 profiles, dynamic bounds & ⭐ sorting
+- `function isSelfBuffSkill(sk)` (L1744)
+- `function isPullCtbSkill(sk)` (L1748)
+- `function isAllySupportSkill(sk)` (L1752)
+- `function buildDefaultGambits(skills, hero = null)` (L1756)
+- `function buildBehaviorPresetGambits(skills, mode)` (L1820) — docs/03 Sec 7: 1-Click Behavior Preset Gambit Sorter
+- `const HERO_STARTER_SKILLS` (L1844)
+- `const SKILL_CATEGORIES` (L1846)
+- `function isSkillUsableWithWeapon(sk, weaponType)` (L1848)
+- `function formatSkillTooltip(sk)` (L1855)
+- `function gradeStat(capVal)` (L1896)
+- `function gradeTotalPotential(totalCap)` (L1904)
+- `function computeSpecialApStats(nakedStats)` (L1913) — v2: Naked-only 6-stat Special AP orbs (Scheme 1: a>=85, a+0.8b>=166, a+0.8b+0.7c>=224 & c>=60).
+- `function computeInnatePoiseMax(effStats)` (L1933) — v2: Innate Poise Bar max (50 + top1 * 1.1 + top2 * 0.6 over {CON, STR, MAG}; applies to all units incl. summons).
+- `function computeApplyPower(effStats, track = 'magic', useConApply = false)` (L1940) — v2: Unified 0.7 / 0.3 dual-core apply_power for Soft CC, Curses, Hard CC, Displacement, Buffs, Dispel, Purify.
+- `function computeResistPower(effStats, track = 'magic')` (L1953) — v2: Unified top-2-of-3 average resist_power for Soft CC, Curses, Hard CC, Displacement.
+- `function computeCombatStats(s)` (L1962)
+- `const WEAPON_PASSIVES` (L2001)
+- `function meetsSkillReq(stats, sk, inheritedSkillId = null)` (L2028)
+- `function getAvailableWeaponSkills(stats, weaponType, inheritedSkillId = null)` (L2054)
+- `function unlockWeaponSkills(stats, weaponType)` (L2067)
+- `const GUILD_REP_CURVES` (L2089)
+- `function generateTavernHero(uid, usedNames = new Set()` (L2099)
+- `function generateTavernBatch(count = 5, usedNames = new Set()` (L2265)
+- `function refreshHeroStats(h, syncSkills = false)` (L2281) — Recompute derived stats (equipped gear, zero armor AGI penalty) and sync paper-doll & weapon skills.
+- `function getFloorNakedCap(area = 1, floor = 1)` (L2374)
+- `function getHeroGrowthSum(h)` (L2379)
+- `function applyGrowthPoints(h, points, maxNakedSum = 365)` (L2384)
+- `function syncHeroGuildFreePoints(h, guildFreePtsTotal = 0, maxNakedSum = 365)` (L2425)
+- `function allocateEvPoint(h, statKey, maxNakedSum = 365)` (L2442)
+- `function autoAllocateFreePoints(h, maxNakedSum = 365)` (L2457)
+- `const MONSTER_COMMON_VARIANTS` (L2491)
+- `const MONSTER_SIGNATURE_VARIANTS` (L2530)
+- `function rollAndApplyMonsterVariant(baseStats, monsterId, behaviorMode = 'vanguard', floor = 1, isBoss = false)` (L2553)
 
 ## `web/js/forge_engine.js`（22）
 - `const EQUIP_SLOTS` (L8)
@@ -101,22 +101,22 @@
 - `const FORGE_TIERS` (L31)
 - `function getEquipReqNakedSum(eq)` (L41)
 - `const SPECIAL_AFFIXES` (L47)
-- `const DERIVED_POOL` (L76)
-- `const WEAPON_SUBTYPES` (L111)
-- `const ARMOR_SUBTYPES` (L152)
-- `const ACCESSORY_SUBTYPES` (L216)
-- `const GATE_CRYSTAL_ENERGY` (L245)
-- `function normalizeCrystalWallet(wallet = {})` (L256)
-- `function calcCrystalWalletEnergy(wallet = {}, minTier = 1)` (L266)
-- `function planCrystalPayment(wallet = {}, requiredEnergy = 0, minTier = 1, preferLuxury = false)` (L279) — and energy-conserving greedy change (change denominations strictly <= minTier and < highest spent tier).
-- `function executeCrystalPayment(wallet = {}, plan)` (L374)
-- `function calcDismantleCrystalReturn(equipTier = 1, baseForgeCrystals = 25)` (L387) — Dismantle anti-arbitrage lock: strictly returns 30% of same-tier crystals (base 25 -> 7).
-- `function calcBlacksmithBonus(blacksmith = null)` (L404) — Blacksmith resident bonus: forge_score = eff_STR + eff_CON + min(20, forge_prof).
-- `function rollAffixTier(equipTier = 1, forgeProf = 0)` (L419) — Roll random affix tier within [max(1, tier - 2), tier] (white innate stats stay locked at full tier).
-- `function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armorClass = 'leather', subtypeId = null, luxuryLevel = 0, forgeProf = 0 })` (L431)
-- `function makeStarterEquipment(weaponType = 'greatsword', armorClass = 'leather')` (L562)
-- `function sanitizeEquipment(eq)` (L614) — Auto-migrate legacy saved gear safely while preserving all 67 new subtype rolls.
-- `function formatEquipSummary(eq, nakedStats = null)` (L664)
+- `const DERIVED_POOL` (L77)
+- `const WEAPON_SUBTYPES` (L112)
+- `const ARMOR_SUBTYPES` (L153)
+- `const ACCESSORY_SUBTYPES` (L217)
+- `const GATE_CRYSTAL_ENERGY` (L246)
+- `function normalizeCrystalWallet(wallet = {})` (L257)
+- `function calcCrystalWalletEnergy(wallet = {}, minTier = 1)` (L267)
+- `function planCrystalPayment(wallet = {}, requiredEnergy = 0, minTier = 1, preferLuxury = false)` (L280) — and energy-conserving greedy change (change denominations strictly <= minTier and < highest spent tier).
+- `function executeCrystalPayment(wallet = {}, plan)` (L375)
+- `function calcDismantleCrystalReturn(equipTier = 1, baseForgeCrystals = 25)` (L388) — Dismantle anti-arbitrage lock: strictly returns 30% of same-tier crystals (base 25 -> 7).
+- `function calcBlacksmithBonus(blacksmith = null)` (L405) — Blacksmith resident bonus: forge_score = eff_STR + eff_CON + min(20, forge_prof).
+- `function rollAffixTier(equipTier = 1, forgeProf = 0)` (L420) — Roll random affix tier within [max(1, tier - 2), tier] (white innate stats stay locked at full tier).
+- `function forgeEquipment({ slot, tier = 1, weaponType = 'greatsword', armorClass = 'leather', subtypeId = null, luxuryLevel = 0, forgeProf = 0 })` (L432)
+- `function makeStarterEquipment(weaponType = 'greatsword', armorClass = 'leather')` (L563)
+- `function sanitizeEquipment(eq)` (L615) — Auto-migrate legacy saved gear safely while preserving all 67 new subtype rolls.
+- `function formatEquipSummary(eq, nakedStats = null)` (L665)
 
 ## `web/js/skills_talents.js`（17）
 - `const SKILL_LIBRARY` (L7)
@@ -130,12 +130,12 @@
 - `function getAllSkillModules(sk)` (L137)
 - `function loadAll90Skills(jsonSkills)` (L142)
 - `function applySkillBranches(skill, selectedBranchIds = [])` (L148) — Apply selected [質變]/[強化] branches (incl. 422 universal modules) onto a skill copy deterministically.
-- `const MILESTONE_THRESHOLDS` (L438)
-- `function getHeroNakedSum(h)` (L440)
-- `function getUnlockedKeystoneSlots(h)` (L445)
-- `function getMaxSkillWeight(h)` (L450)
-- `function checkKeystoneRequirement(h, ks)` (L454)
-- `function getSurfacedKeystones(h)` (L465) — Return keystones relevant to hero's top 3 stats (with met/unmet threshold status).
+- `const MILESTONE_THRESHOLDS` (L448)
+- `function getHeroNakedSum(h)` (L450)
+- `function getUnlockedKeystoneSlots(h)` (L455)
+- `function getMaxSkillWeight(h)` (L460)
+- `function checkKeystoneRequirement(h, ks)` (L464)
+- `function getSurfacedKeystones(h)` (L475) — Return keystones relevant to hero's top 3 stats (with met/unmet threshold status).
 
 ## `web/js/player_legality.js`（20）
 - `const VALID_SQUAD_POLICIES` (L9)
@@ -159,111 +159,101 @@
 - `function validatePlayerLegality(squad, floor = 2, options = {})` (L263) — or a decoded share-code object.
 - `function assertPlayerLegality(squad, floor = 2, options = {})` (L490)
 
-## `web/js/dispatch_engine.js`（10）
-- `const DISPATCH_MAX_ROUNDS` (L21)
-- `const DISPATCH_ROUND_MS` (L22)
-- `const DISPATCH_DURATION_MS` (L23)
-- `const DISPATCH_FLOOR_RULES` (L25)
-- `function getDispatchFloorRule(floor = 1)` (L33)
-- `function getHeroNakedTotal(h)` (L37)
-- `function getHeroGearTierSum(h)` (L44)
-- `function validateDispatchEligibility(heroes, floor = 1)` (L56)
-- `function resolveDoctrineMatrix(myDoctrine = 'guard', oppDoctrine = 'guard')` (L91) — Canonical 3x3 Doctrine Matrix (cooperate / ambush / guard)
-- `function advanceDispatchTimeline(disp, { nowMs = Date.now()` (L226) — Mutates disp.timeline in place and returns { newlyResolved, totalRounds, done, totalEarned, unclaimedMat }.
-
-## `web/js/combat_engine.js`（92）
+## `web/js/combat_engine.js`（94）
 - `class BattleSession` (L36)
   * `BattleSession.constructor(hmap, units, options = {})` (L37)
-  * `BattleSession.getUnit(id)` (L300)
-  * `BattleSession.isPvpFatigueMode()` (L305) — 【久戰疲勞】(undispellable): 僅適用於幽靈隊／PvP／武鬥大會，避免與 PvE 層主第 8 輪軟狂暴疊加
-  * `BattleSession.getFatigueStacks()` (L309)
-  * `BattleSession.getFatigueRecvHealShieldMult()` (L314)
-  * `BattleSession.getFatiguedStat(u, key, perStackRate)` (L319)
-  * `BattleSession.getUnitAt(key)` (L328)
-  * `BattleSession.getOccupiedKeys(excludeId = null)` (L332)
-  * `BattleSession.hasPersonality(u, name)` (L343)
-  * `BattleSession.rollChance(pct, unit, favorable = true)` (L347)
-  * `BattleSession.getKeystoneEffects(u)` (L357)
-  * `BattleSession.hasKeystone(u, ksId)` (L367)
-  * `BattleSession.getActiveAffixes(u)` (L372) — Return Set of active special affix IDs on unit's 5 equipment slots (1:
-  * `BattleSession.hasAffix(u, affId)` (L389)
-  * `BattleSession.notifyTacticalTrigger(_sourceUnit)` (L394) — 423【洞察先機】(v2): On enemy active skill cast, check PER gap -> block that
-  * `BattleSession.tryInsightSkillBlock(caster, sk)` (L398)
-  * `BattleSession.triggerMomentumWave(actor, victim)` (L426) — 423【勢如破竹】: Pull allies within radius 2 by -50 CTB and apply CHA-scaled
-  * `BattleSession.getKeepAwayTier(u)` (L441) — 423【拒敵千里】: Dynamic distance tier for AGI+PER keystone.
-  * `BattleSession.effectiveSpeed(u)` (L452)
-  * `BattleSession.effectiveMovePoints(u)` (L464)
-  * `BattleSession.getTrackPowers(caster, target, track = 'phys', useConApply = false)` (L473) — v2 Unified Dual-track apply/resist power (0.7/0.3 & top-2-of-3 average
-  * `BattleSession.getUnitWeaponType(u)` (L482)
-  * `BattleSession.getTierCcResistBonus(u)` (L486)
-  * `BattleSession.applyStagger(target, amount, label = '失衡!')` (L492)
-  * `BattleSession.applyHardControl(caster, target, track, statusKey, turns = 1, useConApply = false)` (L514) — Deterministic Hard CC with cc_adapt & enemy tier resistance (-25 thres
-  * `BattleSession.applyDisplacementControl(caster, target, track = 'phys')` (L566) — Deterministic Displacement CC (Over-shoulder throw, Hook pull, Swap, K
-  * `BattleSession.getRayTiles(fromCoord, toCoord, { maxDist = 25, halfWidth = 0.88, stopAtWall = true } = {})` (L603) — Eliminates 60-degree hex-axis snapping for all long-range piercing bea
-  * `BattleSession.dispelEnemyBuffs(actor, foe, maxCount = 2)` (L651) — v2 Unified Dispel wrapper (routes legacy callers to executeDispel full
-  * `BattleSession.checkSnareTrapTrigger(u, stepCoord)` (L658) — Trigger snare traps when an enemy moves or is displaced (knockback/pul
-  * `BattleSession.enterChannel(unit, config)` (L689) — Supports traveledTicks (蓄勢掙脫 >= 900) and pushbackOnHit (0/40/80).
-  * `BattleSession.clearChannel(unit, reason = 'cleared')` (L715)
-  * `BattleSession.checkChannelBreak(unit, reason)` (L735)
-  * `BattleSession.syncUnitChannel(unit)` (L751)
-  * `BattleSession.addStagger(target, amount = 100, source = null)` (L800)
-  * `BattleSession.addPopup(u, text, color = '#ffe58f')` (L812)
-  * `BattleSession.emitSkillVfx(skill, fromUnit, toUnit, fallback)` (L816)
-  * `BattleSession.log(msg)` (L862)
-  * `BattleSession.recordThought(actor, reasonCode, skillName = '', detail = '')` (L874) — Throttled to at most 1 thought per actor per turn to keep battle logs 
-  * `BattleSession.checkWinner()` (L910)
-  * `BattleSession.hasEmergencySubstitute(u)` (L948) — 【危急替身】(morph_emergency_substitute): 純被動反應判定與減 CD
-  * `BattleSession.isEmergencySubstituteReady(u)` (L956)
-  * `BattleSession.reduceEmergencySubstituteCd(actor)` (L963)
-  * `BattleSession.triggerEmergencySubstitute(target, attacker)` (L975)
-  * `BattleSession.getBasicAttackApCost(actor)` (L1027)
-  * `BattleSession.isInLethalRedZone(coord, myFaction)` (L1031)
-  * `BattleSession.shouldDodgeRedZone(actor, coord)` (L1041)
-  * `BattleSession.isEnemyGuardAdj(coord, myFaction, myHeight = 0)` (L1069)
-  * `BattleSession.hasReadyGambit(actor)` (L1079)
-  * `BattleSession.stepTurn()` (L1125)
-  * `BattleSession.executeActorTurn(actor)` (L1221)
-  * `BattleSession.finishTurn(actor, spentAp)` (L2161)
-  * `BattleSession.getSweepArcKeys(originCoord, dirIdx, is360 = false)` (L2241) — Compute 3-hex front arc keys (center + left/right 60 deg at distance 1
-  * `BattleSession.getCrescentWaveKeys(originCoord, dirIdx, depth = 2)` (L2256)
-  * `BattleSession.countAoeHits(centerCoord, radius, pool)` (L2271)
-  * `BattleSession.buildBasicAttackSkill(actor)` (L2277)
-  * `BattleSession.isReadyForBattle(u)` (L2295)
-  * `BattleSession.canFollowUpBasic(actor, tgt, basicSk)` (L2301)
-  * `BattleSession.getUnitIdealRange(actor)` (L2314)
-  * `BattleSession.getNearestSupportAlly(actor)` (L2329) — Find nearest alive ally that has a non-self-only heal or shield skill,
-  * `BattleSession.canKillFocusTargetThisTurn(actor, reach, foes)` (L2356) — Check whether actor can kill the squad's primary focus target this tur
-  * `BattleSession.tryCriticalSurvivalRetreat(actor, reach, foes, occ)` (L2392) — Pure survival retreat when HP <= 20% and cannot execute primary focus 
-  * `BattleSession.tryFlankRetreat(actor, foes)` (L2427) — Built-in post-attack retreat driven by squad tempo + personal behavior
-  * `BattleSession.hasAnyAilment(u)` (L2482)
-  * `BattleSession.hasDispellableBuff(u)` (L2486)
-  * `BattleSession.hasAnyStance(u)` (L2490)
-  * `BattleSession.hasPurifiableDebuff(u)` (L2494)
-  * `BattleSession.evaluateGambitRuleCondition(rule, actor, target, foes, allies, sk = null)` (L2498)
-  * `BattleSession.checkGambitCondition(cond, actor, target, foes, allies, sk = null, params = {})` (L2507)
-  * `BattleSession.pickGambitTarget(targetRule, actor, foes, allies, sk = null)` (L2804)
-  * `BattleSession.makeSummonSprite(kind)` (L3029)
-  * `BattleSession.summonCompanion(actor, sk)` (L3042)
-  * `BattleSession.castSelfBuff(actor, sk)` (L3153)
-  * `BattleSession.runUnitAI(actor)` (L3478)
-  * `BattleSession.isEnemyThunderJail(coord, myFaction)` (L4216)
-  * `BattleSession.isInSmokeFor(actor, coord)` (L4223) — True if coord is inside an active smoke zone not owned by actor.
-  * `BattleSession.pickBestTileInRange(actor, target, reach, baseRange, ignoreLoS, returnObj = false)` (L4230)
-  * `BattleSession.findPath(startCoord, endCoord, occ)` (L4411) — Reconstruct shortest walkable hex path for smooth step-by-step walking
-  * `BattleSession.getTileByColRow(col, row)` (L4447)
-  * `BattleSession.shatterIcePrism(prism, shooter, baseMult = 1.15)` (L4454)
-  * `BattleSession.detonateCrystalWall(obj)` (L4497)
-  * `BattleSession.placeGroundZone(actor, kind, centerCoord, radius, baseCycles, power = 1)` (L4514)
-  * `BattleSession.getShieldWallTiles(tank)` (L4537)
-  * `BattleSession.activateShieldWall(actor, targetAlly, skill, aimCoord = null)` (L4569)
-  * `BattleSession.moveUnit(u, newCoord, occ = null, isForced = false)` (L4624)
-  * `BattleSession.castHeal(actor, target, skill)` (L4880)
-  * `BattleSession.executeAttack(actor, target, skill, isAoeSplash = false)` (L5335)
-  * `BattleSession.executeBossChargeRelease(boss, ch)` (L9123)
-  * `BattleSession.applyGroundCollapseFall(victim, dropH, source)` (L9165) — Unified ground-collapse fall damage when a skill violently lowers a ti
-  * `BattleSession.applyKnockback(target, dirIdx, dist, source, reflected = false, kbOpts = {})` (L9176)
-  * `BattleSession.applyRawDamage(target, dmg, label, color, source = null, isLinked = false, isAoe = false)` (L9313)
-  * `BattleSession.getBattleReport()` (L9451)
+  * `BattleSession.getUnit(id)` (L323)
+  * `BattleSession.isPvpFatigueMode()` (L328) — 【久戰疲勞】(undispellable): 僅適用於幽靈隊／PvP／武鬥大會，避免與 PvE 層主第 8 輪軟狂暴疊加
+  * `BattleSession.getFatigueStacks()` (L332)
+  * `BattleSession.getFatigueRecvHealShieldMult()` (L337)
+  * `BattleSession.getFatiguedStat(u, key, perStackRate)` (L342)
+  * `BattleSession.getUnitAt(key)` (L351)
+  * `BattleSession.getOccupiedKeys(excludeId = null)` (L355)
+  * `BattleSession.hasPersonality(u, name)` (L366)
+  * `BattleSession.rollChance(pct, unit, favorable = true)` (L370)
+  * `BattleSession.getKeystoneEffects(u)` (L380)
+  * `BattleSession.hasKeystone(u, ksId)` (L390)
+  * `BattleSession.getActiveAffixes(u)` (L395) — Return Set of active special affix IDs on unit's 5 equipment slots (1:
+  * `BattleSession.hasAffix(u, affId)` (L412)
+  * `BattleSession.notifyTacticalTrigger(_sourceUnit)` (L417) — 423【洞察先機】(v2): On enemy active skill cast, check PER gap -> block that
+  * `BattleSession.tryInsightSkillBlock(caster, sk)` (L421)
+  * `BattleSession.triggerMomentumWave(actor, victim)` (L449) — 423【勢如破竹】: Pull allies within radius 2 by -50 CTB and apply CHA-scaled
+  * `BattleSession.getKeepAwayTier(u)` (L464) — 423【拒敵千里】: Dynamic distance tier for AGI+PER keystone.
+  * `BattleSession.effectiveSpeed(u)` (L475)
+  * `BattleSession.getTrackSpeed(u)` (L488) — v0.9.66: Dual-track speed — Spell/Prayer casting uses max(MAG, CHA), c
+  * `BattleSession.effectiveMovePoints(u)` (L509)
+  * `BattleSession.getTrackPowers(caster, target, track = 'phys', useConApply = false)` (L518) — v2 Unified Dual-track apply/resist power (0.7/0.3 & top-2-of-3 average
+  * `BattleSession.getUnitWeaponType(u)` (L527)
+  * `BattleSession.getTierCcResistBonus(u)` (L531)
+  * `BattleSession.applyStagger(target, amount, label = '失衡!')` (L537)
+  * `BattleSession.applyHardControl(caster, target, track, statusKey, turns = 1, useConApply = false)` (L559) — Deterministic Hard CC with cc_adapt & enemy tier resistance (-25 thres
+  * `BattleSession.applyDisplacementControl(caster, target, track = 'phys')` (L611) — Deterministic Displacement CC (Over-shoulder throw, Hook pull, Swap, K
+  * `BattleSession.getRayTiles(fromCoord, toCoord, { maxDist = 25, halfWidth = 0.88, stopAtWall = true } = {})` (L648) — Eliminates 60-degree hex-axis snapping for all long-range piercing bea
+  * `BattleSession.dispelEnemyBuffs(actor, foe, maxCount = 2)` (L696) — v2 Unified Dispel wrapper (routes legacy callers to executeDispel full
+  * `BattleSession.checkSnareTrapTrigger(u, stepCoord)` (L703) — Trigger snare traps when an enemy moves or is displaced (knockback/pul
+  * `BattleSession.enterChannel(unit, config)` (L734) — Supports traveledTicks (蓄勢掙脫 >= 900) and pushbackOnHit (0/40/80).
+  * `BattleSession.clearChannel(unit, reason = 'cleared')` (L760)
+  * `BattleSession.checkChannelBreak(unit, reason)` (L780)
+  * `BattleSession.syncUnitChannel(unit)` (L796)
+  * `BattleSession.addStagger(target, amount = 100, source = null)` (L845)
+  * `BattleSession.addPopup(u, text, color = '#ffe58f')` (L857)
+  * `BattleSession.emitSkillVfx(skill, fromUnit, toUnit, fallback)` (L861)
+  * `BattleSession.log(msg)` (L907)
+  * `BattleSession.recordThought(actor, reasonCode, skillName = '', detail = '')` (L919) — Throttled to at most 1 thought per actor per turn to keep battle logs 
+  * `BattleSession.checkWinner()` (L955)
+  * `BattleSession.hasEmergencySubstitute(u)` (L993) — 【危急替身】(morph_emergency_substitute): 純被動反應判定與減 CD
+  * `BattleSession.isEmergencySubstituteReady(u)` (L1001)
+  * `BattleSession.reduceEmergencySubstituteCd(actor)` (L1008)
+  * `BattleSession.triggerEmergencySubstitute(target, attacker)` (L1020)
+  * `BattleSession.getBasicAttackApCost(actor)` (L1072)
+  * `BattleSession.isInLethalRedZone(coord, myFaction)` (L1076)
+  * `BattleSession.shouldDodgeRedZone(actor, coord)` (L1086)
+  * `BattleSession.isEnemyGuardAdj(coord, myFaction, myHeight = 0)` (L1114)
+  * `BattleSession.hasReadyGambit(actor)` (L1124)
+  * `BattleSession.stepTurn()` (L1176)
+  * `BattleSession.executeActorTurn(actor)` (L1277)
+  * `BattleSession.finishTurn(actor, spentAp)` (L2225)
+  * `BattleSession.getSweepArcKeys(originCoord, dirIdx, is360 = false)` (L2302) — Compute 3-hex front arc keys (center + left/right 60 deg at distance 1
+  * `BattleSession.getCrescentWaveKeys(originCoord, dirIdx, depth = 2)` (L2317)
+  * `BattleSession.countAoeHits(centerCoord, radius, pool)` (L2332)
+  * `BattleSession.buildBasicAttackSkill(actor)` (L2338)
+  * `BattleSession.isReadyForBattle(u)` (L2356)
+  * `BattleSession.canFollowUpBasic(actor, tgt, basicSk)` (L2362)
+  * `BattleSession.getUnitIdealRange(actor)` (L2375)
+  * `BattleSession.getNearestSupportAlly(actor)` (L2390) — Find nearest alive ally that has a non-self-only heal or shield skill,
+  * `BattleSession.canKillFocusTargetThisTurn(actor, reach, foes)` (L2417) — Check whether actor can kill the squad's primary focus target this tur
+  * `BattleSession.tryCriticalSurvivalRetreat(actor, reach, foes, occ)` (L2453) — Pure survival retreat when HP <= 20% and cannot execute primary focus 
+  * `BattleSession.tryFlankRetreat(actor, foes)` (L2488) — Built-in post-attack retreat driven by squad tempo + personal behavior
+  * `BattleSession.hasAnyAilment(u)` (L2544)
+  * `BattleSession.hasDispellableBuff(u)` (L2548)
+  * `BattleSession.hasAnyStance(u)` (L2552)
+  * `BattleSession.hasPurifiableDebuff(u)` (L2556)
+  * `BattleSession.evaluateGambitRuleCondition(rule, actor, target, foes, allies, sk = null)` (L2560)
+  * `BattleSession.checkGambitCondition(cond, actor, target, foes, allies, sk = null, params = {})` (L2569)
+  * `BattleSession.pickGambitTarget(targetRule, actor, foes, allies, sk = null)` (L2861)
+  * `BattleSession.makeSummonSprite(kind)` (L3086)
+  * `BattleSession.summonCompanion(actor, sk)` (L3099)
+  * `BattleSession.castSelfBuff(actor, sk)` (L3216)
+  * `BattleSession.runUnitAI(actor)` (L3549)
+  * `BattleSession.isEnemyThunderJail(coord, myFaction)` (L4294)
+  * `BattleSession.isInSmokeFor(actor, coord)` (L4301) — True if coord is inside an active smoke zone not owned by actor.
+  * `BattleSession.pickBestTileInRange(actor, target, reach, baseRange, ignoreLoS, returnObj = false)` (L4308)
+  * `BattleSession.findPath(startCoord, endCoord, occ)` (L4499) — Reconstruct shortest walkable hex path for smooth step-by-step walking
+  * `BattleSession.getTileByColRow(col, row)` (L4535)
+  * `BattleSession.shatterIcePrism(prism, shooter, baseMult = 1.15)` (L4542)
+  * `BattleSession.detonateCrystalWall(obj)` (L4585)
+  * `BattleSession.placeGroundZone(actor, kind, centerCoord, radius, baseCycles, power = 1)` (L4602)
+  * `BattleSession.tickGroundZoneVirtualBars(minDt)` (L4634) — v0.9.66: Advance ground zone virtual CTB expiration bars by fixed abso
+  * `BattleSession.getShieldWallTiles(tank)` (L4647)
+  * `BattleSession.activateShieldWall(actor, targetAlly, skill, aimCoord = null)` (L4679)
+  * `BattleSession.moveUnit(u, newCoord, occ = null, isForced = false)` (L4734)
+  * `BattleSession.castHeal(actor, target, skill)` (L4990)
+  * `BattleSession.executeAttack(actor, target, skill, isAoeSplash = false)` (L5469)
+  * `BattleSession.executeBossChargeRelease(boss, ch)` (L9329)
+  * `BattleSession.applyGroundCollapseFall(victim, dropH, source)` (L9371) — Unified ground-collapse fall damage when a skill violently lowers a ti
+  * `BattleSession.applyKnockback(target, dirIdx, dist, source, reflected = false, kbOpts = {})` (L9382)
+  * `BattleSession.applyRawDamage(target, dmg, label, color, source = null, isLinked = false, isAoe = false)` (L9524)
+  * `BattleSession.getBattleReport()` (L9711)
 
 ## `web/js/vfx_engine.js`（6）
 - `class VfxManager` (L16)
