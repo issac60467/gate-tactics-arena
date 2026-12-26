@@ -12,12 +12,12 @@
       ],
       "status": "VERIFIED",
       "hashes": {
-        "docs_wiki/books/00_system_overview.md": "0f087072363ce3b2",
+        "docs_wiki/books/00_system_overview.md": "c40a950cfde55596",
         "docs_wiki/books/02_core_stats_and_combat_rules.md": "73250257f2d83a6c",
         "engine/schemas.py": "ef12e9bb3e393681",
         "engine/constants.py": "2828561d3f83385f"
       },
-      "verified_at": "2026-12-26T09:30:13"
+      "verified_at": "2026-12-26T10:03:17"
     },
     "Zone_01": {
       "name": "L1 空間數學層（Hex、彈道、視線、尋路）",
@@ -35,7 +35,7 @@
         "engine/hex_math.py": "47f2572a25fb1436",
         "engine/los_pathing.py": "130feb75140ccebc"
       },
-      "verified_at": "2026-12-26T09:30:13"
+      "verified_at": "2026-12-26T10:03:17"
     },
     "Zone_02": {
       "name": "L2 數值公式、鍛造與合法性層",
@@ -56,7 +56,7 @@
         "web/js/player_legality.js": "685d76ab5c37d211",
         "docs_wiki/books/03_gear_forging_and_affixes.md": "9393c6db47dde942"
       },
-      "verified_at": "2026-12-26T09:30:14"
+      "verified_at": "2026-12-26T10:03:17"
     },
     "Zone_03": {
       "name": "L2/L3 技能天賦與 90 招資料層",
@@ -79,7 +79,7 @@
         "docs_wiki/books/06_dual_stat_skills.md": "3de21f99f7d71d00",
         "docs_wiki/books/07_personalities_mods_and_keystones.md": "279ed4cd6383a56e"
       },
-      "verified_at": "2026-12-26T09:30:14"
+      "verified_at": "2026-12-26T10:03:18"
     },
     "Zone_04": {
       "name": "L2/L3 戰鬥引擎與 AI 戰術層",
@@ -102,7 +102,7 @@
         "web/js/combat_ai_eval.js": "bd9485a8132d20ee",
         "docs_wiki/books/04_tactical_ai_and_monster_rules.md": "4a551e989f29047f"
       },
-      "verified_at": "2026-12-26T09:30:14"
+      "verified_at": "2026-12-26T10:03:18"
     },
     "Zone_05": {
       "name": "L3 魔物、探索事件與幽靈隊資料層",
@@ -126,7 +126,7 @@
         "docs_wiki/books/08_area1_dark_forest_bestiary.md": "9234d90df368a756",
         "docs_wiki/books/09_exploration_events.md": "a5ab70a8dd04430b"
       },
-      "verified_at": "2026-12-26T09:30:15"
+      "verified_at": "2026-12-26T10:03:18"
     },
     "Zone_06": {
       "name": "L4 前端表現層、VFX 與主殼層",
@@ -175,7 +175,7 @@
         "web/js/paperdoll.js": "db97564a5175c69a",
         "web/index.html": "b57006ae5ce9e9ec"
       },
-      "verified_at": "2026-12-26T09:31:18"
+      "verified_at": "2026-12-26T10:03:18"
     }
   }
 }

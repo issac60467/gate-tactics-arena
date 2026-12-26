@@ -119,14 +119,14 @@
     "debt_grace_days": 10
   },
   "crystals": {
-    "T1": { "energy": 1, "weight": 1.5 },
-    "T2": { "energy": 3, "weight": 2.0 },
-    "T3": { "energy": 8, "weight": 2.5 },
-    "T4": { "energy": 20, "weight": 3.0 },
-    "T5": { "energy": 45, "weight": 3.5 },
-    "T6": { "energy": 100, "weight": 4.0 },
-    "T7": { "energy": 200, "weight": 4.5 },
-    "T8": { "energy": 400, "weight": 5.0 }
+    "T1": { "energy": 1, "weight": 3.0 },
+    "T2": { "energy": 3, "weight": 4.0 },
+    "T3": { "energy": 8, "weight": 5.0 },
+    "T4": { "energy": 20, "weight": 6.0 },
+    "T5": { "energy": 45, "weight": 7.0 },
+    "T6": { "energy": 100, "weight": 8.0 },
+    "T7": { "energy": 200, "weight": 9.0 },
+    "T8": { "energy": 400, "weight": 10.0 }
   },
   "encumbrance": {
     "base_cap": 6,

@@ -423,7 +423,7 @@ export function calcExpeditionPackPreview(squad, config) {
   const remainingForCrystals = Number(Math.max(0, reserveLightCap - supplyWeight).toFixed(2));
   const spillToStarters = supplyWeight > reserveLightCap;
   const spillWeight = Number(Math.max(0, supplyWeight - reserveLightCap).toFixed(2));
-  const t1Weight = Number(config?.crystals?.T1?.weight ?? 1.5);
+  const t1Weight = Number(config?.crystals?.T1?.weight ?? 3.0);
   const estT1Crystals = Math.floor(remainingForCrystals / t1Weight);
   return {
     potions,
