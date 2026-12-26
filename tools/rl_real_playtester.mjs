@@ -26,6 +26,7 @@ import {
   generateOverworldState,
   stepOverworldHours,
   calcWearIndex,
+  calcSquadEncumbrance,
   startTentCamp,
   useTeleportBeacon,
   returnFromUnlockedRestPoint,
@@ -613,8 +614,9 @@ function evaluateGenome(genome, seed, simDays) {
   let battlesWon = 0, battlesLost = 0, battlesDraw = 0, frenziedKills = 0;
   let crystalsCollected = 0, itemsForged = 0, maxGearTierForged = 0;
   let coordLosses = 0, contractsSigned = 0, defections = 0;
-  let tentsPitched = 0, beaconsBurned = 0;
+  let tentsPitched = 0, beaconsBurned = 0, campRaids = 0;
   let campfireCoopWins = 0, campfireBattles = 0, campfireWithdraws = 0;
+  let heavyLoadTrips = 0, overloadTrips = 0, dropLootEscapes = 0;
   let storedTents = 2, storedBeacons = 1;
 
   for (let day = 1; day <= simDays && !gs.game_over; day++) {
@@ -687,13 +689,19 @@ function evaluateGenome(genome, seed, simDays) {
 
         let hours = 0;
         let runWiped = false;
+        let hitHeavyThisTrip = false;
+        let hitOverloadThisTrip = false;
         while (hours < genome.maxExpedHours && sq.state !== 'returned' && !runWiped) {
           stepOverworldHours(ow, 1.0, owCfg);
           hours += 1;
+          const curEnc = calcSquadEncumbrance(sq, owCfg);
+          if (curEnc.ratio > 0.70) hitHeavyThisTrip = true;
+          if (curEnc.ratio >= 0.90) hitOverloadThisTrip = true;
           if (sq.coordinateLost) { coordLosses++; break; }
 
           if (ow.pendingDecision) {
             const dec = ow.pendingDecision;
+            if (dec.campRaid) campRaids++;
             if (dec.type === 'monster_encounter' && dec.monster) {
               const fight = !dec.monster.frenzied || rng() < genome.fightFrenziedProb;
               if (fight) {
@@ -756,8 +764,28 @@ function evaluateGenome(genome, seed, simDays) {
                   }
                 }
               }
+            } else if ((dec.type === 'npc_encounter' || dec.type === 'post_battle_ambush') && (dec.options || []).some((o) => o.id === 'drop_and_run')) {
+              const avgHpNow = sq.members.reduce((s, m) => s + (m.hpPct ?? 100), 0) / sq.members.length;
+              if (avgHpNow < 65 || curEnc.ratio > 0.70) {
+                resolvePendingDecision(ow, 'drop_and_run', owCfg);
+                dropLootEscapes++;
+              } else {
+                const fOpt = dec.options.find((o) => o.id.startsWith('fight') || o.id.includes('ambush'));
+                resolvePendingDecision(ow, fOpt?.id || dec.options[0].id, owCfg);
+                if (sq.state === 'in_battle') {
+                  const starters = sq.members.slice(0, 5);
+                  const bRes = runRealTacticalBattle(starters, { d: 8, frenzied: dec.initiator === 'npc', behavior: 'patrol' }, 'magic_mix', genome, heroGearMaps, rng, anomalies);
+                  if (bRes.victory) battlesWon++;
+                  else if (bRes.wipe) { battlesLost++; runWiped = true; }
+                  else battlesDraw++;
+                  finishSquadBattle(ow, sq, bRes, owCfg);
+                }
+              }
             } else {
               resolvePendingDecision(ow, dec.options?.[0]?.id || 'leave', owCfg);
+              if (sq.state === 'in_battle') {
+                finishSquadBattle(ow, sq, { victory: true, endHpPct: 80, battleRounds: 5 }, owCfg);
+              }
             }
           }
 
@@ -773,6 +801,8 @@ function evaluateGenome(genome, seed, simDays) {
           }
         }
 
+        if (hitHeavyThisTrip) heavyLoadTrips++;
+        if (hitOverloadThisTrip) overloadTrips++;
         const t1 = Number(sq.inventory.crystals?.T1 || 0);
         const t2 = Number(sq.inventory.crystals?.T2 || 0);
         const energy = (runWiped || sq.coordinateLost) ? 0 : (t1 + t2 * 3);
@@ -837,7 +867,9 @@ function evaluateGenome(genome, seed, simDays) {
     bankrupt: Boolean(gs.game_over),
     battlesWon, battlesLost, battlesDraw, frenziedKills,
     crystalsCollected, itemsForged, maxGearTierForged, coordLosses,
-    tentsPitched, beaconsBurned, campfireCoopWins, campfireBattles, campfireWithdraws,
+    tentsPitched, beaconsBurned, campRaids,
+    campfireCoopWins, campfireBattles, campfireWithdraws,
+    heavyLoadTrips, overloadTrips, dropLootEscapes,
     contractsSigned, defections, anomalies,
   };
 }
@@ -915,22 +947,22 @@ if (!isMainThread) {
     }).join('\n');
 
     const md = [
-      `# 《界門裂隙》v0.9.72 全真大地圖 RL v5.2 演化報告（${NUM_GENS}代 × ${POP_SIZE}人 × ${SIM_DAYS}天）`,
-      `- **規則環境**：精力疲勞權重 80（後備免扣戰鬥精力）＋ 公用休息處【篝火囚徒困境】＋ 帳篷重 8（回 60%精/35%血/負傷-15）＋ 戰弓 ≥4 格／高台＆長柄 2 格空間 AI ＋ F1 十一怪四象限 ＋ **100% 嚴格合法性鎖定**`,
+      `# 《界門裂隙》v0.9.74 全真大地圖 RL v5.3 演化報告（${NUM_GENS}代 × ${POP_SIZE}人 × ${SIM_DAYS}天）`,
+      `- **規則環境**：新負重 \`round(6 + CON×0.25 + max(STR,MAG)×0.25)\`（藥水重 2、棄貨保底 25%/2顆）＋ 5 支活體競爭公會梯隊（母公會仇恨連動＋敵對摸營）＋ 篝火囚徒困境 ＋ 帳篷守夜 PER 檢定 ＋ **100% 嚴格合法性鎖定**`,
       `- **進度狀態**：已完成 **Gen ${curGen} / ${NUM_GENS}**（${NUM_WORKERS} 執行緒背景靜默運行）`,
       `- **開始時間**：${startedAt} ｜ **最新寫入**：${new Date().toISOString()}`,
       ``,
       `## 一、演化學習曲線`,
-      `| 世代 | 最佳適應度 | 平均適應度 | 冠軍方針 | 勝場 | 滅團 | 紮營/信標 | 篝火(合/戰/退) | 鍛造件數 | 累計結晶能 |`,
+      `| 世代 | 最佳適應度 | 平均適應度 | 冠軍方針 | 勝場 | 滅團 | 紮營(遇襲)/信標 | 偏沉/過載趟數 | 篝火(合/戰/退) | 累計結晶能 |`,
       `| :---: | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |`,
       ...genHistory
         .filter((h, i) => i === 0 || (h.gen % 5 === 0) || h.gen === curGen)
-        .map((h) => `| Gen ${h.gen} | **${h.bestFit}** | ${h.avgFit} | \`${h.bestPolicy}\` | ${h.bestWins} | ${h.bestWipes} | ${h.bestTents}/${h.bestBeacons} | ${h.bestCampCoop}/${h.bestCampFight}/${h.bestCampWithdraw} | ${h.bestForged}(T${h.bestTier}) | ${h.bestCrystals} |`),
+        .map((h) => `| Gen ${h.gen} | **${h.bestFit}** | ${h.avgFit} | \`${h.bestPolicy}\` | ${h.bestWins} | ${h.bestWipes} | ${h.bestTents}(${h.bestRaids})/${h.bestBeacons} | ${h.bestHeavy}/${h.bestOverload} | ${h.bestCampCoop}/${h.bestCampFight}/${h.bestCampWithdraw} | ${h.bestCrystals} |`),
       ``,
       `## 二、100% 合法冠軍 7 人遠征隊（145 起步真實成長＋5＋2 動態輪替）`,
       `- **探索方針**：\`${POLICIES[cg.policyIdx]}\` ｜ **單趟時長**：\`${cg.maxExpedHours}h / 48h\` ｜ **撤退負荷**：\`Wear >= ${cg.retreatWear}\``,
       `- **輪替門檻**：血量 < \`${cg.benchHpThreshold}%\` 或久戰疲勞 ≥ \`${cg.benchFatigueThreshold}\` 層 ｜ **狂化接戰**：\`${Math.round(cg.fightFrenziedProb * 100)}%\` ｜ **出團攜帶設定**：帳篷 \`${cg.carryTents}\`、信標 \`${cg.carryBeacons}\``,
-      `- **冠軍 180 天補給＆篝火賽局實績**：實際搭帳篷 **${cr.tentsPitched}** 次｜燒信標 **${cr.beaconsBurned}** 次｜篝火雙贏 **${cr.campfireCoopWins}** 次／火堆開戰 **${cr.campfireBattles}** 次／戒備退避 **${cr.campfireWithdraws}** 次`,
+      `- **冠軍 180 天負重＆補給＆篝火實績**：搭帳篷 **${cr.tentsPitched}** 次（遇襲 **${cr.campRaids}** 次）｜燒信標 **${cr.beaconsBurned}** 次｜踏入偏沉 **${cr.heavyLoadTrips}** 趟／滿載過載返城 **${cr.overloadTrips}** 趟｜棄貨突圍 **${cr.dropLootEscapes}** 次｜篝火雙贏 **${cr.campfireCoopWins}**／開戰 **${cr.campfireBattles}**／退避 **${cr.campfireWithdraws}**`,
       `- **鍛造策略**：保留底金 \`${cg.forgeReserve} 能\` ｜ 目標 \`T${cg.targetForgeTier}\` ｜ \`${FORGE_PRIOS[cg.forgePrioIdx]}\``,
       `- **冠軍 180 天戰績**：勝 **${cr.battlesWon}**／平 **${cr.battlesDraw}**／滅團 **${cr.battlesLost}**（狂化首殺 **${cr.frenziedKills}**｜超時失聯 **${cr.coordLosses}**）｜鍛造 **${cr.itemsForged}** 件｜累計結晶 **${cr.crystalsCollected}** 能`,
       `- **冠軍 7 人合法起手配點與配招（145 點起步）**：`,
@@ -1003,7 +1035,10 @@ if (!isMainThread) {
         bestWipes: best.res.battlesLost,
         bestCoordLoss: best.res.coordLosses,
         bestTents: best.res.tentsPitched,
+        bestRaids: best.res.campRaids,
         bestBeacons: best.res.beaconsBurned,
+        bestHeavy: best.res.heavyLoadTrips,
+        bestOverload: best.res.overloadTrips,
         bestCampCoop: best.res.campfireCoopWins,
         bestCampFight: best.res.campfireBattles,
         bestCampWithdraw: best.res.campfireWithdraws,

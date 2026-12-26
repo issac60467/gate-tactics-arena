@@ -386,7 +386,18 @@ export function calcUnitCarryCap(member, config) {
   const con = Number(eff.CON || 0);
   const str = Number(eff.STR || 0);
   const mag = Number(eff.MAG || 0);
-  return config.encumbrance.base_cap + con + Math.max(str, mag);
+  const baseCap = Number(config?.encumbrance?.base_cap ?? 6);
+  const conMult = Number(config?.encumbrance?.con_carry_mult ?? 0.25);
+  const powMult = Number(config?.encumbrance?.pow_carry_mult ?? 0.25);
+  return Math.max(8, Math.round(baseCap + con * conMult + Math.max(str, mag) * powMult));
+}
+
+export function getTotalCarriedCrystals(squad) {
+  let total = 0;
+  for (const qty of Object.values(squad?.inventory?.crystals || {})) {
+    total += Math.max(0, Number(qty || 0));
+  }
+  return total;
 }
 
 export const EXPEDITION_CARRY_CAPS = { potions: 15, tents: 2, beacons: 1 };
@@ -459,24 +470,29 @@ export function calcSquadEncumbrance(squad, config) {
 }
 
 /**
- * Emergency loot drop fuse: drops lowest-tier crystals first to bring ratio <= 0.70.
+ * Emergency loot drop fuse: drops lowest-tier crystals first to bring ratio <= 0.70,
+ * AND guarantees dropping at least max(2, ceil(25% of carried crystals)) as bait even when already in light load.
  * NEVER drops potions, beacons, or tents.
  */
 export function dropLootToLight(squad, config) {
   const dropped = {};
+  let droppedCount = 0;
   const tierOrder = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8'];
+  const totalBefore = getTotalCarriedCrystals(squad);
   let enc = calcSquadEncumbrance(squad, config);
-  if (enc.ratio <= 0.70) return { dropped, enc };
+  if (totalBefore <= 0) return { dropped, droppedCount: 0, enc };
+  const minDrop = Math.min(totalBefore, Math.max(2, Math.ceil(totalBefore * 0.25)));
 
   for (const t of tierOrder) {
-    while ((squad.inventory.crystals?.[t] || 0) > 0 && enc.ratio > 0.70) {
+    while ((squad.inventory.crystals?.[t] || 0) > 0 && (enc.ratio > 0.70 || droppedCount < minDrop)) {
       squad.inventory.crystals[t] -= 1;
       dropped[t] = (dropped[t] || 0) + 1;
+      droppedCount += 1;
       enc = calcSquadEncumbrance(squad, config);
     }
-    if (enc.ratio <= 0.70) break;
+    if (enc.ratio <= 0.70 && droppedCount >= minDrop) break;
   }
-  return { dropped, enc };
+  return { dropped, droppedCount, enc };
 }
 
 // ============================================================================
@@ -556,6 +572,15 @@ export function resolveEncounterInitiative(playerSquad, npcGuild, playerContext,
 
   if (npcAmbush) {
     const ambush = calcAmbushMult(npcPer, playerPer, config);
+    const curCrystals = getTotalCarriedCrystals(playerSquad);
+    const estDrop = curCrystals > 0 ? Math.min(curCrystals, Math.max(2, Math.ceil(curCrystals * 0.25))) : 0;
+    const defOpts = [{ id: 'fight_defend', label: ambush.perfectLock ? '迎戰（遭近完美鎖定）' : '迎戰' }];
+    if (!ambush.perfectLock && curCrystals > 0) {
+      defOpts.push({ id: 'drop_and_run', label: `棄貨突圍（丟棄至少 ${estDrop} 顆結晶）` });
+    }
+    if ((playerSquad.inventory?.beacons || 0) > 0 || ambush.perfectLock || curCrystals <= 0) {
+      defOpts.push({ id: 'burn_beacon', label: ambush.perfectLock ? '緊急燒毀傳送信標撤離' : '燒毀傳送信標撤離' });
+    }
     return {
       initiator: 'npc',
       npcIntent: 'ambush',
@@ -563,16 +588,7 @@ export function resolveEncounterInitiative(playerSquad, npcGuild, playerContext,
       perDiff: Number(perDiff.toFixed(1)),
       intel,
       ambushPreview: ambush,
-      options: ambush.perfectLock
-        ? [
-            { id: 'fight_defend', label: '迎戰（遭近完美鎖定）' },
-            { id: 'burn_beacon', label: '緊急燒毀傳送信標撤離' },
-          ]
-        : [
-            { id: 'fight_defend', label: '迎戰' },
-            { id: 'drop_and_run', label: '棄貨突圍' },
-            { id: 'burn_beacon', label: '燒毀傳送信標撤離' },
-          ],
+      options: defOpts,
     };
   }
 
@@ -1611,17 +1627,18 @@ export function finishSquadBattle(world, squad, battleResult, config) {
     if (watcher.type === 'npc_guild') {
       world.logs.unshift(`[黃雀在後] 剛打完戰棋，在旁觀戰的 ${watcher.name} 趁機逼近！`);
       if (squad.id === world.focusedSquadId) {
+        const curCrystals = getTotalCarriedCrystals(squad);
+        const estDrop = curCrystals > 0 ? Math.min(curCrystals, Math.max(2, Math.ceil(curCrystals * 0.25))) : 0;
+        const wOpts = [{ id: 'fight_watcher', label: '迎擊敵對公會' }];
+        if (curCrystals > 0) wOpts.push({ id: 'drop_and_run', label: `棄貨突圍（丟棄至少 ${estDrop} 顆結晶）` });
+        wOpts.push({ id: 'burn_beacon', label: '燒毀傳送信標撤離' });
         raiseSquadAlertOrDecision(
           world,
           {
             type: 'post_battle_ambush',
             squadId: squad.id,
             watcher,
-            options: [
-              { id: 'fight_watcher', label: '迎擊敵對公會' },
-              { id: 'drop_and_run', label: '棄貨突圍' },
-              { id: 'burn_beacon', label: '燒毀傳送信標撤離' },
-            ],
+            options: wOpts,
           },
           true
         );
@@ -2138,8 +2155,9 @@ export function resolvePendingDecision(world, choiceId, config) {
   }
   if (choiceId === 'drop_and_run') {
     const res = dropLootToLight(squad, config);
-    world.logs.unshift(`[棄貨突圍] ${squad.name} 丟棄部分低階結晶成功脫身！`);
-    return { ok: true, dropped: res.dropped };
+    const dropTxt = Object.entries(res.dropped || {}).map(([k, v]) => `${k}×${v}`).join('、') || '0 顆';
+    world.logs.unshift(`[棄貨突圍] ${squad.name} 忍痛拋出 ${dropTxt} 結晶引開追兵，成功脫身！`);
+    return { ok: true, dropped: res.dropped, droppedCount: res.droppedCount };
   }
   if (choiceId === 'ambush' || choiceId === 'lay_ambush' || choiceId === 'fight_defend' || choiceId === 'fight_watcher' || choiceId === 'counter_attack') {
     squad.state = 'in_battle';

@@ -1,7 +1,8 @@
-# 《界門裂隙》每日工作簡報（2026-12-25）
-> 自動生成時間：2026-12-25 18:48:48 ｜ 0-Token 本地確定性彙整（供新聊天室 1 秒接手）
+# 《界門裂隙》每日工作簡報（2026-12-26）
+> 自動生成時間：2026-12-26 09:30:15 ｜ 0-Token 本地確定性彙整（供新聊天室 1 秒接手）
 
 ## 一、最新完成版本進度（UPDATE/）
+- **0.9.74.txt**（2026-12-26 09:29）：遠征行囊負重公式重校（`round(6 + CON×0.25 + max(STR,MAG)×0.25)`＋藥水重 2）＋【棄貨突圍】保底結晶代價 ＋ `8x` 巡航按鈕狀態同步
 - **0.9.73.txt**（2026-12-25 18:48）：競爭公會新人見習二隊（共 5 支活體小隊＋母公會外交互通）＋ 敵對摸營與帳篷守夜 PER 防襲檢定（0 假暗雷純物理活體化）
 - **0.9.72.txt**（2026-12-25 17:25）：公用休息處【篝火囚徒困境】賽局實裝 ＋ 精力疲勞權重與帳篷調整 ＋ 戰弓／長柄 AI 空間站位加權與 Gambit UI 防呆
 - **0.9.71.txt**（2026-12-25 13:39）：戰場頂部 CTB 行動條 10 款法陣／援軍號角虛擬倒數圖示實裝 ＋ Kenney CC0 37 張 16×16 大地圖與公會室內像素素材熱替換
@@ -9,7 +10,6 @@
 - **0.9.69.txt**（2026-12-25 11:25）：戰弓天生被動【鷹眼精射】定案為「不吃素質、前後期等比例保值」之遠距／高地空間狙擊乘區
 - **0.9.68.txt**（2026-12-25 10:53）：弓被動【鷹眼精射】未暴疊層重製 ＋ sk_405_3/413_2 Gambit 修正 ＋ F1 怪物四象限／素質上調／枯木弓手正式實裝
 - **0.9.67.txt**（2026-12-25 10:31）：全遊戲大區規模正式定案改回「4 大區 × 4 層（共 16 層）」並與結晶 T1–T8 2:1 對齊
-- **0.9.66.txt**（2026-12-25 05:37）：法系、武器被動與怪物四象限防禦生態重塑 ＋ 虛擬 CTB 跑條與屬性增減益隱藏衰退池
 
 ## 二、當前活躍提案與備忘待辦（upload_box/02_當前提案.txt ＆ 備忘錄.txt）
 - 當前提案檔：目前無待討論提案
@@ -26,28 +26,17 @@
 - ✅ `Zone_05` [VERIFIED] L3 魔物、探索事件與幽靈隊資料層
 - ✅ `Zone_06` [VERIFIED] L4 前端表現層、VFX 與主殼層
 
-## 四、工作區未提交異動摘要（共 42 項）
-- `M 00_常用與文件中心/開發工具與免費素材清單.md`
-- ` M DAILY_BRIEFING_LATEST.md`
+## 四、工作區未提交異動摘要（共 10 項）
+- `M DAILY_BRIEFING_LATEST.md`
 - ` M audit_zones.json`
-- ` M docs_wiki/.librarian_index.json`
-- ` M docs_wiki/API_STUBS.md`
-- ` M docs_wiki/CATALOG.md`
 - ` M docs_wiki/books/00_system_overview.md`
 - ` M docs_wiki/books/01_world_and_expedition.md`
-- ` M docs_wiki/books/02_core_stats_and_combat_rules.md`
-- ` M docs_wiki/books/04_tactical_ai_and_monster_rules.md`
-- ` M docs_wiki/books/07_personalities_mods_and_keystones.md`
-- ` M tools/gen_daily_briefing.py`
-- ` M tools/rl_coevolution_v5.mjs`
 - ` M tools/rl_real_playtester.mjs`
-- ` D tools/sim_f1_exam_progression.mjs`
-- ` M web/css/style.css`
-- ` D web/data/arena/rl_top16_f2.json`
-- ` D web/data/maps/f1_exam_route.json`
-- ` D web/data/maps/f2_exam_route.json`
 - ` M web/data/overworld_config.json`
-- ...（其餘 22 項）
+- ` M web/js/overworld_engine.js`
+- ` M web/js/overworld_ui.js`
+- ` M 實作確認書.txt`
+- `?? UPDATE/0.9.74.txt`
 
 ## 五、近期核心架構定案速查（跨聊天室防失憶基準）
 - **大區規模（v0.9.67）**：全遊戲定案為 **4 大區 × 4 層（共 16 層）**，與結晶 `T1–T8` 維持 `2:1` 嚴格對齊。

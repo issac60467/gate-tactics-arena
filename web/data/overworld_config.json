@@ -129,9 +129,11 @@
     "T8": { "energy": 400, "weight": 5.0 }
   },
   "encumbrance": {
-    "base_cap": 20,
+    "base_cap": 6,
+    "con_carry_mult": 0.25,
+    "pow_carry_mult": 0.25,
     "potion_limit": 15,
-    "potion_weight": 4,
+    "potion_weight": 2,
     "max_combat_buff_potions_per_battle": 1,
     "beacon_limit": 2,
     "beacon_weight": 2,

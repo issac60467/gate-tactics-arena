@@ -229,11 +229,19 @@ function ensureCameraControlsUi() {
   });
 }
 
+function syncSpeedButtons() {
+  const effective = (!expeditionDispatched || world?.pausedReason || world?.pendingDecision) ? 0 : speedMult;
+  document.querySelectorAll('[data-ow-speed]').forEach((b) => {
+    b.classList.toggle('gold', Number(b.dataset.owSpeed) === effective);
+  });
+}
+
 function setOverworldSpeed(nextSpeed) {
   speedMult = Number(nextSpeed);
-  document.querySelectorAll('[data-ow-speed]').forEach((b) => {
-    b.classList.toggle('gold', Number(b.dataset.owSpeed) === speedMult);
-  });
+  if (speedMult > 0 && world && !world.pendingDecision) {
+    world.pausedReason = null;
+  }
+  syncSpeedButtons();
 }
 
 function showBrakeToast(msg, durationSec = 5.5) {
@@ -737,6 +745,7 @@ function renderSidebarAndBanner() {
 
   const modal = document.getElementById('overworldModal');
   if (!modal || !modal.classList.contains('open')) return;
+  syncSpeedButtons();
 
   const hh = String(Math.floor(world.hour)).padStart(2, '0');
   const mm = String(Math.floor((world.hour % 1) * 60)).padStart(2, '0');
@@ -920,6 +929,11 @@ function renderSidebarAndBanner() {
             });
           } else if (sq.state === 'returned') {
             handleSquadReturned(sq);
+          } else {
+            if (speedMult === 0) setOverworldSpeed(1);
+            if (sq.autoExplore || (sq.path && sq.path.length > 0)) {
+              tryActivateCruiseSpeed(sq);
+            }
           }
           renderSidebarAndBanner();
         };
